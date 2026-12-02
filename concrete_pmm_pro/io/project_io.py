@@ -515,10 +515,6 @@ def _beam_uls_cache_metadata_from_session(session_state: Any) -> dict[str, Any]:
     preset_key = str(_get_session_value(session_state, "section_preset_key", "") or "").strip()
     result: dict[str, Any] = {}
     for check_name, entry in cache.items():
-        # FLEXURE31 publishes current session results to existing read-only
-        # dashboards, but its large solver tables are never Project inputs.
-        if isinstance(entry, dict) and entry.get("runtime_only") is True:
-            continue
         # IGIRDER.ULS1 replaces the legacy generic Flexure result for the
         # Bridge Precast I-Girder.  That old entry compared final imported FEA
         # demand with the precast-only capacity and is no longer a valid
@@ -948,20 +944,7 @@ def _prestress_table_metadata_from_session(session_state: Any) -> list[dict[str,
 
 
 def project_from_session_state(session_state: Any) -> ProjectModel:
-    from concrete_pmm_pro.analysis.igird_slab_layers import parameters as slab_layer_parameters
     metadata = dict(_get_session_value(session_state, "project_metadata", {}) or {})
-    from concrete_pmm_pro.io import slab_project74
-    shell_inputs = slab_project74.input_metadata(session_state)
-    if shell_inputs is not None:
-        metadata[slab_project74.METADATA_KEY] = shell_inputs
-    else:
-        # Clearing/replacing the live bank must not resurrect a previous archive.
-        metadata.pop(slab_project74.METADATA_KEY, None)
-    from concrete_pmm_pro.analysis.igird_slab_layers import INTERFACE_KEY
-    interface = _get_session_value(session_state, INTERFACE_KEY, None)
-    if isinstance(interface, dict):
-        from copy import deepcopy
-        metadata[INTERFACE_KEY] = deepcopy(interface)
     from concrete_pmm_pro.analysis.girder_axial_convention import SETTINGS_KEY as AXIAL_CONVENTION_KEY, axial_convention
     if _get_session_value(session_state, AXIAL_CONVENTION_KEY, None) is not None:
         metadata[AXIAL_CONVENTION_KEY] = {"input_sign": axial_convention(session_state)["input_sign"]}
@@ -1038,16 +1021,6 @@ def project_from_session_state(session_state: Any) -> ProjectModel:
     beam_girder_sls_auto_load_settings = _beam_girder_sls_auto_load_settings_metadata_from_session(session_state)
     if beam_girder_sls_auto_load_settings:
         metadata[BEAM_GIRDER_SLS_AUTO_LOAD_SETTINGS_KEY] = beam_girder_sls_auto_load_settings
-    from concrete_pmm_pro.serviceability.girder_deflect69 import SETTINGS_KEY as deflect69_key, settings as deflect69_settings
-    if isinstance(_get_session_value(session_state, deflect69_key), dict):
-        metadata[deflect69_key] = deflect69_settings(session_state)
-    from concrete_pmm_pro.serviceability.girder_deflect70 import SETTINGS_KEY as deflect70_key, settings as deflect70_settings
-    from concrete_pmm_pro.io.girder_deflect70 import BANK_KEY as deflect70_bank_key, input_metadata as deflect70_metadata
-    if isinstance(_get_session_value(session_state, deflect70_key), dict):
-        metadata[deflect70_key] = deflect70_settings(session_state)
-    deflect70_bank = deflect70_metadata(session_state)
-    if deflect70_bank is not None:
-        metadata[deflect70_bank_key] = deflect70_bank
     beam_girder_construction_uls_settings = _beam_girder_construction_uls_settings_metadata_from_session(session_state)
     if beam_girder_construction_uls_settings:
         metadata[BEAM_GIRDER_CONSTRUCTION_ULS_SETTINGS_KEY] = beam_girder_construction_uls_settings
@@ -1116,7 +1089,7 @@ def project_from_session_state(session_state: Any) -> ProjectModel:
         code_edition=project_code_edition_from_session(session_state),
         section_preset_key=_get_session_value(session_state, "section_preset_key", None),
         section_preset_name=_get_session_value(session_state, "section_preset_name", None),
-        section_parameters=slab_layer_parameters(session_state),
+        section_parameters=dict(_get_session_value(session_state, "section_parameters", {}) or {}),
         section_geometry=_get_session_value(session_state, "section_geometry", None),
         concrete_material=concrete_library.active_material,
         concrete_materials=concrete_library.materials,
@@ -1188,17 +1161,11 @@ def project_from_json(json_text: str) -> ProjectModel:
         raise ProjectIOError("Invalid project JSON: root value must be an object.")
 
     try:
-        project = ProjectModel.model_validate(_migrate_legacy_data(raw_data))
+        return ProjectModel.model_validate(_migrate_legacy_data(raw_data))
     except ValidationError as exc:
         first_error = exc.errors()[0]
         location = ".".join(str(part) for part in first_error.get("loc", ())) or "project"
         raise ProjectIOError(f"Invalid project data at {location}: {first_error.get('msg', 'validation failed')}") from exc
-    from concrete_pmm_pro.io import slab_project74
-    try:
-        slab_project74.restore(project.metadata.get(slab_project74.METADATA_KEY))
-    except ValueError as exc:
-        raise ProjectIOError(str(exc)) from exc
-    return project
 
 
 def _loads_to_table(loads: list[LoadCase]) -> pd.DataFrame:
@@ -1458,17 +1425,11 @@ def _reset_loaded_project_dirty_state(session_state: MutableMapping[str, Any], *
 
 
 def apply_project_to_session_state(project: ProjectModel, session_state: MutableMapping[str, Any]) -> None:
-    from concrete_pmm_pro.io import slab_project74, slab_shell_import
-    try:
-        shell_inputs = slab_project74.restore(project.metadata.get(slab_project74.METADATA_KEY))
-    except ValueError as exc:
-        # Validate before clearing any state from the currently open project.
-        raise ProjectIOError(str(exc)) from exc
     # Project JSON is the canonical transaction boundary. Widget keys are only
     # UI transport and must never survive from the previously open project.
     _clear_crossbeam_restore_widget_state(session_state)
     for key in list(session_state):
-        if str(key).startswith(('slab_shell55_', 'girder_deflect69_', 'girder_deflect70_', 'parametric_i_girder_deck_long_rebar_', 'parametric_i_girder_shear_aggregate',
+        if str(key).startswith(('parametric_i_girder_deck_long_rebar_', 'parametric_i_girder_shear_aggregate',
             'parametric_i_girder_shear_max_aggregate', 'parametric_i_girder_shear_verified_sx', 'parametric_i_girder_shear_sx_layers')):
             session_state.pop(key,None)
 
@@ -1742,15 +1703,6 @@ def apply_project_to_session_state(project: ProjectModel, session_state: Mutable
     beam_girder_sls_auto_load_settings = project.metadata.get(BEAM_GIRDER_SLS_AUTO_LOAD_SETTINGS_KEY)
     if isinstance(beam_girder_sls_auto_load_settings, dict):
         session_state[BEAM_GIRDER_SLS_AUTO_LOAD_SETTINGS_KEY] = auto_load_settings_from_mapping(beam_girder_sls_auto_load_settings).as_metadata()
-    from concrete_pmm_pro.serviceability.girder_deflect69 import SETTINGS_KEY as deflect69_key, settings as deflect69_settings
-    if isinstance(project.metadata.get(deflect69_key), dict):
-        session_state[deflect69_key] = deflect69_settings({deflect69_key: project.metadata[deflect69_key]})
-    from concrete_pmm_pro.serviceability.girder_deflect70 import SETTINGS_KEY as deflect70_key, settings as deflect70_settings
-    from concrete_pmm_pro.io.girder_deflect70 import BANK_KEY as deflect70_bank_key, validate_bank as deflect70_validate
-    if isinstance(project.metadata.get(deflect70_key), dict):
-        session_state[deflect70_key] = deflect70_settings({deflect70_key: project.metadata[deflect70_key]})
-    if project.metadata.get(deflect70_bank_key) is not None:
-        session_state[deflect70_bank_key] = deflect70_validate(project.metadata[deflect70_bank_key])
     beam_girder_construction_uls_settings = project.metadata.get(BEAM_GIRDER_CONSTRUCTION_ULS_SETTINGS_KEY)
     if isinstance(beam_girder_construction_uls_settings, dict):
         session_state[BEAM_GIRDER_CONSTRUCTION_ULS_SETTINGS_KEY] = construction_uls_settings_from_mapping(beam_girder_construction_uls_settings).as_metadata()
@@ -1776,10 +1728,6 @@ def apply_project_to_session_state(project: ProjectModel, session_state: Mutable
     if REINFORCEMENT_FLAGS_PRESET_KEY in project.metadata:
         session_state[REINFORCEMENT_FLAGS_PRESET_KEY] = project.metadata[REINFORCEMENT_FLAGS_PRESET_KEY]
     session_state["project_metadata"] = dict(project.metadata)
-    if shell_inputs is not None:
-        session_state[slab_shell_import.BANK_KEY] = shell_inputs
-        session_state[slab_shell_import.PENDING_KEY] = shell_inputs.signature
-        session_state[slab_project74.RESTORED_KEY] = True
     from concrete_pmm_pro.analysis.girder_axial_convention import SETTINGS_KEY as AXIAL_CONVENTION_KEY
     if AXIAL_CONVENTION_KEY in project.metadata:
         session_state[AXIAL_CONVENTION_KEY] = dict(project.metadata[AXIAL_CONVENTION_KEY])
@@ -1802,8 +1750,7 @@ def apply_project_to_session_state(project: ProjectModel, session_state: Mutable
         if str(key).startswith("igird_support_widget_"):
             session_state.pop(key, None)
     for key in list(session_state):
-        if str(key).startswith(("igird_flexdep_", "igird_flexure31_", "igird_edit33_", "igird_coupled34_", "igird_detail35_", "igird_station36_", "igird_cover38_",
-                "input30_dimensions_", "joint29_actions_", "igird_interface_dowel_layout_")):
+        if str(key).startswith("igird_flexdep_"):
             session_state.pop(key, None)
     for key, expected_type in (("beam_girder_torsion_settings", dict), ("beam_girder_torsion_zone_settings", list)):
         raw = project.metadata.get(key)
@@ -1814,8 +1761,6 @@ def apply_project_to_session_state(project: ProjectModel, session_state: Mutable
                 "beam_girder_torsion_clear_cover_mm", "beam_girder_torsion_offset_override_enabled",
                 "beam_girder_torsion_offset_override_mm", "beam_girder_torsion_detailing_note"):
         session_state.pop(key, None)
-    from concrete_pmm_pro.analysis.igird_slab_layers import adopt
-    adopt(session_state, migrate=True)
     analysis_restored = _restore_analysis_results_metadata(project, session_state)
     _reset_loaded_project_dirty_state(session_state, analysis_restored=analysis_restored)
     session_state[CROSSBEAM_PROJECT_GEOMETRY_AUDIT_KEY] = (

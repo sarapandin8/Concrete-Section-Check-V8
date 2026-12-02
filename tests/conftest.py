@@ -103,7 +103,4 @@ class _StreamlitStub(types.ModuleType):
 
 
 if "streamlit" not in sys.modules:
-    try:
-        __import__("streamlit")
-    except ImportError:
-        sys.modules["streamlit"] = _StreamlitStub()
+    sys.modules["streamlit"] = _StreamlitStub()

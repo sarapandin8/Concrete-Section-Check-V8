@@ -1,0 +1,22 @@
+{
+  "milestone": "IGIRDER.REBAREDIT24",
+  "baseline": "concrete-section-pro_IGIRDER-SLSIMPORT23.zip",
+  "tests": {
+    "passed": 101,
+    "failed": 0,
+    "skipped": 0,
+    "modules": 10,
+    "full_repository_suite": false
+  },
+  "real_streamlit": "1.61.0",
+  "python": "3.12",
+  "compile": "passed",
+  "actual_app_py_edit_summary_report": "passed",
+  "json_roundtrip": "passed",
+  "bar_edit_strength_hash_invalidation": "passed",
+  "plotly_kaleido_preview": "rendered and visually inspected",
+  "full_page_browser_screenshot": "unavailable: local server connection refused",
+  "equations_changed": false,
+  "result_cache_persistence_added": false,
+  "project_json_schema_changed": false
+}

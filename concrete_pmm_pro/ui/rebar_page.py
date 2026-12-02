@@ -697,6 +697,39 @@ def _clear_data_editor_widget_state(editor_key: str) -> None:
         pass
 
 
+def commit_longitudinal_rebar_editor_state(session_state: Any, editor_key: str, rebar_db: pd.DataFrame) -> None:
+    """Commit a longitudinal edit before navigation/save or the next rerun.
+
+    The widget patch belongs to its original table. Rotate the widget key after
+    committing so cumulative patches cannot be replayed against an edited base
+    (especially after adding/deleting a row).
+    """
+    previous = _ensure_rebar_table_columns(pd.DataFrame(session_state.get("rebar_table"))).reset_index(drop=True)
+    payload = session_state.get(editor_key)
+    edited = _data_editor_payload_to_dataframe(payload, previous)
+    comparison_previous = previous
+    if isinstance(payload, dict):
+        deleted = {int(index) for index in payload.get("deleted_rows", [])}
+        comparison_previous = previous.drop(index=[index for index in deleted if index in previous.index]).reset_index(drop=True)
+    # Compare surviving bars to their own source rows after deletion, so a
+    # shifted row does not lose a manual diameter override.
+    normalized = normalize_rebar_table_for_bar_size_sync(edited, comparison_previous, rebar_db).reset_index(drop=True)
+    result = rebars_from_dataframe(normalized, rebar_db)
+    geometry_errors = validate_rebars_against_geometry(result.rebars, session_state.get("section_geometry"))
+    session_state["rebar_table"] = normalized
+    session_state["rebars"] = result.rebars
+    session_state["rebars_valid_for_analysis"] = rebars_valid_for_analysis(result, geometry_errors)
+    session_state["rebar_editor_revision"] = int(session_state.get("rebar_editor_revision", 0) or 0) + 1
+    try:
+        del session_state[editor_key]
+    except KeyError:
+        pass
+
+
+def _sync_longitudinal_rebar_editor_to_table(editor_key: str, rebar_db: pd.DataFrame) -> None:
+    commit_longitudinal_rebar_editor_state(st.session_state, editor_key, rebar_db)
+
+
 def _sync_beam_girder_shear_reinforcement_editor_to_table(editor_key: str, rebar_db: pd.DataFrame) -> None:
     """Commit the first transverse-rebar editor edit to the provided-zone table."""
 
@@ -1265,7 +1298,10 @@ def _rebar_column_config(bar_size_options: list[str]) -> dict[str, Any]:
         "Label": st.column_config.TextColumn("Label", width="small"),
         "x_mm": st.column_config.NumberColumn("x_mm", help="x coordinate in section axes, mm", width="small"),
         "y_mm": st.column_config.NumberColumn("y_mm", help="y coordinate in section axes, mm", width="small"),
-        "Bar Size": st.column_config.SelectboxColumn("Bar Size", options=bar_size_options, width="medium"),
+        "Bar Size": st.column_config.SelectboxColumn(
+            "Bar Size", options=bar_size_options, width="small",
+            help="Editable per bar, including after Auto perimeter Apply. Use different sizes for top/bottom and web bars.",
+        ),
         "Diameter_mm": st.column_config.NumberColumn("Diameter_mm", help="Used for Custom or blank Bar Size.", width="small"),
         "Material": st.column_config.TextColumn(
             "Material",
@@ -1366,6 +1402,7 @@ def _render_auto_perimeter_controls(rebar_db: pd.DataFrame, geometry: SectionGeo
         metric_cols[0].metric("Generated bars", f"{len(result.table):,}")
         metric_cols[1].metric("Actual spacing", f"{(result.actual_spacing_mm or 0.0):.1f} mm")
         metric_cols[2].metric("Offset", f"{edge_offset_mm:.1f} mm")
+        st.caption("Generated layout preview (read-only). Apply it below, then edit individual Bar Size values in the Final longitudinal rebar table.")
         st.dataframe(result.table, use_container_width=True, hide_index=True)
         st.button(
             "Apply generated perimeter layout to Rebar table",
@@ -1380,15 +1417,46 @@ def _render_auto_perimeter_controls(rebar_db: pd.DataFrame, geometry: SectionGeo
     return result
 
 
-def _render_rebar_editor(table: pd.DataFrame, bar_size_options: list[str], editor_key: str) -> pd.DataFrame:
+def _render_rebar_editor(table: pd.DataFrame, bar_size_options: list[str], editor_key: str, rebar_db: pd.DataFrame) -> pd.DataFrame:
     return st.data_editor(
         _ensure_rebar_table_columns(table),
         num_rows="dynamic",
         use_container_width=True,
         hide_index=True,
+        column_order=["Active", "Label", "Bar Size", "Diameter_mm", "Material", "x_mm", "y_mm", "Count", "Note"],
         column_config=_rebar_column_config(bar_size_options),
         key=editor_key,
+        on_change=_sync_longitudinal_rebar_editor_to_table,
+        args=(editor_key, rebar_db),
     )
+
+
+def longitudinal_rebar_preview(
+    geometry: SectionGeometry,
+    rebars: list[Rebar],
+    prestress_elements: list | None = None,
+    *,
+    symbol_size_px: int = 8,
+) -> go.Figure:
+    """Improve screen visibility without modifying physical bars/circle shapes.
+
+    DB16 uses the selected pixel diameter; other bars scale in proportion to
+    their actual diameters. The shared true-scale preview remains unchanged.
+    """
+    fig = create_section_preview(geometry, [], "symbol_value", rebars, prestress_elements or [])
+    for trace in fig.data:
+        if trace.name == "Rebar":
+            trace.marker.update(
+                size=[max(4.0, float(symbol_size_px) * bar.diameter_mm / 16.0) for bar in rebars],
+                opacity=0.95,
+                line=dict(color="#ffffff", width=0.8),
+            )
+            trace.text = [str(text).replace(
+                "display=true-scale diameter", "display=enlarged symbol; actual diameter shown above"
+            ) for text in trace.text]
+    fig.update_xaxes(automargin=True)
+    fig.update_yaxes(automargin=True)
+    return fig
 
 
 
@@ -3286,12 +3354,17 @@ def _render_longitudinal_rebar_tab(
             if input_mode == REBAR_INPUT_MODE_AUTO_PERIMETER:
                 _render_auto_perimeter_controls(rebar_db, st.session_state.get("section_geometry"))
 
-            # The editable table is always shown. Auto perimeter layout is a
-            # preview/apply workflow, so the main table remains the single
-            # source of truth for PMM/SLS/torsion-Al review after generated bars
-            # are applied.
-            editor_key = f"rebar_data_editor_{st.session_state['rebar_editor_revision']}"
-            edited_df = _render_rebar_editor(st.session_state["rebar_table"], bar_size_options, editor_key)
+    # Full width keeps Bar Size and coordinates visible together even when the
+    # auto-layout controls and section preview occupy the two columns above.
+    with st.container(border=True):
+        st.markdown("##### Final longitudinal rebar table")
+        st.caption(
+            "After applying Auto perimeter layout, edit Bar Size in each row here. "
+            "Top/bottom bars can use larger sizes than web bars. Changes update the preview and total As automatically. "
+            "Coordinates stay fixed when bar size changes; review cover and clear spacing for the revised diameters."
+        )
+        editor_key = f"rebar_data_editor_{st.session_state['rebar_editor_revision']}"
+        edited_df = _render_rebar_editor(st.session_state["rebar_table"], bar_size_options, editor_key, rebar_db)
 
     previous_table = st.session_state.get("rebar_table")
     normalized_df = normalize_rebar_table_for_bar_size_sync(edited_df, previous_table, rebar_db)
@@ -3341,14 +3414,16 @@ def _render_longitudinal_rebar_tab(
                     '<div class="cpmm-rebar-preview-caption">Default preview shows ordinary rebar only. Dimension guides are intentionally hidden here; use Section Builder for section dimensions.</div>',
                     unsafe_allow_html=True,
                 )
-                preview_fig = create_section_preview(
-                    geometry,
-                    [],
-                    "symbol_value",
-                    st.session_state["rebars"],
-                    [],
+                symbol_size = st.slider(
+                    "Rebar symbol size (display only)", min_value=4, max_value=12, value=8, step=1,
+                    key="longitudinal_rebar_symbol_size_px",
+                    help="Pixel diameter for a DB16 symbol. Other bar symbols scale with their actual diameter. This does not change reinforcement inputs.",
                 )
-                preview_fig.update_layout(height=390, margin=dict(l=10, r=10, t=30, b=10))
+                st.caption("Bar symbols are enlarged for visibility. Actual diameters and coordinates come from the final table; use hover to identify each bar.")
+                preview_fig = longitudinal_rebar_preview(
+                    geometry, st.session_state["rebars"], symbol_size_px=symbol_size,
+                )
+                preview_fig.update_layout(height=470, margin=dict(l=50, r=15, t=45, b=45))
                 st.plotly_chart(
                     preview_fig,
                     use_container_width=True,
@@ -3362,14 +3437,11 @@ def _render_longitudinal_rebar_tab(
                             "Coordination view only: ordinary rebar and prestressing steel are shown together. "
                             "Default page previews remain separated to avoid mixing rebar and prestress workflows."
                         )
-                        combined_fig = create_section_preview(
-                            geometry,
-                            [],
-                            "symbol_value",
-                            st.session_state["rebars"],
-                            prestress_elements,
+                        combined_fig = longitudinal_rebar_preview(
+                            geometry, st.session_state["rebars"], prestress_elements,
+                            symbol_size_px=symbol_size,
                         )
-                        combined_fig.update_layout(height=390, margin=dict(l=10, r=10, t=30, b=10))
+                        combined_fig.update_layout(height=390, margin=dict(l=50, r=15, t=45, b=45))
                         st.plotly_chart(
                             combined_fig,
                             use_container_width=True,

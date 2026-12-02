@@ -41,10 +41,7 @@ def result_hash(state, rows, *, check_name, route):
 def calculate_member(state, rows, *, check_name, route):
     """Use the accepted solver independently for one member's actual vectors."""
     from concrete_pmm_pro.ui import analysis_page as ap
-    from .igird_composite_steel45 import RUNTIME_KEY as model_runtime
-    local = deepcopy({k: v for k, v in dict(state).items() if k not in {
-        CACHE_KEY, BANK_KEY, 'igird_flexure31_runtime_results',model_runtime}})
-    local[model_runtime]=state.get(model_runtime,{})
+    local = deepcopy({k: v for k, v in dict(state).items() if k not in {CACHE_KEY, BANK_KEY}})
     local['beam_uls_loads_table'] = rows.copy(deep=True)
     if check_name != 'Flexure':
         return ap._beam_uls_calculate_selected_check(local, rows, selected_check=check_name, strength_route=route)
@@ -112,13 +109,8 @@ def render_collection(*, check_name, route, code_label):
     rows_by_member = member_inputs(st.session_state)
     if not rows_by_member:
         return False
-    from concrete_pmm_pro.ui import igird_code52 as code_view
-    if check_name in code_view.CHECKS:
-        code_view.render_heading(check_name)
-        st.caption('Shared section/details for all girders. Calculate Shear + Torsion once to populate all three code checks.')
-    else:
-        st.markdown(f'#### {check_name} — separate results for each girder')
-        st.caption('All imported girders — separate results. Calculate applies the current shared section, deck, reinforcement, prestress and support model to every girder. Different member details require separate project models.')
+    st.markdown(f'#### {check_name} — separate results for each girder')
+    st.caption('All imported girders — separate results. Calculate applies the current shared section, deck, reinforcement, prestress and support model to every girder. Different member details require separate project models.')
     names = list(rows_by_member)
     fingerprints = {n: result_hash(st.session_state, rows_by_member[n], check_name=check_name, route=route) for n in names}
     cache = dict(st.session_state.get(CACHE_KEY, {}))
@@ -127,30 +119,12 @@ def render_collection(*, check_name, route, code_label):
         for n in names:
             with st.spinner(f'Calculating {check_name}: {n}'):
                 result = calculate_member(st.session_state, rows_by_member[n], check_name=check_name, route=route)
-            from concrete_pmm_pro.ui.igird_composite_steel45 import detach_review
-            result = detach_review(st.session_state,result,fingerprint=fingerprints[n])
-            packages = {check_name: result}
-            if check_name == 'Shear + Torsion' and 'error' not in result:
-                # These are the exact independently completed code frames
-                # already returned by the combined calculation, not LP data
-                # or derived force envelopes. Match the single-member route.
-                for sub, keys in {
-                    'Shear': ('shear_check_df', 'shear_critical_section_df',
-                        'shear_boundary_capacity_df', 'shear_diagram_capacity_df'),
-                    'Torsion': ('torsion_check_df', 'torsion_boundary_capacity_df',
-                        'torsion_diagram_capacity_df', 'torsion_coverage_summary'),
-                }.items():
-                    if FRAME_KEYS[sub] in result:
-                        packages[sub] = {key: result[key] for key in keys if key in result}
             member_cache = dict(cache.get(n, {}))
-            for target, package in packages.items():
-                fingerprint = fingerprints[n] if target == check_name else result_hash(
-                    st.session_state, rows_by_member[n], check_name=target, route=route)
-                member_cache[target] = {'input_hash': fingerprint, 'result': package}
-                if n == st.session_state.get(ACTIVE_KEY) and 'error' not in package:
-                    owner = 'Flexure — Final Composite' if target == 'Flexure' else target
-                    ap._beam_uls_store_manual_result(st.session_state, owner, input_hash=fingerprint, result=package)
+            member_cache[check_name] = {'input_hash': fingerprints[n], 'result': result}
             cache[n] = member_cache
+            if n == st.session_state.get(ACTIVE_KEY) and 'error' not in result:
+                owner = 'Flexure — Final Composite' if check_name == 'Flexure' else check_name
+                ap._beam_uls_store_manual_result(st.session_state, owner, input_hash=fingerprints[n], result=result)
         st.session_state[CACHE_KEY] = cache
     results = {}
     controls = {}
@@ -169,44 +143,32 @@ def render_collection(*, check_name, route, code_label):
         else:
             summaries.append({'Girder':n,'Result state':'ERROR' if result is not None else
                 ('STALE' if cache.get(n,{}).get(check_name) else 'NOT CALCULATED')})
-    if check_name in code_view.CHECKS:
-        from .igird_code52_workspace import render
-        render(state=st.session_state, rows_by_member=rows_by_member, results=results,
-            controls=controls, summary=pd.DataFrame(summaries), check_name=check_name,
-            route=route, code_label=code_label)
-        return True
-    with st.container():
-        st.markdown('##### Controlling load cases — '+check_name)
-        summary = pd.DataFrame(summaries)
-        compact_columns = [column for column in ('Girder','Result state','Controlling load case',
-            'Station','D/C or ratio','Basis','Failed rows','Rows requiring review') if column in summary]
-        if check_name in code_view.CHECKS:
-            from . import igird_print50 as printed
-            printed.table(result_table_for_display(summary[compact_columns]),member='code52_'+check_name,part='overview')
-        else:
-            st.dataframe(result_table_for_display(summary[compact_columns]),hide_index=True,use_container_width=True)
-        st.caption('Numerical control uses the largest available stored strength/detailing D/C. Ties retain every case. Source/development review remains separate. Open a girder below to select its load case, chart and calculation trace.')
-        issues = [f"{n}: {control['failed_rows']} failed, {control['review_rows']} requiring review"
-            for n,control in controls.items() if control['failed_rows'] or control['review_rows']]
-        if issues:
-            st.warning('All load cases — '+'; '.join(issues)+'. Viewing a passing case does not clear these member-wide gates.')
-        pending = [row['Girder']+' ('+row['Result state']+')' for row in summaries if row['Result state'] != 'CURRENT']
-        if pending:
-            st.warning('Results unavailable — '+'; '.join(pending)+'. Calculate the collection before reviewing those members.')
-        with st.expander('Imported girders / controlling source audit',expanded=False):
-            st.dataframe(pd.DataFrame([{'Girder':n,'Active rows':len(rows_by_member[n]),
-                'Vector series':rows_by_member[n]['Case Name'].nunique()} for n in names]),hide_index=True,use_container_width=True)
-            st.dataframe(result_table_for_display(summary),hide_index=True,use_container_width=True)
-        st.caption('Review selections change displayed results. Loads, Result Summary and Report / QA continue to use the design member selected in Loads.')
-        if check_name in {'Torsion', 'Shear + Torsion'}:
-            from concrete_pmm_pro.ui import igird_rebar_advisor
-            packages = igird_rebar_advisor.current_packages(st.session_state, rows_by_member,
-                route=route, selected_results=results, selected_check=check_name)
-            igird_rebar_advisor.render_advisor(st.session_state, rows_by_member, packages,
-                route=route, key_prefix='collection')
-    visible_member = code_view.default_member(names,controls) if check_name in code_view.CHECKS else None
+    st.markdown('##### Controlling load cases — '+check_name)
+    summary = pd.DataFrame(summaries)
+    compact_columns = [column for column in ('Girder','Result state','Controlling load case',
+        'Station','D/C or ratio','Basis','Failed rows','Rows requiring review') if column in summary]
+    st.dataframe(result_table_for_display(summary[compact_columns]),hide_index=True,use_container_width=True)
+    st.caption('Numerical control uses the largest available stored strength/detailing D/C. Ties retain every case. Source/development review remains separate. Open a girder below to select its load case, chart and calculation trace.')
+    issues = [f"{n}: {control['failed_rows']} failed, {control['review_rows']} requiring review"
+        for n,control in controls.items() if control['failed_rows'] or control['review_rows']]
+    if issues:
+        st.warning('All load cases — '+'; '.join(issues)+'. Viewing a passing case does not clear these member-wide gates.')
+    pending = [row['Girder']+' ('+row['Result state']+')' for row in summaries if row['Result state'] != 'CURRENT']
+    if pending:
+        st.warning('Results unavailable — '+'; '.join(pending)+'. Calculate the collection before reviewing those members.')
+    with st.expander('Imported girders / controlling source audit',expanded=False):
+        st.dataframe(pd.DataFrame([{'Girder':n,'Active rows':len(rows_by_member[n]),
+            'Vector series':rows_by_member[n]['Case Name'].nunique()} for n in names]),hide_index=True,use_container_width=True)
+        st.dataframe(result_table_for_display(summary),hide_index=True,use_container_width=True)
+    st.caption('Review selections change displayed results. Loads, Result Summary and Report / QA continue to use the design member selected in Loads.')
+    if check_name in {'Torsion', 'Shear + Torsion'}:
+        from concrete_pmm_pro.ui import igird_rebar_advisor
+        packages = igird_rebar_advisor.current_packages(st.session_state, rows_by_member,
+            route=route, selected_results=results, selected_check=check_name)
+        igird_rebar_advisor.render_advisor(st.session_state, rows_by_member, packages,
+            route=route, key_prefix='collection')
     for n in names:
-        with st.expander('Girder: '+n,expanded=n==visible_member):
+        with st.expander('Girder: '+n,expanded=False):
             _render_member_result(member=n,result=results[n],all_rows=rows_by_member[n],
                 control=controls.get(n),cache=cache,check_name=check_name,code_label=code_label)
     show_details = False
@@ -223,12 +185,6 @@ def render_collection(*, check_name, route, code_label):
 
 
 def _render_member_result(*, member, result, all_rows, control, cache, check_name, code_label):
-    """Show the existing code route directly; no LP dependency or nested reference."""
-    _render_reference_member_result(member=member, result=result, all_rows=all_rows,
-        control=control, cache=cache, check_name=check_name, code_label=code_label)
-
-
-def _render_reference_member_result(*, member, result, all_rows, control, cache, check_name, code_label):
     """Render one girder's complete stored review inside its collapsible panel."""
     from concrete_pmm_pro.ui import analysis_page as ap
     from concrete_pmm_pro.ui import igird_vt_workspace as vt
@@ -246,12 +202,11 @@ def _render_reference_member_result(*, member, result, all_rows, control, cache,
     if full_frame is None or full_frame.empty:
         st.warning('No calculated stations are available for this girder.')
         return
-    control = control or controlling_result(full_frame,check_name)
     source = control['row'] or {}
     controlling_case = str(source.get('Case',''))
     st.caption(f"Controlling case: {controlling_case or 'Unavailable'} · {control['component']} · {control['basis']} {ratio_text(control['ratio'])} · x={source.get('Governing x','-')} · stored status {source.get('Status','REVIEW')}")
     if len(control['tied_cases']) > 1:
-        st.caption(f"Equal controlling ratios: {len(control['tied_cases'])} source cases; full list in Load-case ranking below.")
+        st.info('Equal controlling ratios: '+'; '.join(control['tied_cases']))
     if control['failed_rows'] or control['review_rows']:
         st.warning(f"All cases for {n}: {control['failed_rows']} failed row(s), {control['review_rows']} row(s) requiring review. Viewing a passing case does not clear these member-wide gates.")
     if control['basis'] == 'INVESTIGATION ONLY':

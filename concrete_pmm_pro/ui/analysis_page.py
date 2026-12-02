@@ -15,7 +15,6 @@ from typing import Any
 
 import plotly.graph_objects as go
 import pandas as pd
-from concrete_pmm_pro.ui import csi_reference_analysis
 import streamlit as st
 from concrete_pmm_pro.visualization.plot_readability import apply_global_plot_readability
 from shapely.geometry import LineString
@@ -116,7 +115,6 @@ from concrete_pmm_pro.analysis.igird_flexure_development import (
     development_settings as igird_flexure_development_settings,
     strand_families as igird_flexure_strand_families,
     solve_developed_station as solve_igird_developed_flexure_station,
-    qualify_primary_axis_scope as igird_qualify_primary_axis_scope,
 )
 from concrete_pmm_pro.analysis.girder_axial_convention import (
     VERSION as GIRDER_AXIAL_CONVENTION_VERSION,
@@ -5644,24 +5642,18 @@ def _column_pier_governing_combined_vt_row(vt_df: pd.DataFrame | None) -> dict[s
 def _beam_uls_governing_action(active_df: pd.DataFrame, column: str) -> dict[str, object] | None:
     if active_df.empty or column not in active_df.columns:
         return None
-    # JSON/CSV inputs can retain numeric text. Qualify and rank the converted
-    # numbers, without replacing the original load-table cells or using zero
-    # for missing/invalid values. Positional selection also permits duplicate
-    # dataframe indices; physical source-row identity remains in its columns.
-    numeric = pd.to_numeric(active_df[column], errors="coerce")
-    finite = numeric.notna() & numeric.map(math.isfinite)
-    finite &= ~active_df[column].map(lambda value:isinstance(value,bool))
-    candidate = active_df.loc[finite].copy()
+    candidate = active_df[pd.to_numeric(active_df[column], errors="coerce").notna()].copy()
     if candidate.empty:
         return None
-    candidate["__abs_demand"] = numeric.loc[finite].abs()
-    row = candidate.iloc[int(candidate["__abs_demand"].argmax())]
+    candidate["__abs_demand"] = candidate[column].abs()
+    idx = candidate["__abs_demand"].idxmax()
+    row = candidate.loc[idx]
     demand = float(row[column])
     if not math.isfinite(demand):
         return None
     return {
         "case": str(row.get("Case Name") or "-"),
-        "x_m": _beam_uls_float(row.get("Station x (m)")) if math.isfinite(_beam_uls_float(row.get("Station x (m)"))) else None,
+        "x_m": float(row.get("Station x (m)")) if math.isfinite(float(row.get("Station x (m)"))) else None,
         "demand": demand,
         "abs_demand": abs(demand),
         "note": str(row.get("Note") or ""),
@@ -5701,10 +5693,6 @@ def _format_beam_uls_ratio(value: object) -> str:
 
 
 def _beam_uls_get_state_value(state: Mapping[str, object], key: str, default: object = None) -> object:
-    if key == "section_parameters":
-        from concrete_pmm_pro.analysis.igird_slab_layers import parameters
-        raw = state.get(key, default) if hasattr(state, "get") else getattr(state, key, default)
-        return parameters(state, raw) if isinstance(raw, Mapping) else raw
     if hasattr(state, "get"):
         return state.get(key, default)
     return getattr(state, key, default)
@@ -5956,10 +5944,6 @@ def _beam_uls_flexure_analysis_input_for_station(
     if not isinstance(concrete, ConcreteMaterial):
         return None, ["Concrete material is missing."]
 
-    try:
-        row = csi_reference_analysis.convert_for_check(state, row, check_name="Flexure", geometry=geometry)
-    except (ValueError, TypeError, KeyError) as exc:
-        return None, [str(exc)]
     settings = _beam_uls_analysis_settings_from_state(state, code_label=strength_route.solver_code_label)
     rebars = effective_rebars_for_analysis(list(_beam_uls_get_state_value(state, "rebars", []) or []), state, settings)
     prestress = effective_prestress_for_analysis(list(_beam_uls_get_state_value(state, "prestress_elements", []) or []), state, settings)
@@ -6623,7 +6607,6 @@ def _beam_uls_developed_igird_flexure_dataframe(
             if hasattr(exc, "strand_trace"):
                 row["Strand development trace"] = exc.strand_trace
                 row["Ordinary bar development trace"] = exc.bar_trace
-        row = igird_qualify_primary_axis_scope(row, _beam_uls_float(demand_row.get("Muy", 0.0)))
         rows.append(igird_station_section.annotate(row, local_state, check_name="Flexure"))
     if any(not math.isfinite(_beam_uls_float(r.get("Capacity kN-m"))) for r in rows):
         messages.append("Full-span strength coverage is incomplete: resolve blocked source station(s); no final flexure PASS is issued.")
@@ -6637,7 +6620,6 @@ def _beam_uls_developed_igird_flexure_dataframe(
     return girder_csi_source_gate(pd.DataFrame(rows), active_df), messages
 
 
-@csi_reference_analysis.dataframe_reader("Flexure")
 def _beam_uls_flexure_preview_dataframe(
     state: Mapping[str, object],
     active_df: pd.DataFrame,
@@ -8592,7 +8574,6 @@ def _beam_uls_shear_result_for_row(
     }
 
 
-@csi_reference_analysis.dataframe_reader("Shear")
 def _beam_uls_shear_check_dataframe(
     state: Mapping[str, object],
     active_df: pd.DataFrame,
@@ -10982,7 +10963,6 @@ def _beam_uls_torsion_result_for_row(
     }
 
 
-@csi_reference_analysis.dataframe_reader("Torsion")
 def _beam_uls_torsion_check_dataframe(
     state: Mapping[str, object],
     active_df: pd.DataFrame,
@@ -11310,7 +11290,7 @@ _BEAM_ULS_STATIC_FIG_WIDTH = 1440
 _BEAM_ULS_STATIC_FIG_HEIGHT = 560
 
 
-def _render_beam_uls_browser_plotly_figure(fig: go.Figure, *, caption: str | None = None, interactive: bool = False, key: str | None = None) -> None:
+def _render_beam_uls_browser_plotly_figure(fig: go.Figure, *, caption: str | None = None, interactive: bool = False) -> None:
     """Render a wide Beam/Girder ULS engineering figure in the browser.
 
     IGIRDER.ULS2P uses this route for the Construction Flexure workspace so a
@@ -11356,9 +11336,9 @@ def _render_beam_uls_browser_plotly_figure(fig: go.Figure, *, caption: str | Non
         # Prefer the current Streamlit stretch contract.  In print/PDF review
         # layouts the legacy use_container_width path can leave Plotly at its
         # pre-sidebar width and clip the right-hand member stations.
-        st.plotly_chart(fig, width="stretch", config=config, key=key)
+        st.plotly_chart(fig, width="stretch", config=config)
     except TypeError:  # compatibility with older Streamlit variants
-        st.plotly_chart(fig, use_container_width=True, config=config, key=key)
+        st.plotly_chart(fig, use_container_width=True, config=config)
     if caption:
         st.caption(caption)
     meta = dict(fig.layout.meta or {})
@@ -11493,7 +11473,7 @@ def _beam_uls_state_values(
     result: dict[str, object] = {}
     for key in keys:
         if key in state:
-            value = _beam_uls_get_state_value(state, key)
+            value = state.get(key)
         elif key in defaults:
             value = []
         else:
@@ -11691,17 +11671,12 @@ def _beam_uls_check_input_hash(
     IGIRDER.ULS6E adds station-qualified torsion layout inputs (closed-loop confirmation and
     ph).  They must invalidate Torsion and dependent Shear+Torsion without
     staling accepted Shear/Flexure/Interface results.
-    FULLVT48 also invalidates composite Shear's attached nominal model when its
-    physical I-hoop source changes; non-composite Shear remains independent.
     """
 
     base = _beam_uls_cache_input_hash(state, active_df, strength_route=strength_route)
     is_igird = str(_beam_uls_get_state_value(state, "section_preset_key") or "").strip() == "parametric_i_girder"
     if is_igird and check_name in {"Shear", "Torsion", "Shear + Torsion"}:
         from concrete_pmm_pro.analysis.igird_shear_support import support_settings
-        from concrete_pmm_pro.analysis.igird_composite_steel45 import VERSION as composite_steel45_version
-        from concrete_pmm_pro.ui.igird_code52 import VERSION as code_workspace_version
-        from concrete_pmm_pro.io.csi_force_reference import SOURCE_TORSION_POLICY
         interface_entry = _beam_uls_manual_cache(state).get(_IGIRDER_INTERFACE_SHEAR_CHECK_NAME, {})
         interface_entry = interface_entry if isinstance(interface_entry, Mapping) else {}
         base = _beam_uls_hash_payload({
@@ -11709,15 +11684,6 @@ def _beam_uls_check_input_hash(
             "longitudinal_development": igird_longitudinal_development_settings(state),
             "longitudinal_materials": _beam_uls_get_state_value(state, "rebar_materials", []),
             "physical_geometry": igird_shear_section.geometry_signature(state),
-            "composite_steel45": {"version":composite_steel45_version,
-                "interface_and_U_detail":_igird_interface_shear_settings_from_state(state),
-                "I_hoop_qualification":{
-                    "settings":_beam_uls_igird_torsion_settings(state),
-                    "zones":_beam_uls_get_state_value(state,_IGIRDER_TORSION_ZONE_SETTINGS_KEY,
-                        (_beam_uls_get_state_value(state,"project_metadata",{}) or {}).get(_IGIRDER_TORSION_ZONE_SETTINGS_KEY,[])),
-                } if bool((state.get("section_parameters") or {}).get("composite_enabled")) else None},
-            "strength_workspace": code_workspace_version,
-            "CSI_torsion_demand_policy": SOURCE_TORSION_POLICY,
             "support_geometry": support_settings(state),
             "composite_interface_gate": {
                 "input_hash": interface_entry.get("input_hash"), "result_version": interface_entry.get("result_version"),
@@ -11796,8 +11762,7 @@ def _beam_uls_store_manual_result(
     result: dict[str, object],
 ) -> dict[str, object]:
     cache = dict(_beam_uls_manual_cache(state))
-    from concrete_pmm_pro.ui.igird_composite_steel45 import detach_review
-    entry = detach_review(state,result,fingerprint=input_hash)
+    entry = dict(result)
     entry["input_hash"] = str(input_hash)
     entry["input_hash_kind"] = _BEAM_ULS_INPUT_HASH_KIND
     entry["check"] = str(check_name)
@@ -13377,7 +13342,6 @@ def _make_beam_uls_flexure_preview_figure(
     member_length_m: float | None = None,
     source_context_df: pd.DataFrame | None = None,
 ) -> go.Figure:
-    active_df = csi_reference_analysis.aligned_plot_source(active_df, flexure_preview_df, column="Mux")
     fig = _make_beam_uls_demand_figure(
         active_df,
         column="Mux",
@@ -13434,17 +13398,6 @@ def _make_beam_uls_flexure_preview_figure(
                 hovertemplate="x=%{x:.3f} m<br>φMn=%{y:.3f} kN-m<br>%{customdata[0]}<extra></extra>",
             )
         )
-        # A finite point separated by missing resistance has no line segment.
-        # Keep such real calculated points visible without joining a gap.
-        isolated = [i for i, value in enumerate(y_values) if math.isfinite(value)
-            and (i == 0 or not math.isfinite(y_values[i - 1]))
-            and (i == len(y_values) - 1 or not math.isfinite(y_values[i + 1]))]
-        if isolated and len(y_values) > 1:
-            fig.add_trace(go.Scatter(x=[x_values[i] for i in isolated],
-                y=[y_values[i] for i in isolated], mode="markers", name="φMn stored point",
-                showlegend=False, marker={"color": _BEAM_ULS_CHECK_LINE_STYLE["color"], "size": 6},
-                customdata=[[str(case_name)] for _ in isolated],
-                hovertemplate="x=%{x:.3f} m<br>Stored φMn=%{y:.3f} kN-m<br>%{customdata[0]}<extra></extra>"))
 
     governing_source = station_df if developed_route else capacity_df
     governing_candidates = governing_source[governing_source["__utilization"].notna()].copy()
@@ -13481,9 +13434,8 @@ def _make_beam_uls_flexure_preview_figure(
 
 
     if developed_route:
-        from concrete_pmm_pro.visualization.igird_uls_chart_display import mark_unavailable_capacity, mark_flexure_gap_segments
+        from concrete_pmm_pro.visualization.igird_uls_chart_display import mark_unavailable_capacity
         mark_unavailable_capacity(fig, station_df, metric="__capacity_kNm", label="φMn")
-        mark_flexure_gap_segments(fig, station_df)
     fig.update_layout(title={"text": f"Flexure Check — Strength ULS<br><sup>{code_label} · demand vs φMn</sup>"})
     return fig
 
@@ -13902,7 +13854,6 @@ def _make_beam_uls_torsion_capacity_figure(
     member_length_m: float | None = None,
     source_context_df: pd.DataFrame | None = None,
 ) -> go.Figure:
-    active_df = csi_reference_analysis.aligned_plot_source(active_df, torsion_check_df, column="Tu")
     fig = _make_beam_uls_demand_figure(
         active_df,
         column="Tu",
@@ -14147,7 +14098,7 @@ _IGIRDER_COMBINED_VT_RESULT_VERSION = IGIRD_CONCURRENT_VT_VERSION
 
 _IGIRDER_INTERFACE_SHEAR_SETTINGS_KEY = "beam_girder_interface_shear_settings"
 _IGIRDER_INTERFACE_SHEAR_CHECK_NAME = "Interface Shear — Final Composite"
-_IGIRDER_INTERFACE_SHEAR_RESULT_VERSION = "IGIRDER.DOWEL28.explicit-interface-connectors"
+_IGIRDER_INTERFACE_SHEAR_RESULT_VERSION = "IGIRDER.ULS4A.full-span-audit-clarity"
 # Legacy ULS3 source-test/status token retained for backward compatibility: INTERFACE SHEAR PENDING
 _IGIRDER_INTERFACE_WIDTH_AUTO = "Auto — I-Girder top flange B1"
 _IGIRDER_INTERFACE_WIDTH_MANUAL = "Manual override"
@@ -14165,34 +14116,20 @@ def _igird_interface_shear_settings_from_state(state: Mapping[str, object]) -> d
     if width_mode not in {_IGIRDER_INTERFACE_WIDTH_AUTO, _IGIRDER_INTERFACE_WIDTH_MANUAL}:
         width_mode = _IGIRDER_INTERFACE_WIDTH_AUTO
     override = _beam_uls_float(raw.get("bvi_override_mm"))
-    from concrete_pmm_pro.analysis.igird_interface_connectors import settings_fields
     return {
         "surface_key": surface_key,
         "width_mode": width_mode,
         "bvi_override_mm": float(override) if math.isfinite(override) and override > 0.0 else None,
         "stirrups_cross_and_anchored": bool(raw.get("stirrups_cross_and_anchored", False)),
-        **settings_fields(raw),
     }
 
 
 def _igird_store_interface_shear_settings(settings: Mapping[str, object]) -> None:
     normalized = dict(settings)
-    previous = _igird_interface_shear_settings_from_state(st.session_state)
-    if normalized != previous:
-        st.session_state.pop("igird_joint29_mechanism_review", None)
-    # Mechanism-preview inputs/results are separate from production acceptance.
-    production = lambda cfg: {k:v for k,v in cfg.items() if k != "dowel_connection"}
-    if production(normalized) != production(previous):
-        # An interface-source edit invalidates composite-action acceptance.
-        st.session_state.pop(_BEAM_ULS_MANUAL_CALC_CACHE_KEY, None)
-        from concrete_pmm_pro.ui.igird_member_results import CACHE_KEY
-        st.session_state.pop(CACHE_KEY, None)
     st.session_state[_IGIRDER_INTERFACE_SHEAR_SETTINGS_KEY] = normalized
     metadata = dict(st.session_state.get("project_metadata", {}) or {})
     metadata[_IGIRDER_INTERFACE_SHEAR_SETTINGS_KEY] = normalized
     st.session_state["project_metadata"] = metadata
-    from concrete_pmm_pro.analysis.igird_slab_layers import adopt
-    adopt(st.session_state, migrate=True)
 
 
 def _igird_interface_density_basis(state: Mapping[str, object]) -> tuple[bool, str]:
@@ -14248,17 +14185,9 @@ def _igird_render_interface_shear_settings(state: Mapping[str, object]) -> dict[
         surface_index = 0
     st.markdown("##### Composite action — girder/deck interface inputs")
     st.caption(
-        "Demand comes from Final ULS Vuy. Girder geometry, concrete strengths and tension-steel centroid are reused; "
-        "the reinforcement crossing the interface has its own explicit source."
+        "Only interface-specific detailing is entered here. Demand comes from verified Final ULS Vuy; girder geometry, concrete strengths, prestress/tension-steel centroid, and stirrup zones are reused from the existing project inputs."
     )
-    from concrete_pmm_pro.ui.igird_interface_connectors import render_source
-    from concrete_pmm_pro.analysis.igird_interface_connectors import STIRRUPS
-    connector_fields = render_source(current, _beam_uls_shear_reinforcement_dataframe_from_state(state))
-    if connector_fields["connector_source"] != STIRRUPS:
-        from concrete_pmm_pro.ui.igird_dowel_joint import render_settings
-        connector_fields.update(render_settings({**current, **connector_fields},
-            section_params=_beam_uls_get_state_value(state, "section_parameters", {}) or {},state=state))
-    cols = st.columns([1.7, 1.15])
+    cols = st.columns([1.7, 1.15, 1.55])
     with cols[0]:
         selected_label = st.selectbox(
             "Interface surface condition",
@@ -14269,10 +14198,6 @@ def _igird_render_interface_shear_settings(state: Mapping[str, object]) -> dict[
         )
         surface_key = keys[labels.index(selected_label)]
     with cols[1]:
-        current_bvi,current_bvi_basis=_igird_interface_bvi_mm(state,current)
-        st.markdown("**Interface contact width**")
-        st.caption(f"{current_bvi:,.0f} mm · {current_bvi_basis}" if math.isfinite(current_bvi) else current_bvi_basis)
-    with st.expander("Interface options — width / existing anchorage basis",expanded=False):
         width_mode = st.radio(
             "Interface width bvi",
             [_IGIRDER_INTERFACE_WIDTH_AUTO, _IGIRDER_INTERFACE_WIDTH_MANUAL],
@@ -14280,24 +14205,27 @@ def _igird_render_interface_shear_settings(state: Mapping[str, object]) -> dict[
             key="igird_interface_width_mode",
         )
         override_default = float(current.get("bvi_override_mm") or 0.0)
-        bvi_override = (st.number_input(
-            "Manual bvi (mm)", min_value=0.0, value=override_default, step=10.0,
-            key="igird_interface_bvi_override_mm") if width_mode == _IGIRDER_INTERFACE_WIDTH_MANUAL else override_default)
+        bvi_override = st.number_input(
+            "Manual bvi (mm)",
+            min_value=0.0,
+            value=override_default,
+            step=10.0,
+            disabled=width_mode != _IGIRDER_INTERFACE_WIDTH_MANUAL,
+            key="igird_interface_bvi_override_mm",
+        )
+    with cols[2]:
         anchored = st.checkbox(
-            "Selected interface connector legs cross the joint and are fully developed/anchored on both sides",
-            value=bool(current.get("connectors_cross_and_anchored", False)),
+            "Girder stirrups extend across the interface and are fully developed/anchored in the CIP deck",
+            value=bool(current.get("stirrups_cross_and_anchored", False)),
             key="igird_interface_stirrups_anchored",
-            help="The existing project anchorage declaration is reused for the selected connector source. Projection/hook dimensions alone are not an anchorage calculation.",
+            help="Only confirmed reinforcement crossing and developed on both sides of the interface receives Avf strength credit.",
         )
         st.caption("Pc = 0 is used as the conservative default; no clamping-force credit is taken.")
     settings = {
         "surface_key": surface_key,
         "width_mode": width_mode,
         "bvi_override_mm": float(bvi_override) if width_mode == _IGIRDER_INTERFACE_WIDTH_MANUAL and float(bvi_override) > 0.0 else None,
-        **connector_fields,
-        "connectors_cross_and_anchored": bool(anchored),
-        # Older apps must not mistake independent dowels for extended stirrups.
-        "stirrups_cross_and_anchored": bool(anchored) if connector_fields["connector_source"] == STIRRUPS else False,
+        "stirrups_cross_and_anchored": bool(anchored),
     }
     _igird_store_interface_shear_settings(settings)
     return settings
@@ -14314,7 +14242,7 @@ def _igird_interface_shear_hash(
         {
             "result_version": _IGIRDER_INTERFACE_SHEAR_RESULT_VERSION,
             "engineering_input_hash": _beam_uls_cache_input_hash(state, supported_df, strength_route=strength_route),
-            "interface_settings": {k:v for k,v in settings.items() if k != "dowel_connection"},
+            "interface_settings": dict(settings),
             "shear_reinforcement_table": _beam_uls_get_state_value(state, SHEAR_REINFORCEMENT_TABLE_KEY, []),
         }
     )
@@ -14353,7 +14281,7 @@ def _igird_interface_shear_dataframe(
     lightweight, density_note = _igird_interface_density_basis(state)
     surface_key = str(settings.get("surface_key") or SURFACE_ROUGHENED_GIRDER_SLAB)
     surface_const = IGIRD_INTERFACE_SURFACE_PRESETS[surface_key].constants_si(lightweight=lightweight)
-    anchored = bool(settings.get("connectors_cross_and_anchored", settings.get("stirrups_cross_and_anchored", False)))
+    anchored = bool(settings.get("stirrups_cross_and_anchored", False))
     rows: list[dict[str, object]] = []
     for _, source_row in supported_df.iterrows():
         row = source_row.to_dict()
@@ -14379,15 +14307,12 @@ def _igird_interface_shear_dataframe(
         y_tension = _beam_uls_reinforcement_y_centroid_for_face(analysis_input, tension_face="bottom") if analysis_input is not None else None
         dv_mm = float(slab_mid_y) - float(y_tension) if y_tension is not None else float("nan")
         demand = interface_shear_demand_si(vu_kN=vu_kN, bvi_mm=bvi_mm, dv_mm=dv_mm)
-        girder_zone = _beam_uls_active_shear_zone_for_station(state, x_m, require_coverage=True) if math.isfinite(x_m) else None
-        from concrete_pmm_pro.analysis.igird_interface_connectors import at_station as interface_connector_at_station, STIRRUPS
-        connector = interface_connector_at_station(settings, x_m=x_m, girder_zone=girder_zone)
-        zone = connector["zone"]
-        bar_area = _beam_uls_float((zone or {}).get("area_mm2"))
+        zone = _beam_uls_active_shear_zone_for_station(state, x_m, require_coverage=True) if math.isfinite(x_m) else None
+        bar_area = _beam_uls_stirrup_area_mm2(zone or {})
         legs = _beam_uls_float((zone or {}).get("Legs"))
         spacing = _beam_uls_float((zone or {}).get("Spacing_mm"))
         fy = _beam_uls_float((zone or {}).get("fy_MPa"))
-        zone_valid = connector["ready"]
+        zone_valid = zone is not None and all(math.isfinite(value) and value > 0.0 for value in [bar_area, legs, spacing, fy])
         avf_provided = provided_interface_reinforcement_mm2_per_m(bar_area_mm2=bar_area, legs=legs, spacing_mm=spacing)
         avf_credit = avf_provided if anchored and zone_valid and math.isfinite(avf_provided) else 0.0
         fy_for_resistance = fy if zone_valid else 0.0
@@ -14431,7 +14356,6 @@ def _igird_interface_shear_dataframe(
             minimum_basis = "Minimum reinforcement basis unavailable"
         waiver_eligible = (
             surface_key == SURFACE_ROUGHENED_GIRDER_SLAB
-            and connector["source"] == STIRRUPS
             and math.isfinite(vui)
             and vui < IGIRD_INTERFACE_WAIVER_STRESS_MPA
             and anchored
@@ -14442,13 +14366,13 @@ def _igird_interface_shear_dataframe(
             reason = local_error or "Tension-steel centroid / dv unavailable"
         elif zone is None:
             status = "REVIEW"
-            reason = connector["reason"] or "No interface connector zone covers this station"
+            reason = "No active stirrup zone covers this station"
         elif not zone_valid:
             status = "REVIEW"
-            reason = connector["reason"] or "Interface connector data are incomplete"
+            reason = "Active stirrup zone has incomplete bar/legs/spacing/fy data"
         elif not anchored:
             status = "REVIEW"
-            reason = "Interface connector anchorage is not confirmed"
+            reason = "Stirrup interface anchorage is not confirmed"
         elif not math.isfinite(strength_dc):
             status = "REVIEW"
             reason = "Interface resistance is unavailable"
@@ -14480,16 +14404,8 @@ def _igird_interface_shear_dataframe(
                 "K1": _beam_uls_float(resistance.get("K1")),
                 "K2 (MPa)": _beam_uls_float(resistance.get("K2_MPa")),
                 "fc weak (MPa)": fc_weaker,
-                "Connector source": connector["source_label"],
-                "Connector zone": str((zone or {}).get("Zone") or "-"),
-                "Connector": f"{str((zone or {}).get('Bar Size') or '-')} × {int(legs) if math.isfinite(legs) and legs > 0 else '-'} @ {spacing:.0f} mm" if math.isfinite(spacing) and spacing > 0.0 else "-",
-                "Connector db mm": _beam_uls_float((zone or {}).get("Diameter_mm")),
-                "Connector crossing legs": legs,
-                "Connector spacing mm": spacing,
-                "Avf source basis": connector.get("basis",connector.get("reason","")),
-                **({"Stirrup zone":str((zone or {}).get("Zone") or "-"),
-                    "Stirrup":f"{str((zone or {}).get('Bar Size') or '-')} × {int(legs) if math.isfinite(legs) and legs > 0 else '-'} @ {spacing:.0f} mm" if math.isfinite(spacing) and spacing > 0.0 else "-"}
-                    if connector["source"] == STIRRUPS else {}),
+                "Stirrup zone": str((zone or {}).get("Zone") or "-"),
+                "Stirrup": f"{str((zone or {}).get('Bar Size') or '-')} × {int(legs) if math.isfinite(legs) and legs > 0 else '-'} @ {spacing:.0f} mm" if math.isfinite(spacing) and spacing > 0.0 else "-",
                 "Avf provided (mm2/m)": avf_provided,
                 "Avf credited (mm2/m)": avf_credit,
                 "fy input (MPa)": fy,
@@ -14510,65 +14426,11 @@ def _igird_interface_shear_dataframe(
             }, local_state, check_name="Interface Shear")
         )
     if not anchored:
-        messages.append("Interface connector strength credit is withheld until the existing project declaration establishes crossing and full development/anchorage on both sides.")
+        messages.append("Interface stirrup strength credit is withheld until the user confirms the stirrups cross the interface and are fully developed/anchored in the CIP deck.")
     messages.append("Pc = 0 is used conservatively; no permanent normal compression is credited.")
     messages.append("The special low-stress roughened girder/slab minimum-reinforcement waiver is reported when potentially eligible but is not silently applied by IGIRDER.ULS4A.")
     messages.append(density_note)
     return pd.DataFrame(rows), deduplicate_warnings(messages)
-
-
-def _igird_dowel_joint_review(state: Mapping[str, object], settings: Mapping[str, object], *, code_label: str) -> dict:
-    """Explicit Analysis-only mechanism calculation, isolated from ULS results."""
-    from concrete_pmm_pro.analysis import igird_dowel_joint as joint
-    label=str(code_label).upper()
-    if "AASHTO" not in label or not any(token in label for token in ("2020","9TH","NINTH")):
-        return {"version":joint.VERSION,"scope":joint.SCOPE,"requirements":[],"traces":[],"missing_actions":True,
-            "rows":[{"Status":"REVIEW","Reason":"This anchorage/mechanism route requires the AASHTO LRFD 2020 code basis."}]}
-    prep, _, _ = _beam_uls_final_composite_preparation(state)
-    params = dict(_beam_uls_get_state_value(state,"section_parameters",{}) or {})
-    lightweight, density_note = _igird_interface_density_basis(state)
-    try:
-        span = _beam_uls_span_length_from_state(state,is_building=False)
-        start,end = igird_end_sections.cut_ends(params,span)
-    except (ValueError,TypeError) as exc:
-        return {"version":joint.VERSION,"scope":joint.SCOPE,"requirements":[],"traces":[],"missing_actions":True,
-            "rows":[{"Status":"REVIEW","Reason":"Physical member domain is unresolved: "+str(exc)}]}
-    girder_material=_beam_uls_get_state_value(state,"concrete_material")
-    girder_density=_beam_uls_float(girder_material.get("density_kg_m3") if isinstance(girder_material,Mapping)
-        else getattr(girder_material,"density_kg_m3",None))
-    deck_name=str(_beam_uls_get_state_value(state,"deck_topping_material_name","") or "")
-    deck_density=float("nan")
-    for material in list(_beam_uls_get_state_value(state,"concrete_materials",[]) or []):
-        name=material.get("name") if isinstance(material,Mapping) else getattr(material,"name",None)
-        if deck_name and name==deck_name:
-            deck_density=_beam_uls_float(material.get("density_kg_m3") if isinstance(material,Mapping)
-                else getattr(material,"density_kg_m3",None));break
-    base = {"fc_slab_MPa":_beam_uls_float(getattr(prep,"deck_fc_MPa",None)),
-        "fc_girder_MPa":_beam_uls_float(getattr(prep,"girder_fc_MPa",None)),
-        "slab_thickness_mm":_beam_uls_float(getattr(prep,"deck_thickness_mm",None)),
-        "normal_weight":not lightweight and all(math.isfinite(v) and v>=2200 for v in (girder_density,deck_density)),
-        "surface_key":settings.get("surface_key"),"start_m":start,"end_m":end}
-    def context(x):
-        if not math.isfinite(x):raise ValueError("Enter a finite joint-action station.")
-        local = igird_station_section.at_station(state,x) if igird_end_sections.enabled(state) else state
-        geometry = _beam_uls_get_state_value(local,"section_geometry")
-        if isinstance(geometry,Mapping):geometry=SectionGeometry.model_validate(geometry)
-        if not isinstance(geometry,SectionGeometry):raise ValueError("A valid local girder polygon is required for the U-leg anchorage path.")
-        _,ymin,_,ymax=_beam_uls_section_bounds(geometry)
-        width,width_basis=_igird_interface_bvi_mm(local,settings)
-        polygon=to_shapely_polygon(geometry)
-        minx,_,maxx,_=polygon.bounds
-        contact=polygon.intersection(LineString([(minx-1,ymax),(maxx+1,ymax)]))
-        if contact.geom_type!="LineString":raise ValueError("This joint model requires one continuous physical contact strip.")
-        if not math.isfinite(width) or width<=0 or width>contact.length+1e-7:
-            raise ValueError("Joint contact width must fit within the local physical girder/slab contact.")
-        return {**base,"girder_depth_mm":ymax-ymin,"width_mm":width,"width_basis":width_basis,
-            "girder_polygon":[list(pair) for pair in polygon.exterior.coords],
-            "girder_holes":[[list(pair) for pair in hole.coords] for hole in polygon.interiors],
-            "contact_center_x_mm":contact.centroid.x,"contact_top_y_mm":ymax,
-            "girder_zone":_beam_uls_active_shear_zone_for_station(state,x,require_coverage=True)}
-    zones=_beam_uls_shear_reinforcement_dataframe_from_state(state).to_dict("records")
-    return joint.build_review(settings,context_for_station=context,base_context=base,girder_zones=zones)
 
 
 def _igird_interface_governing_row(result_df: pd.DataFrame | None) -> dict[str, object] | None:
@@ -14597,9 +14459,9 @@ def _igird_interface_overall_status(result_df: pd.DataFrame | None) -> str:
 
 
 def _igird_interface_reinforcement_card_detail(governing_row: Mapping[str, object]) -> str:
-    stirrup = str(governing_row.get("Connector") or governing_row.get("Stirrup") or "-")
+    stirrup = str(governing_row.get("Stirrup") or "-")
     fy_used = _beam_uls_float(governing_row.get("fy used <=60 ksi (MPa)"))
-    parts = [str(governing_row.get("Connector source") or ""), stirrup]
+    parts = [stirrup]
     if math.isfinite(fy_used):
         parts.append(f"fy used = {fy_used:.1f} MPa · AASHTO cap = {IGIRD_INTERFACE_FY_CAP_MPA:.1f} MPa")
     avf_min = _beam_uls_float(governing_row.get("Avf min required (mm2/m)"))
@@ -15128,7 +14990,7 @@ def _render_beam_girder_final_composite_flexure_guard(
         {"title": "Demand source", "value": "FINAL ULS Vuy", "detail": "AASHTO 5.7.4.5 · absolute verified FEA shear", "status": "info"},
         {"title": "Interface width bvi", "value": f"{bvi_value:,.0f} mm" if math.isfinite(bvi_value) else "REVIEW", "detail": bvi_basis, "status": "info" if math.isfinite(bvi_value) else "warning"},
         {"title": "Surface basis", "value": "ROUGHENED 6.35 mm" if surface_preset.key == SURFACE_ROUGHENED_GIRDER_SLAB else "NOT ROUGHENED", "detail": surface_preset.label, "status": "ready" if surface_preset.key == SURFACE_ROUGHENED_GIRDER_SLAB else "warning"},
-        {"title": "Crossing reinforcement", "value": "DECLARED" if interface_settings.get("connectors_cross_and_anchored") else "REVIEW", "detail": "Selected interface connector source; detailed anchorage remains separate", "status": "info" if interface_settings.get("connectors_cross_and_anchored") else "warning"},
+        {"title": "Crossing reinforcement", "value": "CONFIRMED" if interface_settings.get("stirrups_cross_and_anchored") else "REVIEW", "detail": "Active Sections → Rebar stirrup zones are Avf source", "status": "ready" if interface_settings.get("stirrups_cross_and_anchored") else "warning"},
     ]
     _render_analysis_summary_strip(input_cards, columns=4)
 
@@ -15188,7 +15050,7 @@ def _render_beam_girder_final_composite_flexure_guard(
             {"title": "Interface shear", "value": "NOT CALCULATED", "detail": "Run the current AASHTO 5.7.4 composite-action gate", "status": "warning", "strong": True},
             {"title": "Governing vui / D/C", "value": "-", "detail": "Final ULS Vuy → interface demand", "status": "info"},
             {"title": "φvni", "value": "-", "detail": "c + μAvffy with K1f'c and K2 caps", "status": "info"},
-            {"title": "Avf provided / minimum", "value": "-", "detail": "Selected connector zone crossing the interface", "status": "info"},
+            {"title": "Avf provided / minimum", "value": "-", "detail": "Active stirrup zone crossing the interface", "status": "info"},
         ]
     else:
         strength_dc = _beam_uls_float(interface_gov.get("Strength D/C"))
@@ -15215,7 +15077,7 @@ def _render_beam_girder_final_composite_flexure_guard(
                 "Blue vui max is the maximum interface demand across all Max/Min row sets at each station. "
                 "Red φvni is the minimum available resistance at that station. Governing D/C and acceptance use each original check row; all rows remain in the audit. "
                 "Demand follows AASHTO 5.7.4.5 using Final ULS Vuy and dv from the station tension-steel centroid to slab mid-thickness. "
-                "Resistance follows 5.7.4.3 with Pc = 0, weaker-side f'c, the 60-ksi fy cap, and the selected connector source with the existing crossing/anchorage declaration."
+                "Resistance follows 5.7.4.3 with Pc = 0, weaker-side f'c, the 60-ksi fy cap, and active stirrup zones only when interface anchorage is confirmed."
             ),
             interactive=True,
         )
@@ -15229,11 +15091,6 @@ def _render_beam_girder_final_composite_flexure_guard(
             )
     else:
         st.info("Calculate Interface Shear to close the Final Composite composite-action acceptance gate.")
-
-    from concrete_pmm_pro.ui.igird_dowel_joint import render_analysis as render_dowel_joint_analysis
-    render_dowel_joint_analysis(interface_settings, fingerprint=interface_hash,
-        calculate=lambda: _igird_dowel_joint_review(st.session_state,interface_settings,code_label=code_label),
-        render_cards=_render_analysis_summary_strip,state=st.session_state)
 
     if preview_df is None or preview_df.empty:
         _render_beam_uls_browser_plotly_figure(
@@ -15317,9 +15174,10 @@ def _render_beam_girder_uls_workspace(mode_settings: AnalysisModeSettings) -> No
         construction_demand, construction_df, construction_notes = _beam_uls_construction_demand_from_state(st.session_state)
 
     st.markdown(_ANALYSIS_DASHBOARD_CSS, unsafe_allow_html=True)
-    if not is_precast_composite_bridge:
-        st.markdown("### ULS Beam/Girder analysis")
-        st.caption("Check-specific Beam/Girder ULS workspace. Loads is the demand source of truth; global ULS aggregation is reserved for Result Summary.")
+    st.markdown("### ULS Beam/Girder analysis")
+    st.caption(
+        "Check-specific Beam/Girder ULS workspace. Loads is the demand source of truth; global ULS aggregation is reserved for Result Summary."
+    )
     with st.expander("Beam/Girder ULS scope / engineering assumptions", expanded=False):
         st.markdown(
             "- Flexure uses the strain-compatibility section engine with workflow-specific code-compatible audit basis: Bridge → AASHTO LRFD-compatible strain compatibility; Building → ACI 318-compatible strain compatibility.\n"
@@ -15332,13 +15190,10 @@ def _render_beam_girder_uls_workspace(mode_settings: AnalysisModeSettings) -> No
                 "- Precast Composite Girder flexure is stage-separated: Construction = auto-generated noncomposite demand vs precast girder capacity; Final = imported FEA demand vs composite girder capacity. "
                 "Final positive composite φMn uses the AASHTO Section 5 conservative lower-f'c composite strength route; girder-deck interface shear remains a separate acceptance gate."
             )
-            st.markdown(
-                "- Shear / Torsion / V–T Analysis uses the code checks as its primary view, with the same Summary / Report / QA gates. "
-                "The U + slab nominal MODEL REVIEW is retained in a collapsed case-study panel and runs only on explicit request. "
-                "The optional model scans eligible interior source vectors, keeping separate V-only, T-only and V–T governors."
-            )
-            from concrete_pmm_pro.ui.girder_axial_convention import render_axial_convention
-            render_axial_convention()
+
+    if is_precast_composite_bridge:
+        from concrete_pmm_pro.ui.girder_axial_convention import render_axial_convention
+        render_axial_convention()
     active_df = _active_beam_uls_demand_dataframe_from_session(st.session_state)
 
     if is_precast_composite_bridge and any(info.get('kind') != 'CONCURRENT' for info in girder_csi_source_cases(active_df).values()):
@@ -15349,8 +15204,7 @@ def _render_beam_girder_uls_workspace(mode_settings: AnalysisModeSettings) -> No
         {"title": "Design code", "value": code_label, "detail": "Active ULS code route", "status": "info"},
         {"title": "ULS source", "value": "Auto Construction + Loads FEA" if is_precast_composite_bridge else "Loads page", "detail": "stage-separated demand" if is_precast_composite_bridge else source_label, "status": "info"},
     ]
-    if not is_precast_composite_bridge:
-        _render_analysis_summary_strip(basis_cards, columns=3)
+    _render_analysis_summary_strip(basis_cards, columns=3)
 
     if active_df.empty and not is_precast_composite_bridge:
         st.warning("No Active Beam/Girder ULS station demand rows are available. Define or import them in Loads before ULS review.")
@@ -15360,8 +15214,7 @@ def _render_beam_girder_uls_workspace(mode_settings: AnalysisModeSettings) -> No
 
     _beam_uls_sync_source_tables_for_analysis(st.session_state)
 
-    from concrete_pmm_pro.ui.igird_view_state import radio as remembered_radio
-    selected_check_raw = remembered_radio(
+    selected_check_raw = st.radio(
         "ULS check to calculate",
         BEAM_ULS_CHECK_TAB_LABELS,
         horizontal=True,
@@ -15373,7 +15226,7 @@ def _render_beam_girder_uls_workspace(mode_settings: AnalysisModeSettings) -> No
     if is_precast_composite_bridge and selected_check == "Flexure":
         from concrete_pmm_pro.ui.igird_flexure_development import render_inputs as render_flexure_development_inputs
         render_flexure_development_inputs()
-        flexure_stage = remembered_radio(
+        flexure_stage = st.radio(
             "Flexure stage",
             ["Construction — Noncomposite", "Final — Composite"],
             horizontal=True,
@@ -15381,8 +15234,17 @@ def _render_beam_girder_uls_workspace(mode_settings: AnalysisModeSettings) -> No
             help="Construction uses the precast girder only and automatic construction demand. Final uses imported FEA Strength demand and requires composite section resistance.",
         )
         if flexure_stage == "Final — Composite":
-            from concrete_pmm_pro.ui.igird_flexure_workspace import render_workspace
-            render_workspace(active_df, route=strength_route, code_label=code_label)
+            from concrete_pmm_pro.ui.igird_member_results import render_collection
+            if render_collection(check_name="Flexure", route=strength_route, code_label=code_label):
+                return
+            _render_beam_girder_final_composite_flexure_guard(
+                active_df, code_label=code_label, strength_route=strength_route
+            )
+            with st.expander("Final Composite ULS demand table — audit / source data", expanded=False):
+                if active_df.empty:
+                    st.info("No active final FEA strength rows are available.")
+                else:
+                    st.dataframe(_beam_uls_audit_dataframe(active_df), use_container_width=True, hide_index=True)
             return
 
         assert construction_demand is not None
@@ -15493,8 +15355,7 @@ def _render_beam_girder_uls_workspace(mode_settings: AnalysisModeSettings) -> No
 
     if is_precast_composite_bridge and selected_check in {"Shear", "Torsion", "Shear + Torsion"}:
         from concrete_pmm_pro.ui.igird_vt_workspace import render_input_checks
-        with st.expander("Check settings / Section, support & development", expanded=False):
-            render_input_checks(st.session_state, check_name=selected_check)
+        render_input_checks(st.session_state, check_name=selected_check)
 
     if is_precast_composite_bridge:
         from concrete_pmm_pro.ui.igird_member_results import render_collection
@@ -15580,22 +15441,6 @@ def _render_beam_girder_uls_workspace(mode_settings: AnalysisModeSettings) -> No
                 )
     command_status_slot.markdown(_beam_uls_command_panel_html(selected_check, selected_entry), unsafe_allow_html=True)
 
-    if is_precast_composite_bridge and selected_check in {"Shear", "Torsion", "Shear + Torsion"}:
-        from concrete_pmm_pro.ui.igird_code52 import render_heading
-        from concrete_pmm_pro.ui.igird_code52_workspace import render as render_code_workspace
-        from concrete_pmm_pro.ui.igird_case_review import FRAME_KEYS, controlling_result, summary_record
-        render_heading(selected_check)
-        member = str(st.session_state.get("beam_uls_member_label") or "Design girder")
-        control = controlling_result(selected_entry.get(FRAME_KEYS[selected_check]), selected_check) if selected_entry else None
-        summary = {"Girder": member, "Result state": "CURRENT" if selected_entry else
-            ("STALE" if _beam_uls_manual_cache(st.session_state).get(selected_check) else "NOT CALCULATED")}
-        if control:
-            summary.update(summary_record(control))
-        render_code_workspace(state=st.session_state, rows_by_member={member: active_df},
-            results={member: selected_entry}, controls={member: control} if control else {},
-            summary=pd.DataFrame([summary]), check_name=selected_check, route=strength_route, code_label=code_label)
-        return
-
     status_text = _beam_uls_manual_result_badge(selected_entry)
     if selected_entry is None:
         st.markdown(_beam_uls_not_calculated_notice_html(selected_check), unsafe_allow_html=True)
@@ -15630,10 +15475,6 @@ def _render_beam_girder_uls_workspace(mode_settings: AnalysisModeSettings) -> No
             st.dataframe(_beam_uls_audit_dataframe(active_df), use_container_width=True, hide_index=True)
         return
 
-    if is_precast_composite_bridge and selected_check in {"Shear", "Torsion", "Shear + Torsion"}:
-        from concrete_pmm_pro.ui.igird_code52 import render_heading
-        render_heading(selected_check)
-
     if is_precast_composite_bridge and selected_check in {"Torsion", "Shear + Torsion"}:
         from concrete_pmm_pro.io.girder_load_bank import BANK_KEY
         if pd.DataFrame(st.session_state.get(BANK_KEY, [])).empty:
@@ -15665,9 +15506,6 @@ def _render_beam_girder_uls_workspace(mode_settings: AnalysisModeSettings) -> No
                 {"title": "Method", "value": "Strain compatibility", "detail": strength_route.flexure_engine_label, "status": "neutral"},
             ]
         _render_analysis_summary_strip(flex_cards, columns=4)
-        if flex_preview is not None and flex_preview.get("Reference version"):
-            with st.expander("CSI force reference / Equations — governing flexure station", expanded=False):
-                csi_reference_analysis.render_trace(flex_preview)
         _render_beam_uls_static_plotly_figure(
             _make_beam_uls_flexure_preview_figure(active_df, flexure_preview_df, code_label=code_label)
         )
@@ -15738,7 +15576,6 @@ def _render_beam_girder_uls_workspace(mode_settings: AnalysisModeSettings) -> No
                     "AASHTO source equations are evaluated with explicit SI-safe conversion where the specification coefficient is written in US customary units."
                 )
                 trace_df = _beam_uls_shear_calculation_trace_dataframe(shear_result)
-                csi_reference_analysis.render_trace(shear_result)
                 if trace_df.empty:
                     st.info("Calculation trace is not available until the governing shear row contains the required General Procedure inputs.")
                 else:
@@ -15949,7 +15786,6 @@ def _render_beam_girder_uls_workspace(mode_settings: AnalysisModeSettings) -> No
                     "AASHTO coefficients written in US customary units are evaluated through explicit SI-safe conversion."
                 )
                 trace_df = _beam_uls_torsion_calculation_trace_dataframe(torsion_result)
-                csi_reference_analysis.render_trace(torsion_result)
                 if trace_df.empty:
                     st.info("The stored governing Torsion row does not yet contain enough source fields for an equation trace.")
                 else:
@@ -15998,7 +15834,6 @@ def _render_beam_girder_uls_workspace(mode_settings: AnalysisModeSettings) -> No
 
     if selected_check == "Shear + Torsion":
         if is_precast_composite_bridge:
-            st.caption("Composite-system detail review: Analysis → Flexure → Final — Composite → Edit composite / dowel inputs. Reuses the shared slab mesh and U-dowel inputs with Calculate Flexure; full-system Vn / Tn / V–T design resistance is not yet available.")
             from concrete_pmm_pro.ui.igird_combined_vt import render_workspace
             from concrete_pmm_pro.ui.igird_maxmin_charts import render_native_workspace
             paired_charts = render_native_workspace(st.session_state, active_df, {'combined_vt_df':combined_vt_df},
@@ -19028,8 +18863,6 @@ def _girder_full_length_sls_stage_rows(
         )
 
     load_rows = _girder_sls_stage_rows_with_auto_station_grid(stage_label, load_rows, span_length_m)
-    from concrete_pmm_pro.io import csi_force_reference as csi_reference
-    load_rows = csi_reference.prepare_analysis_frame(pd.DataFrame(load_rows), sls=True).to_dict("records")
     strand_table = st.session_state.get("girder_strand_layout_table")
     auto_breakdown = _girder_sls_auto_load_breakdown(stage_label)
     rows: list[dict[str, object]] = []
@@ -19041,7 +18874,6 @@ def _girder_full_length_sls_stage_rows(
         x_m = _analysis_float_or_zero(raw_row.get("Station x (m)"))
         basis_name = _beam_sls_load_basis_key(raw_row, basis_names) or _beam_sls_default_basis_for_stage(stage_label, basis_names)
         basis = basis_options.bases[basis_name]
-        raw_row = csi_reference_analysis.sls_row(st.session_state, raw_row, basis)
         user_n_kN = _analysis_float_or_zero(raw_row.get("N"))
         user_mx_kNm = _analysis_float_or_zero(raw_row.get("Mx"))
         system_settings = _beam_girder_system_settings_for_analysis()
@@ -19128,7 +18960,6 @@ def _girder_full_length_sls_stage_rows(
                 "Max compression (MPa)": min(top_total, bottom_total),
                 "Max tension (MPa)": max(top_total, bottom_total),
                 "Active PS groups": active_groups,
-                **csi_reference_analysis.sls_trace(raw_row),
             }
         )
     if not rows:
@@ -19531,9 +19362,6 @@ def _girder_full_length_preview_status(df: pd.DataFrame, stage_label: str) -> tu
             tension_ok = False
             break
     if compression_ok and tension_ok:
-        reference_review = df.get("Reference review", pd.Series(index=df.index, dtype=str)).fillna("").astype(str)
-        if reference_review.str.strip().ne("").any():
-            return "REVIEW", reference_review[reference_review.str.strip().ne("")].iloc[0], "warning"
         return "Preview PASS", profile_label, "ready"
     return "Preview FAIL", f"{profile_label}; check compression/tension exceedance", "danger"
 
@@ -21175,13 +21003,6 @@ def _final_service_composite_split_rows(df: pd.DataFrame, basis_options: object)
         station = _analysis_float_or_zero(source.get("Station x (m)"))
         n_kN = _analysis_float_or_zero(source.get("N (kN)"))
         m_kNm = _analysis_float_or_zero(source.get("Mx (kN-m)"))
-        if source.get("Reference version") == "IGIRDER.CSIREF26":
-            _, section_bottom, _, _ = _beam_uls_section_bounds(st.session_state.get("section_geometry"))
-            target_y = section_bottom + float(composite_basis.centroid_y_from_bottom_mm)
-            raw_p = float(source["Original CSI P kN"])
-            raw_m3 = float(source["Original CSI M3 kN-m"])
-            m_kNm = raw_m3 - (float(source["CSI C y mm"]) - target_y) / 1000 * raw_p + float(source.get("Auto Mx (kN-m)", 0))
-            n_kN = -raw_p
         imported_total = source.get("SLS force content") in {"total_external", "total_with_prestress"}
         locked_m_kNm = 0.0 if imported_total else simple_span_udl_moment_kNm(locked_w_kN_m, station, span)
         pe_kN = _analysis_float_or_zero(source.get("Pe stage (kN)"))
@@ -21243,12 +21064,6 @@ def _final_service_composite_split_rows(df: pd.DataFrame, basis_options: object)
                         "SERVICE.COMP2 staged basis: CIP/topping receives composite-stage increments only; stress scaled by n=Edeck/Ebeam"
                     ),
                     "Locked-in components": "Included in CSI total" if imported_total else locked_component_label,
-                    **({key: value for key, value in source.items() if
-                        str(key).startswith(("Reference ", "Original CSI ", "CSI C ", "C-O "))
-                        or key == "CSI force kind"} if source.get("Reference version") else {}),
-                    **({"Resistance O y mm": target_y,
-                        "C-O local2 m": (float(source["CSI C y mm"]) - target_y) / 1000}
-                        if source.get("Reference version") == "IGIRDER.CSIREF26" else {}),
                 }
             )
     return pd.DataFrame(rows).sort_values(["Concrete component", "Fiber", "Station x (m)"]).reset_index(drop=True)
@@ -21280,13 +21095,12 @@ def _component_governing_cards(component_df: pd.DataFrame, component: str, *, be
         )
     except TypeError:
         fail = True
-    reference_review = component_df.get("Reference review", pd.Series(index=component_df.index, dtype=str)).fillna("").astype(str).str.strip().ne("").any()
     return [
         {
             "title": f"{component} stress check",
-            "value": "FAIL" if fail else ("REVIEW" if reference_review else "PASS"),
+            "value": "FAIL" if fail else "PASS",
             "detail": basis,
-            "status": "danger" if fail else ("warning" if reference_review else "ready"),
+            "status": "danger" if fail else "ready",
         },
         {
             "title": "Governing compression",
@@ -21340,13 +21154,11 @@ def _final_service_component_decision_rows(
             actual = float(component_df.loc[idx, "Total stress (MPa)"])
             util = _girder_sls_demand_utilization(actual, positive_limit, demand_type=demand_type)
             exceeds = util is not None and (not math.isfinite(float(util)) or float(util) > 1.0)
-            reference_review = component_df.get("Reference review", pd.Series(index=component_df.index, dtype=str)).fillna("").astype(str).str.strip().ne("").any()
             rows.append(
                 {
                     "Concrete component": component,
                     "Demand": demand,
-                    "Check status": "FAIL" if exceeds else ("REVIEW" if reference_review else "PASS"),
-                    "Reference review": " ".join(component_df.get("Reference review", pd.Series(dtype=str)).dropna().astype(str).unique()) if reference_review else "",
+                    "Check status": "FAIL" if exceeds else "PASS",
                     "Station x (m)": round(float(component_df.loc[idx, "Station x (m)"]), 3),
                     "Fiber": str(component_df.loc[idx, "Fiber"]),
                     "Actual stress (MPa)": round(actual, 3),
@@ -22002,18 +21814,104 @@ def _deflection_action_hints(summary_df: pd.DataFrame) -> list[str]:
 
 
 def _render_girder_deflection_camber_workspace(*, basis_options: object) -> None:
-    """SLS.DEFLECT70: calculated precast stages; bridge Service uses CSI envelopes."""
-    mode = _analysis_mode_from_session()
-    if mode.member_type == 'beam_girder':
-        from concrete_pmm_pro.ui.girder_deflect70 import render
-    else:
-        from concrete_pmm_pro.ui.girder_deflect69 import render
+    """Render DEFLECT.SLS1 short-term deflection / camber preview workspace."""
+    if "igird_sls_member_bank" in st.session_state:
+        st.info("Imported CSiBridge SLS cases feed the stress workspace. Deflection/camber here still uses the app's generated stage-load model.")
+
+
+    st.markdown("### SLS Deflection / Camber")
+    st.caption(
+        "Short-term elastic deflection/camber check for simple-span Beam/Girder workflows. "
+        "Positive values are upward camber and negative values are downward deflection. "
+        "Long-term creep/shrinkage and cracked-section deflection are not included."
+    )
     bases = getattr(basis_options, "bases", {}) or {}
     if "precast_gross" not in bases:
-        st.info("Build a valid Beam/Girder section before calculating deflection / camber.")
+        st.info("Build a valid Beam/Girder section before running the deflection/camber preview.")
         return
-    render(build_curves=lambda: _girder_deflection_curve_rows(basis_options=basis_options),
-        span_m=_girder_sls_span_length_from_session([]))
+    span = _girder_sls_span_length_from_session([])
+    with st.expander("Deflection check settings", expanded=True):
+        cols = st.columns([1.0, 1.0, 2.0])
+        limit_options = ["L/240", "L/360", "L/480", "L/1000", "Custom", "Review only"]
+        key = "girder_deflection_allowable_limit_basis"
+        if st.session_state.get(key) not in limit_options:
+            st.session_state[key] = "L/360"
+        with cols[0]:
+            st.selectbox("Allowable downward deflection", limit_options, key=key)
+        with cols[1]:
+            st.metric("Span L", f"{span:.3f} m")
+        with cols[2]:
+            st.caption("Select project-specific downward-deflection criteria. Transfer and Construction rows report response semantics (CAMBER / DEFLECTION / RESPONSE) rather than service acceptance status.")
+    _limit_label, limit_mm = _girder_deflection_limit_mm(span)
+    curve_df = _girder_deflection_curve_rows(basis_options=basis_options)
+    if curve_df.empty:
+        st.info("Deflection/camber curves are not available for the current section basis.")
+        return
+    summary_df = _girder_deflection_summary_rows(curve_df, limit_mm=limit_mm)
+    st.markdown("**Deflection / Camber decision summary**")
+    _render_analysis_summary_strip(_girder_deflection_overall_cards(summary_df, limit_label=_limit_label), columns=4)
+    if not summary_df.empty:
+        display_df = summary_df.copy()
+        if "Max upward camber (mm)" in display_df.columns:
+            display_df["Max upward camber (mm)"] = display_df["Max upward camber (mm)"].map(
+                lambda v: _girder_deflection_response_text(float(v), decimals=3) if not isinstance(v, str) else v
+            )
+        if "Max downward deflection (mm)" in display_df.columns:
+            display_df["Max downward deflection (mm)"] = display_df["Max downward deflection (mm)"].map(
+                lambda v: _girder_deflection_response_text(float(v), decimals=3) if not isinstance(v, str) else v
+            )
+        if {"Max upward camber (mm)", "x up (m)"}.issubset(display_df.columns):
+            display_df["x up (m)"] = [
+                _girder_deflection_response_x_text(max_up, x_up, decimals=3)
+                for max_up, x_up in zip(summary_df["Max upward camber (mm)"], summary_df["x up (m)"], strict=False)
+            ]
+        if {"Max downward deflection (mm)", "x down (m)"}.issubset(display_df.columns):
+            display_df["x down (m)"] = [
+                _girder_deflection_response_x_text(max_down, x_down, decimals=3)
+                for max_down, x_down in zip(summary_df["Max downward deflection (mm)"], summary_df["x down (m)"], strict=False)
+            ]
+        for col in ("Limit (mm)", "Utilization"):
+            if col in display_df.columns:
+                display_df[col] = display_df[col].map(lambda v: v if isinstance(v, str) else round(float(v), 3))
+        st.dataframe(display_df, use_container_width=True, hide_index=True)
+    hints = _deflection_action_hints(summary_df)
+    if hints:
+        items = "".join(f"<li>{escape(hint)}</li>" for hint in hints)
+        st.markdown(
+            '<div class="cpmm-sls-action-panel"><div class="cpmm-sls-action-title">Deflection / camber action hints</div>'
+            f"<ul>{items}</ul></div>",
+            unsafe_allow_html=True,
+        )
+    tab_specs = [
+        ("Transfer stage", "Transfer camber/deflection from Pe_transfer and self-weight"),
+        ("Construction stage", "Construction / CIP pour camber/deflection from Pe_construction, self-weight, and wet topping"),
+        ("Service stage", "Final service short-term deflection from locked-in components plus sustained/LL service increments"),
+    ]
+    tabs = st.tabs([label for label, _note in tab_specs])
+    for tab, (stage_label, note) in zip(tabs, tab_specs, strict=False):
+        with tab:
+            st.caption(note)
+            st.plotly_chart(_make_girder_deflection_figure(curve_df, stage_label=stage_label), use_container_width=True)
+    with st.expander("Deflection component audit", expanded=False):
+        audit_cols = [
+            "Stage",
+            "Curve",
+            "Station x (m)",
+            "Deflection (mm)",
+            "Basis note",
+            "Prestress basis",
+            "E used (MPa)",
+            "Precast Ix (mm^4)",
+            "Composite Ix (mm^4)",
+            "Transfer auto w (kN/m)",
+            "Construction auto w (kN/m)",
+            "Service sustained w (kN/m)",
+            "Service LL w (kN/m)",
+        ]
+        st.dataframe(curve_df[[col for col in audit_cols if col in curve_df.columns]], use_container_width=True, hide_index=True)
+        st.write("- UDL deflection uses simple-span elastic formula 5wL⁴/(384EI) shape along x.")
+        st.write("- Prestress camber uses a simplified constant equivalent moment Pe·e at midspan. Debonding is represented through the active midspan Pe/yps only in this first milestone.")
+        st.write("- Service increments use the composite transformed section when available; otherwise the precast gross basis is used as fallback.")
 
 
 def _render_railway_u_girder_lifting_audit_panel(df: pd.DataFrame, *, span_length_m: float) -> None:
@@ -25046,12 +24944,6 @@ def _render_pre_report_qa_expander() -> None:
             use_container_width=True,
             key="ui_keys1_analysis_page_download_button_15417",
         )
-
-        from concrete_pmm_pro.ui.bg40_report import supports_complete_report
-        if supports_complete_report(st.session_state):
-            st.caption('The complete BG40 Word report and source evidence are available at the top of Report / QA. '
-                       'All figures and source appendices are included automatically.')
-            return
 
         st.markdown("**Report Export Foundation**")
         st.info("Report manifest, draft outline, draft Word export, and Word report QA are available. PDF export remains future work.")
@@ -31528,12 +31420,6 @@ def render_analysis_sls_stress() -> None:
         st.info("SLS / Stress & Cracking is not selected for Column/Pier/Wall/Pylon PMM workflow.")
         st.warning("Use the ULS Strength workspace for axial-biaxial strength review. Beam/Girder staged SLS checks remain hidden for this member family.")
         return
-    if (is_beam_girder_future_workflow(mode_settings)
-            and _active_section_preset_key_for_sls_material_routing().casefold() == "parametric_i_girder"):
-        from .igird_sls53_workspace import render as render_compact_sls
-        with st.container(key="igird_sls53_workspace"):
-            render_compact_sls()
-        return
     _render_project_design_code_guard(workflow="girder_sls")
     st.info("SLS stress convention: compression is negative and tension is positive.")
     _render_beam_girder_service_stress_preview()
@@ -32455,12 +32341,13 @@ def _render_crossbeam_sls_deflection_workspace() -> None:
         st.info(str(result.get("scope") or ""))
 
 def render_analysis_sls_deflection_camber() -> None:
+    st.subheader("SLS Deflection / Camber")
     mode_settings = _analysis_mode_from_session()
     if is_portal_frame_crossbeam_workflow(mode_settings):
-        st.subheader("SLS Deflection / Camber")
         _render_crossbeam_sls_deflection_workspace()
         return
     _render_project_design_code_guard(workflow="girder_sls")
+    st.info("Deflection convention: positive = upward camber, negative = downward deflection.")
 
     is_bridge_workflow = is_beam_girder_future_workflow(mode_settings)
     is_building_workflow = is_building_beam_girder_workflow(mode_settings)
@@ -32578,8 +32465,7 @@ def _igird_composite_flexure_dashboard_state(session_state: Mapping[str, Any]) -
         is_bridge=True,
         is_building=False,
     )
-    from concrete_pmm_pro.ui.igird_view_state import selected
-    stage = str(selected(session_state,"beam_girder_composite_flexure_stage","Construction — Noncomposite") or "Construction — Noncomposite")
+    stage = str(session_state.get("beam_girder_composite_flexure_stage") or "Construction — Noncomposite")
     cache = _beam_uls_manual_cache(session_state)
 
     if stage == "Final — Composite":
@@ -32705,13 +32591,6 @@ def _commercial_analysis_dashboard_cards(settings: AnalysisModeSettings, active_
     ):
         status_title = "Runtime state"
         readiness, status_detail, status_style = _igird_composite_flexure_dashboard_state(st.session_state)
-    elif is_beam_girder_future_workflow(settings) and st.session_state.get('section_preset_key') == 'parametric_i_girder':
-        from concrete_pmm_pro.reporting.analysis_current71 import pages
-        currency = pages(st.session_state).get(active_subpage)
-        status_title = 'Stored result status'
-        readiness = currency['status'] if currency else 'NOT CALCULATED'
-        status_detail = currency['detail'] if currency else 'Calculate the selected check'
-        status_style = 'ready' if readiness == 'CURRENT' else 'warning'
     else:
         status_title = "Runtime state"
         status_detail = "Displayed status only; solver routing is unchanged"
@@ -32734,33 +32613,17 @@ def _analysis_subpage_choice() -> str:
 
 
 def render_analysis_page() -> None:
-    # Input review is a separate route: it must not mark a girder solver current.
-    if (_analysis_mode_from_session().member_type == "beam_girder"
-            and st.session_state.get('_nav_analysis_subpage') == 'Slab Reinforcement'):
-        _sync_analysis_settings_code_to_project()
-        with st.container(key="slab_shell55_nav"):
-            _analysis_subpage_choice()
-        from concrete_pmm_pro.ui.slab_reinforcement import render_analysis_page as render_slab_analysis
-        render_slab_analysis()
-        return
     from concrete_pmm_pro.io.girder_load_bank import ACTIVE_KEY, SELECTION_KEY
     selection = pd.DataFrame(st.session_state.get(SELECTION_KEY, []))
     member = st.session_state.get(ACTIVE_KEY) or (str(selection.iloc[0]['Girder']) if not selection.empty else '')
-    compact_sls=(is_beam_girder_future_workflow(_analysis_mode_from_session())
-        and _active_section_preset_key_for_sls_material_routing().casefold()=='parametric_i_girder'
-        and st.session_state.get('_nav_analysis_subpage')=='SLS / Stress & Cracking')
-    compact_bridge=compact_sls or (is_beam_girder_future_workflow(_analysis_mode_from_session())
-        and _beam_uls_is_precast_composite_bridge(st.session_state,is_bridge=True)
-        and st.session_state.get('_nav_analysis_subpage','ULS Strength')=='ULS Strength')
-    if member and not compact_sls and st.session_state.get('_nav_analysis_subpage') != 'SLS Deflection / Camber':
-        if compact_bridge:st.caption('Design member: '+str(member)+' · current section / reinforcement / support inputs')
-        else:st.info(f'ULS imported girder: {member}. Calculate using the current section, reinforcement, prestress and support settings; results identify the source girder/case.')
+    if member:
+        st.info(f'ULS imported girder: {member}. Calculate using the current section, reinforcement, prestress and support settings; results identify the source girder/case.')
     _sync_analysis_settings_code_to_project()
     sync_note = st.session_state.pop("analysis_runtime_code_sync_note", None)
     settings = _analysis_mode_from_session()
     if sync_note:
         st.info(str(sync_note))
-    if not compact_bridge:render_page_header(
+    render_page_header(
         "Analysis",
         "Run and review strength, serviceability, and deflection/camber workflows under the active engineering context.",
         icon="AN",
@@ -32768,33 +32631,14 @@ def render_analysis_page() -> None:
         badge="On-demand",
         accent="blue",
     )
-    if compact_sls:
-        with st.container(key="igird_sls53_nav"):
-            active_subpage = _analysis_subpage_choice()
-    else:
-        active_subpage = _analysis_subpage_choice()
-    dashboard_slot = None
-    if not compact_bridge:
-        dashboard_slot = st.empty()
-        with dashboard_slot.container():
-            render_metric_cards(_commercial_analysis_dashboard_cards(settings, active_subpage))
-        render_section_bar("Analysis workspace", "The selected analysis subpage controls what is evaluated on this rerun.", mark="A")
+    active_subpage = _analysis_subpage_choice()
+    render_metric_cards(_commercial_analysis_dashboard_cards(settings, active_subpage))
+    render_section_bar("Analysis workspace", "The selected analysis subpage controls what is evaluated on this rerun.", mark="A")
     if active_subpage == "ULS Strength":
         render_analysis_uls_pmm()
     elif active_subpage == "SLS / Stress & Cracking":
         render_analysis_sls_stress()
     elif active_subpage == "SLS Deflection / Camber":
         render_analysis_sls_deflection_camber()
-    if (_analysis_mode_from_session().member_type == 'beam_girder'
-            and st.session_state.get('section_preset_key') == 'parametric_i_girder'):
-        from concrete_pmm_pro.reporting.analysis_current71 import aggregate
-        if aggregate(st.session_state)['complete']:
-            from concrete_pmm_pro.state.dirty_state import update_dirty_state_from_session
-            update_dirty_state_from_session(st.session_state)
-            mark_analysis_current(st.session_state, workspace='Analysis / all four subpages')
-    else:
-        mark_analysis_current(st.session_state, workspace=f"Analysis / {active_subpage}")
-    if dashboard_slot is not None:
-        with dashboard_slot.container():
-            render_metric_cards(_commercial_analysis_dashboard_cards(settings, active_subpage))
+    mark_analysis_current(st.session_state, workspace=f"Analysis / {active_subpage}")
     _render_runtime_diagnostics_expander()

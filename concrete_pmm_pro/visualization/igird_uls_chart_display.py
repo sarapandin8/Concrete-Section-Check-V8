@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import math
 import re
-import textwrap
 from html import escape
 
 import pandas as pd
@@ -122,38 +121,6 @@ def mark_unavailable_capacity(fig, frame: pd.DataFrame, *, metric: str,
     fig.update_layout(meta=meta)
 
 
-def mark_flexure_gap_segments(fig, frame: pd.DataFrame) -> None:
-    """Explain undefined line segments without filling or zeroing resistance.
-
-    Only stations where every stored resistance is unavailable shade a common
-    interval. A different finite curve at that station remains visible. These
-    intervals describe plotting coverage, not a code-defined end/D-region.
-    """
-    if frame.empty:
-        return
-    stations = []
-    for x, group in frame.groupby('__x_m', sort=True):
-        finite = pd.to_numeric(group['__capacity_kNm'], errors='coerce').map(
-            lambda v: pd.notna(v) and math.isfinite(float(v)))
-        stations.append((float(x), bool(finite.any())))
-    intervals = []
-    for i, (x, available) in enumerate(stations):
-        if available:
-            continue
-        left = stations[i - 1][0] if i else x
-        right = stations[i + 1][0] if i + 1 < len(stations) else x
-        intervals.append({'x_m': x, 'from_m': left, 'to_m': right})
-        if right > left:
-            fig.add_vrect(x0=left, x1=right, fillcolor='#94a3b8', opacity=.12,
-                line_width=0, layer='below')
-        fig.add_annotation(name='flexure_unavailable_label', x=x, y=.96,
-            xref='x', yref='paper', xanchor='left' if i == 0 else 'right' if i == len(stations)-1 else 'center',
-            text=f'φMn unavailable<br>x={x:.3f} m', showarrow=False,
-            bgcolor='rgba(248,250,252,.95)', borderpad=4,
-            font={'size':11, 'color':'#475569'})
-    fig.update_layout(meta={**dict(fig.layout.meta or {}), 'flexure_gap_intervals': intervals})
-
-
 def mark_overview_gap_status(fig, audit: pd.DataFrame) -> None:
     """Use shared chart-foot status markers, independent of the numeric y-axis."""
     stations = []
@@ -195,19 +162,6 @@ def apply_igird_report_layout(fig) -> None:
         fig.update_layout(margin={'t':max(int(fig.layout.margin.t or 0),140),
                                   'b':max(int(fig.layout.margin.b or 0),176)},
                           legend={'y':-.27})
-    if (fig.layout.meta or {}).get('igird_maxmin_check'):
-        # Three short legend entries fit a 1100-px workspace with its sidebar.
-        # Plotly annotations do not wrap automatically when a chart shrinks.
-        # Retain the exact report lines in meta and wrap their visible copy.
-        fig.update_layout(margin={'b':max(int(fig.layout.margin.b or 0),224)},
-            legend={'itemwidth':40,'entrywidth':135,'entrywidthmode':'pixels',
-                    'font':{'size':11},'y':-.27})
-        for annotation in fig.layout.annotations:
-            if annotation.name == 'igird_report_note':
-                wrapped = [part for line in lines or [] for part in
-                    textwrap.wrap(str(line), width=90, break_long_words=False,
-                                  break_on_hyphens=False)]
-                annotation.text = '<br>'.join(escape(part) for part in wrapped)
     if (fig.layout.meta or {}).get('igird_allcase_version'):
         # Apply after the shared browser style too: its usual wide legend
         # entries otherwise push many case labels through the report notes.
@@ -265,9 +219,7 @@ def compact_csi_demand_labels(fig, *, component: str, unit: str) -> None:
         if not name.startswith('Demand '+component) or '—' not in name:
             continue
         case = name.split('—', 1)[1].strip()
-        # Native Bridge Object imports retain Before/After between ItemType
-        # and occurrence. Keep both source paths visible in the short legend.
-        match = re.search(r'/\s*(Max|Min)\s*/\s*(?:(?:Before|After)\s*/\s*)?set\s+(\d+)\s*$', case)
+        match = re.search(r'/\s*(Max|Min)\s*/\s*set\s+(\d+)\s*$', case)
         if match:
             label = f'{component} {match.group(1)} {match.group(2)}'
             labels[label] = labels.get(label, 0) + 1

@@ -257,7 +257,8 @@ def test_rebar_page_groups_longitudinal_and_transverse_inputs_in_subtabs() -> No
     assert 'st.tabs(["Longitudinal Rebar", "Transverse Rebar"])' in source
     assert "_render_longitudinal_rebar_tab" in source
     assert "_render_transverse_rebar_tab" in source
-    assert "Beam/Girder torsion reads active ordinary bars" in source
+    # The accepted SLSIMPORT23 baseline already uses this shared-source wording.
+    assert "Combined V+T reuses the same active bars" in source
     assert "Active stirrup zones are the provided layout" in source
 
 
