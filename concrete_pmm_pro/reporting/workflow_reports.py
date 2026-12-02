@@ -13,8 +13,9 @@ from .bg40_data import Calculation, CalculationReport, Chapter, display, fields_
 from .report_models import ReportMetadata
 from .source_stream import plain_view, checkpoint
 from .source_digest import source_digest
+from .worksheet_data import worksheet_record
 
-VERSION = 'REPORT.ALL82'
+VERSION = 'REPORT.READABLE93'
 LABELS = {'i_girder':'Precast I-Girder', 'column':'Column Pier Wall Pylon',
     'building_beam':'Building Beam Girder', 'bridge_beam':'Bridge Beam Girder',
     'railway_u':'Railway U-Girder', 'crossbeam':'Portal Frame Crossbeam'}
@@ -158,7 +159,19 @@ def control(report,label,status,row,source,basis=''):
 
 
 def equations(chapter,row,label,basis):
+    if not row:
+        return
     check=str(row.get('Check') or label).lower()
+    check_name=str(row.get('Check') or label.split(' | ', 1)[0])
+    record=worksheet_record(row,check_name,basis=basis)
+    # Source labels can omit case/station. Bind the worksheet to the actual row.
+    parts=label.split(' | ')
+    if record.case and record.case not in parts:
+        parts.append(record.case)
+    if record.station:
+        parts.append('x='+record.station)
+    label=' | '.join(parts)
+    chapter.worksheets[label]=record
     for expression,demands,capacities in (
         ('D/C = |Mu| / φMn',('Demand kN-m','M3 kN-m'),('φMn kN-m','Capacity kN-m')),
         ('D/C = |Vu| / φVn',('Abs demand kN','Demand kN','V2 kN'),('φVn kN','phiVn kN')),

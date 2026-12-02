@@ -1,0 +1,17 @@
+{
+  "milestone": "REBAR.RECOVERY94",
+  "tests": 109,
+  "passed": 109,
+  "failed": 0,
+  "skipped": 0,
+  "modules": 12,
+  "full_repository_suite": false,
+  "compile": "passed",
+  "streamlit": "1.61.0",
+  "actual_app_rebar_shell_slab_summary_report_navigation": "passed",
+  "baseline_integrity": "all original production files except rebar_page.py unchanged",
+  "engineering_equations_changed": false,
+  "project_json_schema_changed": false,
+  "browser_full_page_visual_qa": "not performed; prior local server access unavailable",
+  "note": "One pre-existing report UI source-text expectation was updated to compact REPORT.READABLE93 landing page; stored slab rows and no solver rerun remain verified."
+}

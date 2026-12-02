@@ -4,7 +4,7 @@ from pathlib import Path
 import platform
 from importlib.metadata import version
 
-RELEASE = 'REPORT.COMPACT87'
+RELEASE = 'REPORT.READABLE93'
 
 
 class ReportResourceError(RuntimeError):

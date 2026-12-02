@@ -90,6 +90,7 @@ from concrete_pmm_pro.ui.prestress_page import render_prestress_page
 from concrete_pmm_pro.ui.project_page import render_project_page
 from concrete_pmm_pro.ui.navigation import (
     analysis_subpages_for_session,
+    loads_subpages_for_session,
     render_active_choice,
     resolve_analysis_mode_settings,
 )
@@ -144,6 +145,8 @@ def _workspace_subpages(workspace: str) -> list[str]:
         return _sections_navigation_options()
     if str(workspace) == "Analysis":
         return analysis_subpages_for_session(st.session_state)
+    if str(workspace) == "Loads":
+        return loads_subpages_for_session(st.session_state)
     return list(WORKSPACE_NAVIGATION.get(str(workspace), []))
 
 
@@ -435,6 +438,8 @@ div[data-testid="stFormSubmitButton"] button {
 .stButton button[kind="primary"],
 .stDownloadButton button[kind="primary"],
 div[data-testid="stFormSubmitButton"] button[kind="primary"],
+button[kind="primaryFormSubmit"],
+button[data-testid="stBaseButton-primaryFormSubmit"],
 button[data-testid="stBaseButton-primary"] {
   background: linear-gradient(135deg, var(--cpmm-action-fill), var(--cpmm-action-fill-hover)) !important;
   color: #ffffff !important;
@@ -445,10 +450,14 @@ button[data-testid="stBaseButton-primary"] {
 .stButton button[kind="primary"] p,
 .stDownloadButton button[kind="primary"] p,
 div[data-testid="stFormSubmitButton"] button[kind="primary"] p,
+button[kind="primaryFormSubmit"] p,
+button[data-testid="stBaseButton-primaryFormSubmit"] p,
 button[data-testid="stBaseButton-primary"] p,
 .stButton button[kind="primary"] span,
 .stDownloadButton button[kind="primary"] span,
 div[data-testid="stFormSubmitButton"] button[kind="primary"] span,
+button[kind="primaryFormSubmit"] span,
+button[data-testid="stBaseButton-primaryFormSubmit"] span,
 button[data-testid="stBaseButton-primary"] span {
   color: #ffffff !important;
   font-weight: 850 !important;
@@ -463,6 +472,8 @@ div[data-testid="stFormSubmitButton"] button:hover {
 .stButton button[kind="primary"]:hover,
 .stDownloadButton button[kind="primary"]:hover,
 div[data-testid="stFormSubmitButton"] button[kind="primary"]:hover,
+button[kind="primaryFormSubmit"]:hover,
+button[data-testid="stBaseButton-primaryFormSubmit"]:hover,
 button[data-testid="stBaseButton-primary"]:hover {
   color: #ffffff !important;
   border-color: var(--cpmm-action-border-hover) !important;
@@ -472,6 +483,8 @@ button[data-testid="stBaseButton-primary"]:hover {
 .stButton button:disabled,
 .stDownloadButton button:disabled,
 div[data-testid="stFormSubmitButton"] button:disabled,
+button[kind="primaryFormSubmit"]:disabled,
+button[data-testid="stBaseButton-primaryFormSubmit"]:disabled,
 button[data-testid="stBaseButton-primary"]:disabled,
 button[data-testid="stBaseButton-secondary"]:disabled {
   background: var(--cpmm-action-disabled-fill) !important;
@@ -484,11 +497,15 @@ button[data-testid="stBaseButton-secondary"]:disabled {
 .stButton button:disabled p,
 .stDownloadButton button:disabled p,
 div[data-testid="stFormSubmitButton"] button:disabled p,
+button[kind="primaryFormSubmit"]:disabled p,
+button[data-testid="stBaseButton-primaryFormSubmit"]:disabled p,
 button[data-testid="stBaseButton-primary"]:disabled p,
 button[data-testid="stBaseButton-secondary"]:disabled p,
 .stButton button:disabled span,
 .stDownloadButton button:disabled span,
 div[data-testid="stFormSubmitButton"] button:disabled span,
+button[kind="primaryFormSubmit"]:disabled span,
+button[data-testid="stBaseButton-primaryFormSubmit"]:disabled span,
 button[data-testid="stBaseButton-primary"]:disabled span,
 button[data-testid="stBaseButton-secondary"]:disabled span {
   color: var(--cpmm-action-disabled-text) !important;
@@ -1188,6 +1205,12 @@ section[data-testid="stSidebar"] .cpmm-sidebar-project-upload-card.invalid .cpmm
 /* Closed Streamlit expanders otherwise paginate as an almost-empty tail page
    in browser PDF exports. Open audit content remains printable. */
 @media print {
+  /* Keep each engineering figure together in browser PDF exports. */
+  div[data-testid="stElementContainer"]:has(div[data-testid="stPlotlyChart"]),
+  div[data-testid="stPlotlyChart"] {
+    break-inside: avoid-page !important;
+    page-break-inside: avoid !important;
+  }
   div[data-testid="stExpander"] details:not([open]) {
     display: none !important;
   }
@@ -1472,6 +1495,9 @@ def _commercial_subpage_icon(subpage: str) -> str:
         "ULS Strength": "ULS",
         "SLS / Stress & Cracking": "SLS",
         "SLS Deflection / Camber": "δ",
+        "Slab Reinforcement": "SL",
+        "Slab Shell Results": "SL",
+        "Girder Forces": "LD",
         "Report / QA": "QA",
     }.get(str(subpage), "•")
 
@@ -1734,7 +1760,7 @@ section[data-testid="stSidebar"] div[data-testid="stFileUploader"] {
         )
 
 
-def _render_commercial_sidebar(active_workspace: str | None = None) -> None:
+def _render_commercial_sidebar(active_workspace: str | None = None) -> object:
     """Render a visual navigation rail without changing the existing page contracts.
 
     UI.COMMERCIAL4 keeps the top navigation available for backward
@@ -1775,6 +1801,7 @@ def _render_commercial_sidebar(active_workspace: str | None = None) -> None:
         subpage_key = {
             "Setup": "_nav_setup_subpage",
             "Sections": "_nav_sections_subpage",
+            "Loads": "_nav_loads_subpage",
             "Analysis": "_nav_analysis_subpage",
         }.get(active)
         if subpage_key:
@@ -1795,12 +1822,27 @@ def _render_commercial_sidebar(active_workspace: str | None = None) -> None:
                         if callable(rerun):
                             rerun()
 
-    dirty_status = current_project_dirty_status(st.session_state)
+    status_slot = st.sidebar.empty()
+    status_slot.markdown(_commercial_project_status_html(st.session_state), unsafe_allow_html=True)
+    _render_sidebar_active_context()
+    _render_sidebar_project_file_actions()
+    return status_slot
+
+
+def _commercial_project_status_html(state) -> str:
+    """Read current result currency; the caller can refresh the same sidebar slot."""
+    dirty_status = current_project_dirty_status(state)
     model_dot = "warning" if dirty_status.model_status == "Modified" else "ready"
     analysis_dot = "warning" if dirty_status.analysis_status == "Out of date" else ("ready" if dirty_status.analysis_status == "Current" else "")
+    analysis_label = dirty_status.analysis_status
+    if (resolve_analysis_mode_settings(state).member_type == 'beam_girder'
+            and state.get('section_preset_key') == 'parametric_i_girder'):
+        from concrete_pmm_pro.reporting.analysis_current71 import aggregate
+        currency = aggregate(state)
+        analysis_label = currency['label']
+        analysis_dot = 'ready' if currency['complete'] else 'warning' if currency['done'] else ''
     affected_count = len(dirty_status.affected_checks)
-    st.sidebar.markdown(
-        f"""
+    return f"""
 <div class="cpmm-sidebar-status">
   <div class="cpmm-sidebar-section-label" style="margin-top:0;">Project Status</div>
   <div class="cpmm-sidebar-status-row">
@@ -1809,18 +1851,14 @@ def _render_commercial_sidebar(active_workspace: str | None = None) -> None:
   </div>
   <div class="cpmm-sidebar-status-row">
     <span class="cpmm-sidebar-status-dot {analysis_dot}">●</span>
-    <div><div class="cpmm-sidebar-status-title">Analysis</div><div class="cpmm-sidebar-status-value">{escape(dirty_status.analysis_status)}</div></div>
+    <div><div class="cpmm-sidebar-status-title">Analysis results</div><div class="cpmm-sidebar-status-value">{escape(analysis_label)}</div></div>
   </div>
   <div class="cpmm-sidebar-status-row">
     <span class="cpmm-sidebar-status-dot">{affected_count}</span>
     <div><div class="cpmm-sidebar-status-title">Affected Checks</div><div class="cpmm-sidebar-status-value">{escape(', '.join(dirty_status.affected_checks[:2]) if dirty_status.affected_checks else 'None')}</div></div>
   </div>
 </div>
-""",
-        unsafe_allow_html=True,
-    )
-    _render_sidebar_active_context()
-    _render_sidebar_project_file_actions()
+"""
 
 
 def _render_commercial_brand_header(active_workspace: str) -> None:
@@ -1894,6 +1932,14 @@ def render_sections_workspace() -> None:
 
 
 def render_loads_workspace() -> None:
+    options = loads_subpages_for_session(st.session_state)
+    if len(options) > 1:
+        with st.container(key="slab_shell55_nav"):
+            active = _safe_choice("Loads workspace", options, key="_nav_loads_subpage")
+        if active == "Slab Shell Results":
+            from concrete_pmm_pro.ui.slab_reinforcement import render_import_page
+            render_import_page()
+            return
     render_loads_page()
 
 
@@ -2143,6 +2189,9 @@ def _results_beam_sls_stage_summary_df(state: object) -> pd.DataFrame | None:
     calculated.
     """
 
+    from concrete_pmm_pro.ui.igird_sls53_results import handoff_is_current
+    if not handoff_is_current(state):
+        return None
     for key in (
         "result_summary_beam_girder_sls_stage_summary_df",
         "beam_girder_sls_stage_summary_df",
@@ -2184,6 +2233,10 @@ def _results_sls_complete_for_report(state: object) -> bool:
     """
 
     if not hasattr(state, "get"):
+        return False
+    if state.get('girder_deflect69_result') is not None or state.get('girder_deflect70_result') is not None:
+        # A stored instantaneous preview does not close the long-term,
+        # nonprismatic and track-response qualifications.
         return False
     if _results_is_crossbeam_workflow(state):
         # CROSSBEAM.SLS closeout is intentionally staged.  Transfer and Final
@@ -2327,6 +2380,14 @@ def _results_railway_sls_review_action(decision_df: pd.DataFrame | None) -> str:
     return "Run or refresh staged SLS stress checks before Report / QA."
 
 def _results_sls_available(state: object) -> bool:
+    if state.get('girder_deflect70_result') is not None:
+        from concrete_pmm_pro.serviceability.girder_deflect70 import current as deflect70_current
+        if deflect70_current(state) is not None:
+            return True
+    if state.get('girder_deflect69_result') is not None and state.get('girder_deflect70_result') is None:
+        from concrete_pmm_pro.serviceability.girder_deflect69 import current as deflect69_current
+        if deflect69_current(state) is not None:
+            return True
     return _results_sls_stress_available(state)
 
 
@@ -2590,6 +2651,30 @@ def _render_results_required_actions(state: object, rows: list[dict[str, object]
 
 
 def _results_sls_summary_cards(state: object) -> list[dict[str, object]]:
+    if state.get('girder_deflect70_result') is not None and not _results_is_crossbeam_workflow(state) and not _results_sls_stress_available(state):
+        from concrete_pmm_pro.serviceability.girder_deflect70 import current as deflect70_current
+        result = deflect70_current(state)
+        if result is not None:
+            service = result['summary'].loc[lambda f: f.Check.eq('Imported SLS envelope |WebTop Vert|')]
+            known = service.loc[service.Utilization.notna()]
+            governing = known.loc[known.Utilization.idxmax()] if len(known) else service.iloc[0]
+            return [
+                {'title': 'Design code', 'value': _results_design_code_label(state), 'detail': 'Stored girder deflection results', 'status': 'info'},
+                {'title': 'Service envelope', 'value': governing.Status, 'detail': governing.Girder, 'status': _results_style_for_status(governing.Status)},
+                {'title': 'Full SLS scope', 'value': result['status'], 'detail': 'Source model / long-term coverage remain separate', 'status': 'warning'},
+                {'title': 'Required action', 'value': 'Review source / scope', 'detail': governing.Basis, 'status': 'warning'},
+            ]
+    if state.get('girder_deflect69_result') is not None and state.get('girder_deflect70_result') is None and not _results_is_crossbeam_workflow(state) and not _results_sls_stress_available(state):
+        from concrete_pmm_pro.serviceability.girder_deflect69 import current as deflect69_current
+        result = deflect69_current(state)
+        if result is not None:
+            ll = result['summary'].loc[lambda f:f.Check.eq('LL+IM increment')].iloc[0]
+            return [
+                {'title':'Design code','value':_results_design_code_label(state),'detail':'Stored deflection preview','status':'info'},
+                {'title':'LL+IM deflection','value':ll.Status,'detail':result['limit_basis'],'status':_results_style_for_status(ll.Status)},
+                {'title':'Full SLS scope','value':result['status'],'detail':'Stress and refined/long-term deflection remain separate','status':'warning'},
+                {'title':'Required action','value':'Review source / scope','detail':ll.Basis,'status':'warning'},
+            ]
     if _results_is_crossbeam_workflow(state):
         rows = _results_crossbeam_sls_summary_rows(state)
         current_rows = [row for row in rows if bool(row.get("__calculated"))]
@@ -3630,30 +3715,8 @@ def _results_beam_uls_cache(state: object) -> dict[str, dict[str, object]]:
         return {}
     preset_key = str(state.get("section_preset_key") or "").strip() if hasattr(state, "get") else ""
     if preset_key == "parametric_i_girder":
-        # I-Girder uses stage-owned flexure entries and versioned Shear / V+T.
-        # Do not let legacy generic caches appear current in read-only summary.
-        filtered = dict(cache)
-        filtered.pop("Flexure", None)
-        expected_versions = {
-            "Shear": _IGIRDER_SHEAR_RESULT_VERSION,
-            "Torsion": _IGIRDER_TORSION_RESULT_VERSION,
-            "Shear + Torsion": _IGIRDER_COMBINED_VT_RESULT_VERSION,
-            "Interface Shear — Final Composite": _IGIRDER_INTERFACE_SHEAR_RESULT_VERSION,
-        }
-        for check_name, expected in expected_versions.items():
-            entry = filtered.get(check_name)
-            if isinstance(entry, dict) and str(entry.get("result_version") or "") != expected:
-                filtered.pop(check_name, None)
-        combined = filtered.get("Shear + Torsion")
-        if isinstance(combined, dict) and combined.get("input_hash"):
-            # Read-only signatures, no solver: a changed development/source
-            # input must not leave a stale ULS7 PASS in Summary or Report/QA.
-            active = _active_beam_uls_demand_dataframe_from_session(state)
-            route = _beam_uls_strength_route_from_state(state, is_bridge=True, is_building=False)
-            current_hash = _beam_uls_check_input_hash(state, active, strength_route=route, check_name="Shear + Torsion")
-            if str(combined["input_hash"]) != current_hash:
-                filtered.pop("Shear + Torsion", None)
-        return filtered
+        from concrete_pmm_pro.reporting.analysis_current71 import current_uls_cache
+        return current_uls_cache(state)
     return cache
 
 
@@ -4440,7 +4503,16 @@ def _results_governing_rows(state: object) -> list[dict[str, object]]:
         _results_add_pmm_rows(state, rows)
         _results_add_column_pier_vt_rows(state, rows)
         _results_add_beam_uls_rows(state, rows)
+        if state.get('slab_shell55_package') is not None or state.get('slab_shell55_top65_result') is not None:
+            from concrete_pmm_pro.reporting.slab_top65 import summary_rows as slab_summary_rows
+            rows.extend(slab_summary_rows(state))
     _results_add_sls_rows(state, rows)
+    if not _results_is_crossbeam_workflow(state):
+        if state.get('girder_deflect70_result') is not None:
+            from concrete_pmm_pro.serviceability.girder_deflect70 import summary_rows as deflect_summary_rows
+        else:
+            from concrete_pmm_pro.serviceability.girder_deflect69 import summary_rows as deflect_summary_rows
+        rows.extend(deflect_summary_rows(state))
     return rows
 
 
@@ -4854,6 +4926,8 @@ def render_results_workspace() -> None:
         key="_results_active_subpage",
     )
     governing_rows = _results_governing_rows(st.session_state)
+    from concrete_pmm_pro.ui.igird_flexure_workspace import render_stored_scope_review
+    render_stored_scope_review(st.session_state)
 
     if active_subpage == "Overview":
         render_metric_cards(_results_availability_cards(st.session_state))
@@ -5129,30 +5203,32 @@ def _render_report_qa_igird_combined_vt_equation_trace(state: object) -> None:
 
 
 def render_report_qa_workspace() -> None:
-    render_page_header(
-        "Report / QA",
-        "Review stored analysis results, traceability, report readiness, limitations, and export QA without rerunning solvers.",
-        icon="QA",
-        kicker="Report workspace",
-        badge="Report readiness",
-        accent="blue",
-    )
-    render_metric_cards(_report_qa_dashboard_cards(st.session_state))
-    if _results_is_crossbeam_workflow(st.session_state):
-        _render_report_qa_crossbeam_workspace(st.session_state)
-    else:
-        _render_report_qa_result_summary_alignment(st.session_state)
-        _render_report_qa_igird_shear_equation_trace(st.session_state)
-        from concrete_pmm_pro.ui.igird_uls_report import render_uls_report_charts
-        render_uls_report_charts(st.session_state,code_label=_results_design_code_label(st.session_state))
-        _render_report_qa_igird_torsion_equation_trace(st.session_state)
-        _render_report_qa_igird_combined_vt_equation_trace(st.session_state)
-        render_section_bar(
-            "Traceability / report tools",
-            "Report and QA tools summarize stored results only; PMM, SLS, ULS, and verification solvers are not rerun here.",
-            mark="Q",
-        )
-        render_analysis_report_qa()
+    from concrete_pmm_pro.ui.bg40_report import render as render_bg40_report
+    from concrete_pmm_pro.reporting.workflow_reports import workflow_key
+    render_bg40_report(st.session_state)
+    review = st.expander('Engineering review and required actions', expanded=False,
+        key='bg40_83_review_open', on_change='rerun')
+    if review.open:
+        with review:
+            render_metric_cards(_report_qa_dashboard_cards(st.session_state))
+            if _results_is_crossbeam_workflow(st.session_state):
+                _render_report_qa_crossbeam_readiness(st.session_state, _report_qa_crossbeam_context(st.session_state))
+            else:
+                from concrete_pmm_pro.ui.igird_flexure_workspace import render_stored_scope_review
+                render_stored_scope_review(st.session_state)
+                _render_report_qa_result_summary_alignment(st.session_state)
+    traces = st.expander('Calculation traces and export QA', expanded=False,
+        key='bg40_83_traces_open', on_change='rerun')
+    if traces.open:
+        with traces:
+            if workflow_key(st.session_state) == 'i_girder':
+                _render_report_qa_igird_shear_equation_trace(st.session_state)
+                from concrete_pmm_pro.ui.igird_uls_report import render_uls_report_charts
+                render_uls_report_charts(st.session_state, code_label=_results_design_code_label(st.session_state))
+                _render_report_qa_igird_torsion_equation_trace(st.session_state)
+                _render_report_qa_igird_combined_vt_equation_trace(st.session_state)
+            else:
+                st.caption('Chapter calculations, stored source tables and figure registers are available in the report preview above and in the source-evidence download.')
     _render_runtime_diagnostics_expander()
 
 
@@ -5664,17 +5740,46 @@ def _render_report_qa_crossbeam_workspace(state: object) -> None:
     else:
         _render_report_qa_crossbeam_readiness(state, context)
 
+def _compact_igird_sls_chrome() -> bool:
+    """SLS retains sidebar navigation/context and gives the main area to plots."""
+    from concrete_pmm_pro.core.analysis_modes import is_beam_girder_future_workflow
+    from concrete_pmm_pro.ui.analysis_page import _active_section_preset_key_for_sls_material_routing
+    return (st.session_state.get('_nav_active_workspace') == 'Analysis'
+        and st.session_state.get('_nav_analysis_subpage') == 'SLS / Stress & Cracking'
+        and is_beam_girder_future_workflow(_analysis_mode_from_session_for_chrome())
+        and _active_section_preset_key_for_sls_material_routing().casefold() == 'parametric_i_girder')
+
+
+def _compact_slab_chrome() -> bool:
+    """Keep the shell workflow focused while sidebar navigation retains context."""
+    if _analysis_mode_from_session_for_chrome().member_type != "beam_girder":
+        return False
+    workspace = st.session_state.get("_nav_active_workspace")
+    return ((workspace == "Loads" and st.session_state.get("_nav_loads_subpage") == "Slab Shell Results")
+        or (workspace == "Analysis" and st.session_state.get("_nav_analysis_subpage") == "Slab Reinforcement"))
+
+
+def _compact_igird_report_chrome() -> bool:
+    from concrete_pmm_pro.ui.bg40_report import supports_complete_report
+    return (st.session_state.get('_nav_active_workspace') == 'Report / QA'
+            and supports_complete_report(st.session_state))
+
+
 def main() -> None:
     st.set_page_config(page_title="Concrete Section Pro", layout="wide", initial_sidebar_state="expanded")
     _render_global_commercial_tab_styles()
     install_streamlit_plotly_readability_patch(st)
     # Keep the canonical Streamlit title call for brand continuity and tests;
     # the premium app shell below carries the visible commercial header.
-    st.title("Concrete Section Pro")
-    st.caption(
-        "Concrete section analysis and design-review workspace. "
-        "Internal units: mm, MPa, N, N-mm."
-    )
+    compact_sls = _compact_igird_sls_chrome()
+    compact_slab = _compact_slab_chrome()
+    compact_report = _compact_igird_report_chrome()
+    if not (compact_sls or compact_slab or compact_report):
+        st.title("Concrete Section Pro")
+        st.caption(
+            "Concrete section analysis and design-review workspace. "
+            "Internal units: mm, MPa, N, N-mm."
+        )
 
     # CROSSBEAM.UI.NAV1: resolve the canonical workflow before Sidebar or main
     # Analysis navigation validates/resets its workflow-scoped subpage key.
@@ -5685,15 +5790,19 @@ def main() -> None:
         st.session_state["_nav_active_workspace"] = "Result Summary"
     if st.session_state.get("_nav_active_workspace") not in WORKSPACE_NAVIGATION:
         st.session_state["_nav_active_workspace"] = "Setup"
-    _render_commercial_sidebar(str(st.session_state.get("_nav_active_workspace", "Setup")))
-    _render_commercial_brand_header(str(st.session_state.get("_nav_active_workspace", "Setup")))
-
-    active_workspace = _safe_choice(
-        "Workspace",
-        list(WORKSPACE_NAVIGATION.keys()),
-        key="_nav_active_workspace",
-    )
-    _render_engineering_context_summary(active_workspace)
+    sidebar_status_slot = _render_commercial_sidebar(str(st.session_state.get("_nav_active_workspace", "Setup")))
+    if compact_sls:
+        active_workspace = 'Analysis'
+    elif compact_slab or compact_report:
+        active_workspace = str(st.session_state['_nav_active_workspace'])
+    else:
+        _render_commercial_brand_header(str(st.session_state.get("_nav_active_workspace", "Setup")))
+        active_workspace = _safe_choice(
+            "Workspace",
+            list(WORKSPACE_NAVIGATION.keys()),
+            key="_nav_active_workspace",
+        )
+        _render_engineering_context_summary(active_workspace)
     if active_workspace == "Setup":
         render_setup_workspace()
     elif active_workspace == "Sections":
@@ -5706,6 +5815,10 @@ def main() -> None:
         render_results_workspace()
     elif active_workspace == "Report / QA":
         render_report_qa_workspace()
+    # A calculation may have populated a result after the sidebar was drawn.
+    # Refresh this existing slot without another rerun or solver invocation.
+    if sidebar_status_slot is not None and active_workspace != 'Report / QA':
+        sidebar_status_slot.markdown(_commercial_project_status_html(st.session_state), unsafe_allow_html=True)
 
 
 if __name__ == "__main__":

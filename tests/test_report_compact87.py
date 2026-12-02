@@ -1,19 +1,25 @@
 """Fast full-content currency and compact engineering content invariants."""
+from collections import Counter
 from copy import deepcopy
 from dataclasses import dataclass
 from io import BytesIO
+import re
 from unittest.mock import patch
 
 from docx import Document
+from docx.oxml.ns import qn
 import numpy as np
 import pandas as pd
 import pytest
 
 from concrete_pmm_pro.reporting.source_digest import source_digest
+from concrete_pmm_pro.reporting.compact_calculations import split_formula
 from concrete_pmm_pro.reporting.compact_report import compact_rows, grouped_bar_trace
 from concrete_pmm_pro.reporting.workflow_reports import build_workflow_report
 from concrete_pmm_pro.reporting.bg40_word import build_bg40_word_report
 from concrete_pmm_pro.reporting.bg40_print import prepare_print_figure
+from concrete_pmm_pro.reporting.report_text import redundant_span_table
+from concrete_pmm_pro.reporting.worksheet_word import note_parts, parameter_grids, reference_parts
 from concrete_pmm_pro.ui.bg40_report import build_complete_artifact, default_metadata
 from test_igird_reportcharts8 import calculated_state
 from test_word_report_export import _one_pixel_png
@@ -86,8 +92,29 @@ def test_bar_trace_grouping_keeps_identity_and_all_unique_properties():
     rows=pd.DataFrame({'Bar':range(1,21),'fy_MPa':[420]*10+[500]*10,'factor':[.7]*20})
     result=grouped_bar_trace(rows)
     assert len(result)==2
-    assert result.iloc[0]['Bar']==', '.join(map(str,range(1,11)))
+    assert result.iloc[0]['Bar']=='1–10'
     assert result.iloc[1]['fy_MPa']==500
+
+
+def test_parameter_grids_keep_pairs_values_units_and_long_settings():
+    description = 'Width comes from the imported section geometry. ' * 4
+    records = [('B1 mm', '600'), ('C1 mm', '0'), ('Area A (mm²)', '520,000'),
+               ('Ix (mm⁴)', '1.37814e+11'), ('verified', 'False'), ('Source', description.strip())]
+    doc = Document()
+    parameter_grids(doc, records)
+    stored = Counter()
+    for table in doc.tables:
+        for row in table.rows[1:]:
+            cells = [cell.text for cell in row.cells]
+            for i in range(0, len(cells), 3):
+                name, value, unit = cells[i:i+3]
+                if name:
+                    stored[name, ' '.join(value.split()), unit] += 1
+    assert stored == Counter([('B1', '600', 'mm'), ('C1', '0', 'mm'), ('Area A', '520,000', 'mm²'),
+                              ('Ix', '1.37814e+11', 'mm⁴'), ('verified', 'False', ''),
+                              ('Source', description.strip(), '')])
+    assert list(note_parts('Debond length references: 1000 mm from left end, 2000 mm from right end.')) == [
+        'Debond length references', 'Left end (mm)  1000', 'Right end (mm)  2000']
 
 
 @pytest.mark.parametrize('kind',['deflection','slab_plan','slab_profile','punching_perimeters','punching'])
@@ -108,7 +135,11 @@ def test_compact_chart_layout_preserves_source_values_ranges_shapes_and_gates(ki
     assert result.layout.xaxis.range==figure.layout.xaxis.range
     assert result.layout.yaxis.range==figure.layout.yaxis.range
     assert result.layout.shapes==figure.layout.shapes
-    assert result.layout.height==580 and result.layout.width==1200
+    assert result.layout.width==1200
+    if kind=='deflection':
+        assert result.layout.height==580
+    else:
+        assert result.layout.xaxis.domain==(0,1)
     assert result.layout.legend.yref=='paper'  # negative container coordinates clip the legend
 
 
@@ -123,11 +154,27 @@ def test_default_skips_archive_keeps_all_equations_figures_and_source_status(cal
     compact=Document(BytesIO(artifact['docx']))
     assert artifact['compact'] and artifact['evidence'] is None
     assert artifact['status']==report.status
-    assert len(compact.tables)<len(full.tables)
+    trace_tables = [t for t in compact.tables if t.rows[0].cells[0].text == 'Check / code basis']
+    assert trace_tables
+    assert any(redundant_span_table(p.text) for p in full.paragraphs)
+    assert not any(p.text.startswith(('Flexure along span', 'Shear along span', 'Torsion along span',
+                                      'Shear + Torsion along span')) for p in compact.paragraphs)
     assert len(compact.inline_shapes)==len(full.inline_shapes)>0
-    assert [x.text for x in compact._element.xpath('.//m:t')]==[x.text for x in full._element.xpath('.//m:t')]
-    text='\n'.join(p.text for p in compact.paragraphs)
+    def normalized(value):
+        return re.sub(r'[\s;]+', '', value)
+
+    def source_text(node):
+        if node.tag in {qn('w:t'), qn('m:t')}:
+            return node.text or ''
+        if node.tag == qn('m:rad'):
+            return '√' + source_text(node.find(qn('m:e')))
+        separator = '/' if node.tag == qn('m:f') else ''
+        return separator.join(source_text(child) for child in node if child.tag != qn('m:fPr'))
+
+    text = source_text(compact._element)
+    body=normalized(text)
     for chapter in report.chapters:
         for calc in chapter.calculations:
-            assert 'Result: '+calc.result in text
-    assert 'optional source evidence' in text
+            for part in (*split_formula(calc.formula), calc.substitution, calc.result, *reference_parts(calc.reference)):
+                assert normalized(part) in body
+    assert 'optional evidence download' in text

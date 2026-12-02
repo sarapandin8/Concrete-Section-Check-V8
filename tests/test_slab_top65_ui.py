@@ -77,10 +77,19 @@ def test_result_summary_and_report_use_stored_top_slab_results_only():
     clean(test)
     test.button(key='slab_shell55_aashto62_calculate').click()
     clean(test)
+    original = test.session_state[top.RESULT_KEY]['summary'].copy(deep=True)
     with patch.object(top, 'calculate', side_effect=AssertionError('solver reran')), \
          patch.object(accepted, 'calculate', side_effect=AssertionError('solver reran')):
         for workspace in ('Result Summary', 'Report / QA'):
             test.session_state['_nav_active_workspace'] = workspace
             clean(test)
             text = '\n'.join(item.value for item in test.markdown)
-            assert 'Top slab ULS' in text
+            if workspace == 'Result Summary':
+                assert 'Top slab ULS' in text
+            else:
+                # REPORT.READABLE93 keeps the report landing page compact;
+                # stored slab checks are included when the report is built.
+                assert 'Calculation Report' in text
+            from concrete_pmm_pro.reporting.slab_top65 import summary_rows
+            assert any(row['Module'] == 'Top slab ULS' for row in summary_rows(test.session_state.filtered_state))
+            pd.testing.assert_frame_equal(original, test.session_state[top.RESULT_KEY]['summary'])

@@ -5,7 +5,7 @@ material assumptions, load factors or an unbonded tendon model.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import hashlib
 import json
 import math
@@ -17,7 +17,7 @@ from .report_models import ReportMetadata
 from .source_stream import plain_view, checkpoint
 from .source_digest import source_digest
 
-VERSION = 'REPORT.COMPACT87'
+VERSION = 'REPORT.READABLE93'
 REFERENCE = 'BG40_Final_Complete_R10.docx'
 CHAPTERS = (
     'Design Criteria Design Loads and Load Combinations',
@@ -105,6 +105,7 @@ class Chapter:
     calculations: list[Calculation] = field(default_factory=list)
     figures: list[dict] = field(default_factory=list)
     status: str = 'NOT CALCULATED'
+    worksheets: dict = field(default_factory=dict)
 
     def table(self, title, value, source):
         data = frame(value)
@@ -239,6 +240,7 @@ def _flexure_trace(chapter, row, label):
 
 
 def build_calculation_report(state, metadata=None):
+    from .worksheet_data import worksheet_record
     from concrete_pmm_pro.ui import analysis_page as ap
     from concrete_pmm_pro.ui.igird_uls_report import current_check_packages, report_member_inputs
     from concrete_pmm_pro.ui.igird_case_review import FRAME_KEYS, controlling_result, eligible_rows
@@ -252,6 +254,7 @@ def build_calculation_report(state, metadata=None):
     chapters = [Chapter(i + 1, title) for i, title in enumerate(CHAPTERS)]
     c1, c2, c3, c4, c5, c6, c7, c8, c9, c10 = chapters
     raw, sources, controls, warnings = {}, [], [], []
+    uls_checks = {6: [], 7: []}
     c1.status = c2.status = c3.status = 'INPUT DATA'
     c1.notes = ['Design criteria below belong to the active project. The BG40 reference supplies the chapter order and calculation presentation.',
         'Imported CSI load vectors retain their case, step, member and station. Forces are not recombined or factored again in this report.',
@@ -351,8 +354,11 @@ def build_calculation_report(state, metadata=None):
                 'x': row.get('Governing x', ''), 'D/C': control['ratio'],
                 'Basis': control['basis'], 'Status': native_status})
             label = f"{member} | {check} | {row.get('Case', '')} | x={row.get('Governing x', '')}"
-            chapter.notes.append(f"{label}: {native_status}. Numerical control: {control['basis']} = {display(control['ratio'])}. "
-                f"Failing rows: {control['failed_rows']}; rows requiring review: {control['review_rows']}.")
+            chapter.worksheets[label] = worksheet_record(row, check, member, basis=code)
+            uls_checks[chapter.number].append({'Member / check': f'{member} / {check}',
+                'Case': row.get('Case', ''), 'Station': row.get('Governing x', ''),
+                'Numerical control': f"{control['basis']}\n{display(control['ratio'])}",
+                'Status': native_status, 'Failing rows': control['failed_rows'], 'Review rows': control['review_rows']})
             compact = [k for k in ('Case', 'Governing x', 'Demand', 'Capacity', 'Utilization', 'Status') if k in data]
             if check == 'Shear + Torsion':
                 compact = [k for k in ('Case', 'Governing x', 'Stress D/C value', 'Transverse D/C value', 'Longitudinal D/C value', 'Status') if k in data]
@@ -375,11 +381,14 @@ def build_calculation_report(state, metadata=None):
                 if not any(t.title == 'V–T variable definitions' for t in chapter.tables):
                     chapter.table('V–T variable definitions', _vt_definitions(), 'Stored code-based V–T route')
             chapter.figures.append({'kind': 'uls', 'check': check, 'member': member,
-                'title': check + ' demand and resistance for ' + member})
+                'title': check + ' demand and resistance for ' + member, 'after_label': label})
     c6.notes.insert(0, 'Signed primary-axis flexure uses the stored developed sectional equilibrium and its actual φ policy. Strain-compatible bonded strand results are not replaced by the reference document unbonded-tendon model.')
     c7.notes.insert(0, 'The code-based shear, torsion and concurrent V–T results are the primary checks. Combined research composite models are outside this report acceptance scope.')
     for ch, checks in [(c6, {'Flexure'}), (c7, {'Shear', 'Torsion', 'Shear + Torsion'})]:
         ch.status = _status(r['Status'] for r in controls if r['Check'] in checks) if ch.tables else 'NOT CALCULATED'
+        if uls_checks[ch.number]:
+            ch.tables.insert(0, EvidenceTable('Stored ULS checks by member', pd.DataFrame(uls_checks[ch.number]),
+                                              'Stored governing checks and row counts'))
     checkpoint('Checking stored SLS stress sources', .05)
     stress = sls.current(state)
     c8.notes.append('Compression is negative and tension positive. Stage and material-specific stored limits, force-content decisions and reference assumptions remain attached to each result.')
@@ -402,7 +411,14 @@ def build_calculation_report(state, metadata=None):
                     c8.figures.append({'kind': 'stress', 'stage': stage, 'case': case,
                         'component': component, 'title': f"{stress['member']} | {stage} | {case} | {component}"})
             for row in entry['checks']:
-                c8.calculations.append(Calculation(f"{stage} | {row.get('Case Name')} | {row.get('Controls', row.get('Demand'))}",
+                record = worksheet_record(row, stage, stress['member'], basis=stress['code_label'])
+                label = f"{stage} | {row.get('Case Name')}"
+                if record.station:
+                    label += f" | x={record.station}"
+                # Independent stress checks can share this station. Each trace
+                # carries its own status and applicable signed limit.
+                c8.worksheets[label] = replace(record, status='', review=())
+                c8.calculations.append(Calculation(f"{label} | {row.get('Controls', row.get('Demand'))}",
                     'Utilization = demand / matching applicable stress limit',
                     f"σ={display(row.get('Actual stress (MPa)', row.get('Actual stress')))} MPa; "
                     f"limit={display(row.get('Limit stress (MPa)', row.get('Limit')))} MPa; "
@@ -454,7 +470,10 @@ def build_calculation_report(state, metadata=None):
                 c9.figures.append({'kind': 'deflection', 'stage': stage, 'girder': girder,
                                   'title': stage + ' deflection ' + (girder or 'current section')})
         for r in displacement['summary'].to_dict('records'):
-            c9.calculations.append(Calculation(r['Stage'] + ' | ' + r['Girder'],
+            record = worksheet_record(r, r['Stage'], r['Girder'], basis=str(r['Basis']))
+            label = f"{r['Stage']} | {r['Girder']}" + (f" | x={record.station}" if record.station else '')
+            c9.worksheets[label] = record
+            c9.calculations.append(Calculation(label + ' | Displacement check',
                 'D/C = max |δ| / applicable stage limit',
                 f"max |δ|={display(r['Demand (mm)'])} mm; limit={display(r['Limit (mm)'])} mm",
                 f"D/C={display(r['Utilization'])}; {r['Status']}", str(r['Basis'])))
@@ -528,7 +547,12 @@ def _vt_definitions():
 
 
 def build_report_figure(state, spec):
-    """Reuse Analysis chart builders; no capacity/stress solver is called."""
+    """Reuse Analysis chart builders and audit the longitudinal display."""
+    from .span_figures import prepare_span_figure
+    return prepare_span_figure(_build_report_figure(state, spec), state, spec)
+
+
+def _build_report_figure(state, spec):
     kind = spec['kind']
     if kind == 'workflow82':
         from .workflow_figures import build

@@ -1,0 +1,18 @@
+{
+  "milestone": "REBAR.RECOVERY94",
+  "baseline_file": "concrete-section-pro_REPORT-READABLE93.zip",
+  "baseline_sha256": "8f621ae95775c4496fb2468d7c2b702a9eeb847525fe0bc3a80fcc755341eecf",
+  "supersedes_erroneous_release": "concrete-section-pro_IGIRDER-REBAREDIT24.zip",
+  "production_scope": [
+    "concrete_pmm_pro/ui/rebar_page.py"
+  ],
+  "retained_from_baseline": [
+    "CSiBridge shell import",
+    "Slab Reinforcement and punching modules through SLAB.PUNCHLOCAL79",
+    "I-girder checks through IGIRDER.SLS54",
+    "reports through REPORT.READABLE93"
+  ],
+  "engineering_equations_changed": false,
+  "project_json_schema_changed": false,
+  "result_cache_persistence_added": false
+}

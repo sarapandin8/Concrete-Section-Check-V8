@@ -12,6 +12,8 @@ import re
 
 import plotly.graph_objects as go
 
+from concrete_pmm_pro.visualization.span_coverage import coverage_note
+
 
 PRESENTATION_VERSION = 'Original-R10.complete-print.82.3'
 
@@ -20,6 +22,7 @@ PRESENTATION_VERSION = 'Original-R10.complete-print.82.3'
 class PrintFigure:
     figure: go.Figure
     caption: str
+    shared_notes: tuple[str, ...] = ()
 
 
 def _plain_note(value):
@@ -28,11 +31,18 @@ def _plain_note(value):
     return re.sub(r'\bNone\b|\bnan\b|<NA>', 'Not available', text)
 
 
+def _girder_key(text):
+    text = _plain_note(text).replace('·', ' ')
+    keys = re.findall(r'G\d+\s*(?:[XY]=[+-]?\d+(?:\.\d+)?\s*m)?', text)
+    return [re.sub(r'\s+', ' ', key).strip() for key in keys] or [text]
+
+
 def prepare_print_figure(figure, spec, *, compact=False):
     """Return an independent print layout without changing the source figure."""
     printed = go.Figure(deepcopy(figure.to_dict()))
     caption = str(spec.get('caption') or '').strip()
     kind = spec.get('kind')
+    shared_notes = []
     if kind == 'uls':
         # These audit notes must remain readable at an A4 text-column width.
         # Keep their full text as native Word captions, outside the bitmap.
@@ -132,7 +142,10 @@ def prepare_print_figure(figure, spec, *, compact=False):
         for annotation in printed.layout.annotations:
             if (annotation.yref == 'paper' and annotation.y is not None
                     and (annotation.y < 0 or (annotation.y == 0 and (annotation.yshift or 0) < 0))):
-                notes.append(_plain_note(annotation.text))
+                if kind == 'slab_profile' and annotation.name == 'slab-girder-key':
+                    shared_notes.extend(_girder_key(annotation.text))
+                else:
+                    notes.append(_plain_note(annotation.text))
             else:
                 retained.append(annotation)
         printed.layout.annotations = tuple(retained)
@@ -144,4 +157,11 @@ def prepare_print_figure(figure, spec, *, compact=False):
                     'entrywidth':440,'entrywidthmode':'pixels'})
         printed.update_xaxes(tickfont_size=20, title_font_size=22, automargin=True)
         printed.update_yaxes(tickfont_size=20, title_font_size=22, automargin=True)
-    return PrintFigure(printed, caption)
+        if kind != 'deflection':
+            for annotation in printed.layout.annotations:
+                if str(annotation.name or '').startswith('slab-girder-'):
+                    shared_notes.extend(_girder_key(annotation.text))
+            from .slab_print89 import fit_slab_figure
+            fit_slab_figure(printed, kind)
+    caption = ' '.join(filter(None, (caption, coverage_note(figure))))
+    return PrintFigure(printed, caption, tuple(dict.fromkeys(shared_notes)))

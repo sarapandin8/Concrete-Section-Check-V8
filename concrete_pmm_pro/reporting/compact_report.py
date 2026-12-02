@@ -3,7 +3,27 @@
 Never synthesize a combination by taking independent column maxima. Selected
 rows always retain their original corresponding actions and source identity.
 """
+import re
+
 import pandas as pd
+
+
+def concise_bar_ids(values):
+    """Compress consecutive bar IDs while preserving order, gaps, and repeats."""
+    labels = [str(value) for value in values]
+    parsed = [re.fullmatch(r'([A-Za-z]*)(\d+)', value) for value in labels]
+    if not all(parsed) or any(str(int(match[2])) != match[2] for match in parsed):
+        return ', '.join(labels)
+    result = []
+    start = 0
+    while start < len(labels):
+        end = start
+        while (end+1 < len(labels) and parsed[end+1][1] == parsed[end][1]
+               and int(parsed[end+1][2]) == int(parsed[end][2])+1):
+            end += 1
+        result.append(labels[start] if start == end else labels[start]+'–'+labels[end])
+        start = end+1
+    return ', '.join(result)
 
 
 def compact_rows(data):
@@ -23,7 +43,7 @@ def compact_rows(data):
         'case','case name','outputcase','stage','girder','member','check','point','status','steptype','step')]
     # Use positional indexing so duplicate source indexes cannot select the wrong row.
     view = data.reset_index(drop=True)
-    selected, summaries = set(), []
+    selected = set()
     grouped = view.groupby(groups, dropna=False, sort=False, observed=True) if groups else [((), view)]
     for key, rows in grouped:
         local = {int(rows.index[0])}
@@ -35,18 +55,10 @@ def compact_rows(data):
                 if not metrics:
                     local.add(int(numeric.idxmin()))
         selected.update(local)
-        if any(n == 'status' for n in names.values()):
-            key = key if isinstance(key, tuple) else (key,)
-            label = ', '.join(f'{c}={v}' for c,v in zip(groups,key))
-            summaries.append(f'{label}: {len(rows):,} source rows')
     if len(selected) >= len(data):
         return data, ''
     result = data.iloc[sorted(selected)].copy(deep=False)
-    note = (f'Governing rows: {len(result):,} of {len(data):,}. Each case/stage/status group is retained; '
-            'values in a row come from the same source record. Full station records are available '
-            'in the optional source evidence download.')
-    if summaries:
-        note += ' ' + '; '.join(summaries) + '.'
+    note = f'Governing results: {len(result):,}/{len(data):,} rows.'
     return result, note
 
 
@@ -63,7 +75,7 @@ def grouped_bar_trace(data):
         rows = []
         for _, group in data.groupby(columns, dropna=False, sort=False, observed=True):
             row = group.iloc[0].to_dict()
-            row['Bar'] = ', '.join(str(v) for v in group['Bar'])
+            row['Bar'] = concise_bar_ids(group['Bar'])
             rows.append(row)
         return pd.DataFrame(rows, columns=data.columns)
     except (TypeError, ValueError):

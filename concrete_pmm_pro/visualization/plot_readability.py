@@ -155,9 +155,17 @@ def apply_global_plot_readability(fig: Any) -> Any:
         except Exception:
             continue
 
-    if isinstance(fig.layout.meta, dict) and fig.layout.meta.get('igird_allcase_version'):
+    if isinstance(fig.layout.meta, dict) and (
+        fig.layout.meta.get('igird_allcase_version') or fig.layout.meta.get('igird_maxmin_check')
+    ):
         from concrete_pmm_pro.visualization.igird_uls_chart_display import apply_igird_report_layout
         apply_igird_report_layout(fig)
+    if isinstance(fig.layout.meta, dict) and fig.layout.meta.get('igird_sls_version') == 'IGIRDER.SLS53':
+        from concrete_pmm_pro.visualization.igird_sls53 import apply_sls_layout
+        apply_sls_layout(fig)
+    if isinstance(fig.layout.meta, dict) and fig.layout.meta.get('slab_print_version') == 'SLAB.PRINT72':
+        from concrete_pmm_pro.visualization.slab_print72 import apply_print_layout
+        apply_print_layout(fig)
     return fig
 
 

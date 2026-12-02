@@ -5,6 +5,8 @@ import textwrap
 import pandas as pd
 import plotly.graph_objects as go
 
+from .span_coverage import show_span
+
 COLORS = {'top': '#1565c0', 'bottom': '#008577', 'compression': '#c62828',
           'tension': '#c2185b', 'governing': '#263238'}
 
@@ -73,4 +75,5 @@ def stress_figure(case_result, *, stage, component, span_m, context_label=''):
         yaxis={'title': {'text': 'Stress (MPa)', 'standoff': 10}, 'showline': True,
                'linecolor': '#cbd5e1', 'gridcolor': '#e8edf3', 'zeroline': True,
                'zerolinecolor': '#64748b', 'zerolinewidth': 1.2, 'automargin': True})
-    return apply_sls_layout(fig)
+    apply_sls_layout(fig)
+    return show_span(fig, span_m, select=lambda t: t.name if t.name in {'Top fiber', 'Bottom fiber'} else None)

@@ -1,0 +1,13 @@
+{
+  "baseline": "concrete-section-pro_REPORT-READABLE93.zip",
+  "baseline_sha256": "8f621ae95775c4496fb2468d7c2b702a9eeb847525fe0bc3a80fcc755341eecf",
+  "modified_original_files": [
+    "README.md",
+    "concrete_pmm_pro/ui/rebar_page.py",
+    "tests/test_slab_top65_ui.py"
+  ],
+  "missing_original_files": [],
+  "unchanged_original_files": 2496,
+  "all_original_production_files_except_rebar_unchanged": true,
+  "all_slab_shell_report_production_files_unchanged": true
+}

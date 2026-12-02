@@ -10,6 +10,8 @@ from collections.abc import Mapping
 import pandas as pd
 import plotly.graph_objects as go
 
+from concrete_pmm_pro.visualization.span_coverage import show_span, uls_series
+
 
 def missing_bar_materials(state: Mapping) -> list[str]:
     def get(item, key):
@@ -208,7 +210,7 @@ def make_overview_figure(active_df, frame, *, check_name, code_label, span_m, in
         add_igird_report_note(fig, [
             '○ = below threshold / verified zero Tu; × = numerical check unavailable. Status markers are not D/C=0.',
             'Original case/check D/C and acceptance decisions are retained. See the station audit for omitted ratios.'])
-    return fig
+    return show_span(fig, span_m, select=uls_series)
 
 
 def make_torsion_case_figure(active_df, frame, *, case, code_label, span_m,
@@ -256,7 +258,7 @@ def make_torsion_case_figure(active_df, frame, *, case, code_label, span_m,
     if member_name:
         from concrete_pmm_pro.ui.igird_member_results import titled_figure
         fig = titled_figure(fig,member_name,case_name=case)
-    return fig
+    return show_span(fig, span_m, select=uls_series)
 
 
 def make_shear_case_figure(active_df, frame, *, case, code_label, span_m,
@@ -289,7 +291,7 @@ def make_shear_case_figure(active_df, frame, *, case, code_label, span_m,
     if member_name:
         from concrete_pmm_pro.ui.igird_member_results import titled_figure
         fig = titled_figure(fig, member_name, case_name=case)
-    return fig
+    return show_span(fig, span_m, select=uls_series)
 
 
 def make_strength_all_cases_figure(active_df, frame, *, check_name, code_label,
@@ -353,7 +355,7 @@ def make_strength_all_cases_figure(active_df, frame, *, check_name, code_label,
         f"All-case control ({control['basis']}): {ratio_text(control['ratio'])} @ {location}; {control['failed_rows']} FAIL, {control['review_rows']} REVIEW.",
         'Full cases: hover / source key. ×: unavailable resistance. Thresholds are not strength.'])
     fig.update_xaxes(range=[0., span_m])
-    return fig
+    return show_span(fig, span_m, select=uls_series)
 
 
 def render_strength_chart(active_df, frame, *, check_name, code_label, state, boundary=None, critical=None, diagram=None, key_prefix="", member_name="", selected_case=None, source_context_df=None, allow_maxmin=True, all_cases=False):
@@ -422,7 +424,6 @@ def render_strength_chart(active_df, frame, *, check_name, code_label, state, bo
         for trace in fig.data:
             if str(trace.name).startswith("Gov."):
                 trace.showlegend = False
-        fig.update_xaxes(range=[0.0,span])
         st.caption(("All load cases" if all_cases else str(case)) + ". Blue: original signed demand. Red: ±φVn or ±φTn from the same case/station; the negative branch mirrors the resistance magnitude. Purple, if shown: investigation threshold.")
         shared = (fig.layout.meta or {}).get("shared_csi_endpoints", [])
         if shared:

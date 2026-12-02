@@ -24,12 +24,19 @@ def beam_plottable(data):
     return plottable(data) or number_column(data,('Demand kN-m','Abs demand kN','Demand kN','Abs demand kN-m')) is not None
 
 
-def utilization(data,title):
+def utilization(data,title, *, beam_stations=False):
     ratios=[c for c in RATIOS if c in data and pd.to_numeric(data[c],errors='coerce').notna().any()]
     components=[c for c in ratios if c in ('Stress D/C value','Transverse D/C value','Longitudinal D/C value')]
     ratios=components or ratios[:1]
     if not ratios: return None
     xkey=next((k for k in ('Station s (m)','Station x (m)','x (m)','Station (m)') if k in data),None)
+    if xkey is None and beam_stations and 'Governing x' in data:
+        xkey='Governing x'
+    if xkey:
+        x=pd.to_numeric(data[xkey].astype(str).str.replace(' m','',regex=False),errors='coerce')
+        data=data.assign(_station_m=x)
+        if not x.notna().any():
+            xkey=None
     identity=[k for k in ('Case','Case Name','combo_name','Stage','Girder','Section face') if k in data]
     figure=go.Figure()
     groups=list(data.groupby(identity,dropna=False,sort=False)) if identity and xkey else [((),data)]
@@ -37,7 +44,7 @@ def utilization(data,title):
         suffix=' | '.join(str(x) for x in (group if isinstance(group,tuple) else (group,)))
         for ri,ratio in enumerate(ratios):
             if xkey:
-                rows=rows.sort_values(xkey,kind='stable'); x=rows[xkey]
+                rows=rows.sort_values('_station_m',kind='stable'); x=rows['_station_m']
                 mode='markers' if 'Section face' in data else 'lines+markers'
             else:
                 labels=[k for k in ('combo_name','Stage','Case','Case Name','Check','point_name') if k in rows]
@@ -47,20 +54,20 @@ def utilization(data,title):
                 name=(suffix+' | ' if suffix else '')+ratio,connectgaps=False,
                 line={'color':COLORS[(gi+ri)%len(COLORS)],'width':2.5},marker={'size':8}))
     figure.add_hline(y=1.,line_dash='dash',line_color='#c62828',annotation_text='Check limit = 1.0',annotation_position='top right')
-    figure.update_xaxes(title=xkey or 'Stored case / check point')
+    figure.update_xaxes(title='Station x (m)' if beam_stations and xkey else xkey or 'Stored case / check point')
     figure.update_yaxes(title='Utilization D/C',rangemode='tozero')
-    figure.update_layout(meta={'combined_vector_created':False,'source_cases':{f'C{i+1}':str(v) for i,v in enumerate(data[identity[0]].drop_duplicates())} if identity else {}})
+    figure.update_layout(meta={'combined_vector_created':False,'station_axis':bool(xkey),'source_cases':{f'C{i+1}':str(v) for i,v in enumerate(data[identity[0]].drop_duplicates())} if identity else {}})
     return finish(figure,title)
 
 
 def beam(data,spec):
     check=spec['plot_check']
-    if check not in DEMAND_CAPACITY: return utilization(data,spec['title'])
+    if check not in DEMAND_CAPACITY: return utilization(data,spec['title'],beam_stations=True)
     demands,capacities,unit=DEMAND_CAPACITY[check]
     demand,capacity=number_column(data,demands),number_column(data,capacities)
-    if not demand: return utilization(data,spec['title'])
+    if not demand: return utilization(data,spec['title'],beam_stations=True)
     xkey=next((k for k in ('Station x (m)','Station s (m)','Governing x') if k in data),None)
-    if not xkey: return utilization(data,spec['title'])
+    if not xkey: return utilization(data,spec['title'],beam_stations=True)
     data=data.copy(); data['_x']=pd.to_numeric(data[xkey].astype(str).str.replace(' m','',regex=False),errors='coerce')
     casekey=next((k for k in ('Case','Case Name') if k in data),None)
     groups=list(data.groupby(casekey,dropna=False,sort=False)) if casekey else [('',data)]
@@ -84,7 +91,7 @@ def beam(data,spec):
         figure.add_hline(y=1.,line_dash='dash',line_color='#c62828',row=2,col=1)
         figure.update_yaxes(title='Utilization D/C',rangemode='tozero',row=2,col=1)
     figure.update_xaxes(title='Station x (m)',row=2 if has_ratio else 1,col=1)
-    figure.update_layout(meta={'combined_vector_created':False,'source_cases':{f'C{i+1}':str(c) for i,(c,_) in enumerate(groups)}})
+    figure.update_layout(meta={'combined_vector_created':False,'station_axis':bool(xkey),'source_cases':{f'C{i+1}':str(c) for i,(c,_) in enumerate(groups)}})
     return finish(figure,spec['title'],height=850)
 
 

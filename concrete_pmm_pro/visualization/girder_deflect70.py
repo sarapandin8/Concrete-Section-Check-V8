@@ -5,6 +5,7 @@ import plotly.graph_objects as go
 
 from concrete_pmm_pro.visualization.igird_sls53 import COLORS, apply_sls_layout
 from concrete_pmm_pro.visualization.plot_readability import apply_global_plot_readability
+from .span_coverage import show_span
 
 
 def figure(result, stage, girder=None):
@@ -59,4 +60,5 @@ def figure(result, stage, girder=None):
     apply_global_plot_readability(fig)
     apply_sls_layout(fig)
     fig.update_layout(legend={'orientation': 'h', 'entrywidth': 230, 'itemwidth': 35, 'y': -.23, 'traceorder': 'normal'})
-    return fig
+    names = set(data['Curve'])
+    return show_span(fig, span, select=lambda t: t.name if t.name in names else None)

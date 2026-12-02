@@ -145,7 +145,6 @@ def make_package_figure(state, package, *, member, check_name, code_label, case=
     add_igird_report_note(fig, [meaning,
         f"Selected case control ({selected_control['basis']}): {ratio_text(selected_control['ratio'])} @ {location}; {selected_control['failed_rows']} FAIL, {selected_control['review_rows']} REVIEW; ×: {unavailable} unavailable stations.",
         f"All cases: {member_control['failed_rows']} FAIL, {member_control['review_rows']} REVIEW; control: {_short(global_case, 45)} [{member_control['basis']} {ratio_text(member_control['ratio'])}]. Numerical control does not clear gates."])
-    fig.update_xaxes(range=[0., span])
     fig.update_layout(meta={**dict(fig.layout.meta or {}), 'igird_report_check': check_name,
         'igird_report_member': member, 'igird_report_case': case,
         'igird_report_view': chart_view,
@@ -171,7 +170,11 @@ def render_uls_report_charts(state, *, code_label):
     from concrete_pmm_pro.ui.result_table_display import result_table_for_display
     if state.get('section_preset_key') != 'parametric_i_girder':
         return
-    with st.expander('I-girder ULS report charts — stored results', expanded=False):
+    panel = st.expander('I-girder ULS report charts — stored results', expanded=False,
+        key='bg40_83_uls_charts_open', on_change='rerun')
+    if not panel.open:
+        return
+    with panel:
         label = st.selectbox('ULS check for report chart', list(CHECK_LABELS.values()),
                              key='igird_uls_report_check')
         check = next(k for k, v in CHECK_LABELS.items() if v == label)
@@ -241,10 +244,13 @@ def render_uls_report_charts(state, *, code_label):
             ap._render_beam_uls_browser_plotly_figure(fig, interactive=True)
             figures = {'':fig}
         st.caption('The PNG includes girder, case, units, selected-case control and all-case member gates. Missing resistance/ratios retain their stored gaps and status markers; connecting lines are visual interpolation.')
+        checked = mm.select_cases(frame, family.cases) if paired else filter_case(frame, case)
+        if check == 'Flexure':
+            from concrete_pmm_pro.ui.igird_flexure_development import render_failure_summary
+            render_failure_summary(checked, stage='Report / QA · Final Composite · '+member)
         with st.expander('Report chart — load-case ranking / source audit', expanded=False):
             st.dataframe(result_table_for_display(case_ranking(frame, check)), hide_index=True, use_container_width=True)
             st.dataframe(result_table_for_display(component_controls(frame, check)), hide_index=True, use_container_width=True)
-            checked = mm.select_cases(frame, family.cases) if paired else filter_case(frame, case)
             st.dataframe(result_table_for_display(checked), hide_index=True, use_container_width=True)
             name = (mm.export_name(check, member, family) if paired else
                     re.sub(r'[^A-Za-z0-9_-]+', '_', check+'_'+member+'_'+case).strip('_'))

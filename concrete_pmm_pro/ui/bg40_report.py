@@ -5,6 +5,7 @@ from datetime import datetime, timezone, timedelta
 import logging
 import json
 from time import monotonic
+from .report_download import render_browser_download, render_standard_download
 
 import pandas as pd
 import streamlit as st
@@ -47,7 +48,7 @@ def _text(value, default=''):
 
 
 def default_metadata(state):
-    """Use project details automatically; optional edits do not require a form."""
+    """Use project details automatically; optional edits are applied together."""
     def value(widget, *keys, default=''):
         if widget in state:
             return _text(state.get(widget), default)
@@ -95,7 +96,7 @@ def build_complete_artifact(state, metadata, report=None, *, progress=None, comp
 
 def _report_details(state):
     metadata = default_metadata(state)
-    with st.expander('Report details — optional', expanded=False):
+    with st.expander('Report details — optional', expanded=False), st.form('bg40_88_details'):
         st.caption('Project details are filled automatically. These edits affect the report only.')
         st.text_input('Report title', value=metadata.report_title, key='bg40_80_title')
         st.text_input('Project name', value=metadata.project_name or '', key='bg40_80_project')
@@ -104,6 +105,7 @@ def _report_details(state):
         b.text_input('Checked by', value=metadata.checked_by or '', key='bg40_80_checked')
         c.text_input('Revision', value=metadata.revision, key='bg40_80_revision')
         st.text_input('Report date', value=metadata.report_date or '', key='bg40_80_date')
+        st.form_submit_button('Apply report details')
     return default_metadata(state)
 
 
@@ -154,11 +156,11 @@ def _render_preview(report, state, metadata):
                     st.plotly_chart(figure, width='stretch', key='bg40_80_chart')
 
 
-def render(state):
+def _render_workspace(state):
     if not supports_complete_report(state):
         return
     st.markdown('## Calculation Report')
-    st.caption('BG40 R10 Word format · compact report with all equations, calculations and figures. · ' + RELEASE)
+    st.caption('BG40 R10 Word format · aligned equations, substituted values and results. · ' + RELEASE)
     metadata = _report_details(state)
     st.caption('Stored Analysis results are checked when creating the report. Opening this page does not build the document or its charts.')
     st.warning('Report export does not confirm engineering acceptance. FAIL, REVIEW, STALE, missing checks and source scope limitations are retained; missing checks are not calculated here.')
@@ -210,13 +212,14 @@ def render(state):
                 st.json(state[DIAGNOSTICS_KEY])
     if current:
         saved = state[ARTIFACT_KEY]
-        st.download_button('Download Word report (.docx)', saved['docx'],
-            file_name='Concrete_Section_Pro_Calculation_Report_BG40.docx',
-            mime='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            key='bg40_80_download', type='primary', width='stretch', on_click='ignore')
+        browser_ready = render_browser_download(saved)
+        if not browser_ready:
+            render_standard_download(saved['docx'])
         st.caption(f"Compact Word file prepared · {len(saved['figures'])} figures embedded · BG40 R10 layout.")
         st.caption('Engineering status: ' + saved['status'])
         with st.expander('Additional download — source evidence', expanded=False):
+            if browser_ready:
+                render_standard_download(saved['docx'])
             st.caption('Optional full source tables and audit data. The Word report is already ready.')
             if saved.get('evidence') is None and st.button('Prepare source evidence', key='bg40_87_prepare_evidence'):
                 try:
@@ -239,3 +242,23 @@ def render(state):
     elif state.get(ARTIFACT_KEY):
         st.warning('STALE — report inputs, stored results or report details changed. Create the complete Word report again before downloading.')
     _render_preview(report, state, metadata)
+
+
+def render(state):
+    # The fixed Streamlit toolbar is 60px tall; reserve room for the heading.
+    # Scope the wider canvas to Report/QA so other workspaces keep their layout.
+    st.html("""<style>
+    body:has(.st-key-csp_report88) [data-testid="stMainBlockContainer"] {
+        max-width:none!important; width:100%!important;
+        padding:4.75rem 1.25rem 1.5rem!important;
+        box-sizing:border-box!important;
+    }
+    .st-key-csp_report88 {width:100%;min-width:0;}
+    @media(max-width:640px) {
+      body:has(.st-key-csp_report88) [data-testid="stMainBlockContainer"] {
+        padding-left:.75rem!important;padding-right:.75rem!important;
+      }
+    }
+    </style>""")
+    with st.container(key='csp_report88'):
+        _render_workspace(state)
