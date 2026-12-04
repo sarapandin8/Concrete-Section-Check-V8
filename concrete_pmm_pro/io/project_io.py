@@ -1467,6 +1467,8 @@ def apply_project_to_session_state(project: ProjectModel, session_state: Mutable
     # Project JSON is the canonical transaction boundary. Widget keys are only
     # UI transport and must never survive from the previously open project.
     _clear_crossbeam_restore_widget_state(session_state)
+    # Loss-report evidence belongs to the previous live session model, not JSON.
+    session_state.pop("_report_crossbeam_loss_preview104", None)
     for key in list(session_state):
         if str(key).startswith(('slab_shell55_', 'girder_deflect69_', 'girder_deflect70_', 'parametric_i_girder_deck_long_rebar_', 'parametric_i_girder_shear_aggregate',
             'parametric_i_girder_shear_max_aggregate', 'parametric_i_girder_shear_verified_sx', 'parametric_i_girder_shear_sx_layers')):

@@ -1,0 +1,43 @@
+{
+  "milestone": "REPORT.PROFESSIONAL96",
+  "status": "QA CANDIDATE \u2014 pinned native renderer and full app verification outstanding",
+  "baseline_file": "concrete-section-pro_REPORT-RECOVERY95-QA.zip",
+  "baseline_sha256": "650a995b62f0be77bcefbb83887e95306019dc1180ee7603380f69fd76e13bb2",
+  "production_scope": [
+    "concrete_pmm_pro/reporting/bg40_data.py",
+    "concrete_pmm_pro/reporting/bg40_figures.py",
+    "concrete_pmm_pro/reporting/bg40_print.py",
+    "concrete_pmm_pro/reporting/curve_identity.py",
+    "concrete_pmm_pro/reporting/report_figures.py",
+    "concrete_pmm_pro/reporting/workflow_figures.py",
+    "concrete_pmm_pro/reporting/workflow_reports.py"
+  ],
+  "engineering_equations_changed": false,
+  "project_json_schema_changed": false,
+  "result_cache_persistence_added": false,
+  "tests": {
+    "passed": 120,
+    "failed": 0,
+    "new_tests": 8,
+    "scope": [
+      "test_report_professional96",
+      "test_report_recovery95",
+      "test_report_span90",
+      "test_report_compact89",
+      "test_reporting_foundation",
+      "test_report_figure_export_preparation",
+      "test_word_report_export"
+    ],
+    "full_application_suite_run": false,
+    "native_kaleido_render_run": false,
+    "streamlit_app_test_run": false
+  },
+  "visual_qa": {
+    "synthetic": true,
+    "independent_chromium_plotly": "6.5.2",
+    "figures": 3,
+    "word_pages_reviewed": 4,
+    "embedded_image_evidence_exact": true,
+    "pinned_renderer_verified": false
+  }
+}

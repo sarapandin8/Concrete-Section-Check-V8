@@ -13,6 +13,7 @@ from .report_text import parameter_fields, present_text, section_input_group
 
 
 _SYMBOLS = {
+    'σtotal': ('σ', 'total'), 'σexternal': ('σ', 'ext'), 'σprestress': ('σ', 'ps'),
     "f'c": ("f'", 'c'), 'εs': ('ε', 's'), 'de': ('d', 'e'), 'dv': ('d', 'v'),
     'bv': ('b', 'v'), 'fy': ('f', 'y'), 'Vu': ('V', 'u'), 'vu': ('v', 'u'),
     'Vc': ('V', 'c'), 'Vs': ('V', 's'), 'Vp': ('V', 'p'), 'Vn': ('V', 'n'),
@@ -22,7 +23,8 @@ _SYMBOLS = {
 }
 _NUMBER = r'-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?'
 _SYMBOL = '|'.join(sorted((re.escape(s) for s in _SYMBOLS), key=len, reverse=True))
-_MATH = re.compile(rf'(?P<root>√(?P<radicand>\s*(?:{_NUMBER}|f\x27c)))'
+_MATH = re.compile(r'(?P<abs>\|(?P<abs_body>[^|\n;=]+)\|)'
+                   rf'|(?P<root>√(?P<radicand>\s*(?:{_NUMBER}|f\x27c)))'
                    rf'|(?P<fraction>(?<![\w.,])(?P<num>{_NUMBER})\s*/\s*(?P<den>{_NUMBER})(?![\w.,]))'
                    rf'|(?P<symbol>(?<![a-zA-Z0-9])(?:{_SYMBOL})(?![a-zA-Z0-9]))')
 _UNIT_SPACE = re.compile(r'(?<=[\d)]) (?=(?:kN(?:[·-]m)?|N|MPa|mm(?:²(?:/mm)?)?|m|deg)(?![\w/]))')
@@ -60,7 +62,13 @@ def math_content(math, text):
     for match in _MATH.finditer(text):
         if match.start() > end:
             _math_run(math, text[end:match.start()])
-        if match['root']:
+        if match['abs']:
+            delim = _element(math, 'm:d')
+            props = _element(delim, 'm:dPr')
+            _element(props, 'm:begChr', m__val='|')
+            _element(props, 'm:endChr', m__val='|')
+            math_content(_element(delim, 'm:e'), match['abs_body'])
+        elif match['root']:
             root = _element(math, 'm:rad')
             _element(_element(root, 'm:radPr'), 'm:degHide', m__val='1')
             _element(root, 'm:deg')
@@ -171,7 +179,7 @@ def _trace_math(cell, value, *, substituted, width, label=''):
         text_line(cell, 'actual Vu in' + explanation, size=9, after=0)
 
 
-def calculation_grid(doc, traces, *, defer_notes=False):
+def calculation_grid(doc, traces, *, defer_notes=False, context_id=""):
     """Align each recorded equation, substitution and result in one row."""
     if not traces:
         return []
@@ -189,22 +197,25 @@ def calculation_grid(doc, traces, *, defer_notes=False):
         label = trace.title if trace.label == 'Check' else trace.label
         label = re.sub(r'^\d+\w*\s*·\s*', '', label)
         basis, detail = reference_parts(trace.method.reference)
+        step_id = f'{context_id}-{index:02d}' if context_id else f'{index:02d}'
         marker = '*' if detail else ''
-        format_line(check.paragraphs[0], f'{index:02d}{marker}  {label}', bold=True, size=9, after=1)
+        format_line(check.paragraphs[0], f'{step_id}{marker}  {label}', bold=True, size=9, after=1)
         if basis:
             text_line(check, basis, size=8.5, after=0)
         if detail:
-            notes.append(f'{index:02d}*  {detail}')
+            notes.append(f'{step_id}*  {detail}')
         _trace_math(math, trace.method.formula, substituted=False, width=line_width)
         _trace_math(math, trace.continuation, substituted=True, width=line_width, label='Subst.')
         _trace_math(math, trace.substitution, substituted=True, width=line_width,
                     label='' if trace.continuation else 'Subst.')
         for j, value in enumerate(trace.result.split('; ') if trace.result else ('—',)):
             p = result.paragraphs[0] if j == 0 else result.add_paragraph()
-            format_line(p, _UNIT_SPACE.sub('\u00a0', value), bold=True, size=9, after=0)
+            format_line(p, _UNIT_SPACE.sub('\u00a0', re.sub(r'(?<![<>≤≥!])=(?![=])', ' = ', value)), bold=True, size=9, after=0)
             if len(value) <= 23:
                 p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     if not defer_notes:
+        if notes:
+            text_line(doc, 'Code reference notes', bold=True, size=9, before=3).paragraph_format.keep_with_next = True
         for note in notes:
             note_lines(doc, note)
     return notes

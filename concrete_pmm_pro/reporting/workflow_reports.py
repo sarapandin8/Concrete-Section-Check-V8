@@ -14,8 +14,10 @@ from .report_models import ReportMetadata
 from .source_stream import plain_view, checkpoint
 from .source_digest import source_digest
 from .worksheet_data import worksheet_record
+from .verification_controls import beam_decision, source_identity, stored_service_control, scaled_value
+from .curve_identity import curve_groups
 
-VERSION = 'REPORT.READABLE93'
+VERSION = 'IGIRDER.SLSIMPORT105'
 LABELS = {'i_girder':'Precast I-Girder', 'column':'Column Pier Wall Pylon',
     'building_beam':'Building Beam Girder', 'bridge_beam':'Bridge Beam Girder',
     'railway_u':'Railway U-Girder', 'crossbeam':'Portal Frame Crossbeam'}
@@ -87,6 +89,8 @@ def input_snapshot(state):
 def stored_sources(state):
     keys = {'rc_pmm_result','pmm_result','rc_demand_capacity_result','demand_capacity_summary','dc_summary',
         'serviceability_summary','crack_classification_summary','_beam_girder_uls_manual_calculation_cache',*CB_RESULTS.values()}
+    from .crossbeam_loss104 import SNAPSHOT_KEY
+    if workflow_key(state)=='crossbeam': keys.add(SNAPSHOT_KEY)
     for key in state:
         name = str(key)
         if VIEW.search(name) or DIAGNOSTIC.search(name): continue
@@ -149,12 +153,17 @@ def governing(data):
     return max(data.to_dict('records'),key=rank)
 
 
-def control(report,label,status,row,source,basis=''):
+def control(report,label,status,row,source,basis='', *, decision_reason='', analysis_utilization=''):
+    ratio_fields=('Overall D/C value','Governing D/C value','Utilization value','D/C value','Utilization','utilization','dcr')
+    ratio_key=next((k for k in ratio_fields if numeric(row,k) is not None), '')
     item = pd.DataFrame([{'Check':label,'Status':status,
         'Case':row.get('Case') or row.get('Case Name') or row.get('combo_name') or '-',
         'Station / Point':row.get('Station s (m)',row.get('Station x (m)',row.get('Governing x',row.get('point_name','-')))),
-        'D/C':numeric(row,'Overall D/C value','Governing D/C value','Utilization value','D/C value','Utilization','utilization','dcr'),
-        'Code basis':basis,'Source':source}])
+        'D/C':numeric(row,ratio_key),'D/C field':ratio_key,
+        'Code basis':basis,'Source':source, **source_identity(row),
+        'Stored row status':row.get('Status',row.get('status','')),
+        **({'Analysis utilization':analysis_utilization} if analysis_utilization else {}),
+        **({'Decision basis':decision_reason} if decision_reason else {})}])
     report.controls = item if report.controls.empty else pd.concat([report.controls,item],ignore_index=True)
 
 
@@ -171,6 +180,12 @@ def equations(chapter,row,label,basis):
     if record.station:
         parts.append('x='+record.station)
     label=' | '.join(parts)
+    # Repeated source occurrences may share case and station; keep every worksheet.
+    original_label=label
+    occurrence=2
+    while label in chapter.worksheets:
+        label=f'{original_label} | Record {occurrence}'
+        occurrence+=1
     chapter.worksheets[label]=record
     for expression,demands,capacities in (
         ('D/C = |Mu| / φMn',('Demand kN-m','M3 kN-m'),('φMn kN-m','Capacity kN-m')),
@@ -215,9 +230,9 @@ def equations(chapter,row,label,basis):
             f'Demand={display(demand)} mm; Limit={display(limit)} mm','Stored status: '+str(row.get('Status','REVIEW')),basis))
 
 
-VISIBLE = ['Check','Case','Case Name','Governing x','Station s (m)','Station x (m)','Section ID','Section face','Fiber','Status',
+VISIBLE = ['Check','Case','Case Name','Source ItemType','Source row set','Source occurrence','Source file','Source sheet','Source Excel row','Governing x','Station s (m)','Station x (m)','Section ID','Section face','Fiber','Status',
     'Demand','Capacity','Capacity / Limit','Demand kN-m','Capacity kN-m','Abs demand kN','Demand kN','φVn kN','phiVn kN','phiTn kN-m',
-    'Utilization','Utilization value','D/C value','Overall D/C value','Governing D/C value','Stress D/C value','Transverse D/C value','Longitudinal D/C value',
+    'Utilization','Utilization value','D/C value','Overall D/C value','Governing D/C value','Stress D/C value','Transverse D/C value','Longitudinal D/C value','Strength D/C value','Detailing D/C value','Av/s min D/C','Spacing D/C','Al utilization',
     'Stress MPa','Compression limit MPa','Tension limit MPa','Stage','Region','Span length m','Max upward camber mm','Max downward deflection mm','Limit mm']
 
 
@@ -299,8 +314,26 @@ def serviceability(report,state,stale):
     value = obj(summary)
     rows = frame(value.get('stress_results',[]) if isinstance(value,dict) else [])
     data = table(report,chapter,'Section service stress results',rows,'serviceability_summary')
+    if not data.empty:
+        # Presentation aliases only. Raw evidence retains every original field.
+        aliases={'combo_name':'Case','point_name':'Point','x_mm':'x (mm)','y_mm':'y (mm)',
+            'section_basis':'Section basis','section_area_mm2':'Area (mm²)',
+            'section_centroid_x_mm':'CG x (mm)','section_centroid_y_mm':'CG y (mm)',
+            'point_type':'Point type','point_source':'Point source','include_in_governing':'Eligible',
+            'external_stress_MPa':'External (MPa)','prestress_stress_MPa':'Prestress (MPa)',
+            'total_stress_MPa':'Total (MPa)','stress_MPa':'Stress (MPa)','limit_MPa':'Limit (MPa)',
+            'utilization':'Utilization','stress_type':'Stress type','status':'Status','message':'Note'}
+        chapter.tables[-1].data=chapter.tables[-1].data.rename(columns=aliases)
+        chapter.tables[-1].data.attrs['report_repeat_columns']=['Case','Point']
     report.stored_results['serviceability_summary'] = plain(summary)
     chapter.status = str(value.get('overall_status','REVIEW'))
+    selected, reason = stored_service_control(value, data)
+    control(report,'SLS section stress',chapter.status,selected,'serviceability_summary',report.code,decision_reason=reason)
+    if reason: chapter.notes.append(reason)
+    if value.get('max_utilization') is not None:
+        chapter.table('Stored SLS summary',fields_table({'Maximum utilization (source summary)':value['max_utilization'],
+            'Governing case':value.get('governing_combo'),'Governing point':value.get('governing_point'),
+            'Governing row status':value.get('governing_status')}),'serviceability_summary')
     chapter.notes.extend(str(x) for x in [*(value.get('warnings') or []),*(value.get('info') or [])])
     settings = obj(value.get('settings'))
     if isinstance(settings,dict): chapter.table('Stored serviceability criteria',fields_table(scalars(settings)),'serviceability_summary.settings')
@@ -313,7 +346,19 @@ def serviceability(report,state,stale):
             'σexternal='+display(row.get('external_stress_MPa'))+' MPa; σprestress='+display(row.get('prestress_stress_MPa'))+' MPa; limit='+display(row.get('limit_MPa'))+' MPa',
             'σtotal='+display(row.get('total_stress_MPa',row.get('stress_MPa')))+' MPa; utilization='+display(row.get('utilization'))+'; '+str(row.get('status','REVIEW')),
             report.code+' | stored serviceability limits'))
-    if not data.empty: figure(chapter,'Section service stress by case and check point','stress_points',data=plain(data.to_dict('records')))
+    if not data.empty:
+        # The report is deterministic: select the stored governing case, not a
+        # transient UI widget. All other cases remain in the source tables.
+        cases=list(dict.fromkeys(str(x) for x in data['combo_name'].dropna())) if 'combo_name' in data else []
+        case=value.get('governing_combo')
+        if not case and len(cases)==1: case=cases[0]
+        if case in cases:
+            figure(chapter,'SLS Stress Check Points — '+case,'native_sls_section',case=case,native_figure=True,
+                caption='Analysis section stress diagram | stored governing case. Point-based elastic check, not a stress contour.')
+            figure(chapter,'SLS Stress Diagram — '+case,'native_sls_bar',case=case,native_figure=True,
+                caption='Analysis stress bar diagram | same governing case. All stored cases remain in the tables.')
+        else:
+            chapter.notes.append('Native SLS figures unavailable: no unambiguous stored governing load case. See the complete stored stress rows; no replacement plot is generated.')
 
 
 def column(report,state,stale):
@@ -338,19 +383,23 @@ def column(report,state,stale):
             from concrete_pmm_pro.analysis.result_models import pmm_result_to_display_dataframe
             report.raw_tables['PMM full point cloud']=pmm_result_to_display_dataframe(pmm)
             strength.status='REVIEW'
-            strength.notes.append('The diagram plots stored factored PMM points. No new capacity surface is solved or interpolated during export.')
-            figure(strength,'Stored PMM factored interaction points','pmm')
+            case=getattr(dc,'governing_combo',None)
+            if case:
+                figure(strength,'3D PMM Interaction — '+str(case),'native_pmm',case=str(case),native_figure=True,
+                    caption='Analysis 3D interaction builder with default display layers and stored governing case. Mesh interpolation is for visualization only; no capacity is solved during export.')
+            else:
+                strength.notes.append('Native PMM figure unavailable: stored governing demand case is not available. No substitute point cloud is generated.')
         if dc is not None:
             value=obj(dc)
             data=table(report,strength,'PMM demand capacity results',value.get('results',[]),'Stored PMM demand capacity summary')
             for row in data.to_dict('records'):
                 label=str(row.get('combo_name','ULS case'))
                 strength.calculations.append(Calculation(label+' | Directional PMM demand capacity','D/C = Mu / φMn at Pu',
-                    'Mu='+display((numeric(row,'Mu_Nmm') or 0.)/1e6)+' kN·m; φMn='+display(None if row.get('capacity_phiMn_Nmm') is None else row['capacity_phiMn_Nmm']/1e6)+' kN·m; Pu='+display((numeric(row,'Pu_N') or 0.)/1e3)+' kN',
+                    'Mu='+display(scaled_value(row.get('Mu_Nmm'),1e6))+' kN·m; φMn='+display(scaled_value(row.get('capacity_phiMn_Nmm'),1e6))+' kN·m; Pu='+display(scaled_value(row.get('Pu_N'),1e3))+' kN',
                     'D/C='+display(row.get('dcr'))+'; '+str(row.get('status','REVIEW')),report.code+' | stored method: '+str(row.get('capacity_method'))))
                 control(report,'PMM '+label,row.get('status','REVIEW'),row,'rc_demand_capacity_result',report.code)
             strength.status=str(value.get('overall_status','REVIEW'))
-            if not data.empty: figure(strength,'PMM utilization by load case','utilization',data=plain(data.to_dict('records')))
+            if not data.empty: strength.notes.append('PMM demand/capacity by case is retained in the table; no separate report-only utilization plot is generated.')
         for value in (pmm,dc):
             if value is not None:
                 strength.notes.extend(str(x) for x in getattr(value,'warnings',[]))
@@ -367,7 +416,7 @@ def column(report,state,stale):
                 control(report,'Column V+T '+str(row.get('Direction','')),row.get('Status','REVIEW'),row,'column_pier_combined_vt_result_df',basis)
                 equations(shear,row,str(row.get('Case'))+' | '+str(row.get('Direction')),basis)
             from .workflow_figures import plottable
-            if plottable(package.audit): figure(shear,'Column shear and torsion utilization','utilization',data=plain(package.audit.to_dict('records')))
+            if plottable(package.audit): shear.notes.append('Native Column/Pier V+T figure parity is not established; complete audit tables are retained instead of a report-only utilization plot.')
     serviceability(report,state,stale)
 
 
@@ -376,10 +425,16 @@ def beam(report,state,stale):
     from .workflow_figures import beam_plottable,plottable
     cache=state.get('_beam_girder_uls_manual_calculation_cache') or {}
     frames={'Flexure':'flexure_preview_df','Shear':'shear_check_df','Torsion':'torsion_check_df','Shear + Torsion':'combined_vt_df'}
+    current_frames={}
+    missing_chapters=set()
     for check,key in frames.items():
         entry=cache.get(check)
-        if not isinstance(entry,dict): continue
         chapter=report.chapters[5 if check=='Flexure' else 6]
+        if not isinstance(entry,dict):
+            control(report,check,'NOT CALCULATED',{},key,report.code)
+            missing_chapters.add(chapter.number)
+            chapter.notes.append(check+': no stored Analysis result. Run the check or confirm applicability.')
+            continue
         current=not stale
         if current and entry.get('input_hash'):
             try:
@@ -391,19 +446,46 @@ def beam(report,state,stale):
             chapter.status='STALE'; chapter.notes.append(check+': stored results are stale and excluded.')
             control(report,check,'STALE',{},key,report.code); continue
         data=table(report,chapter,check+' full station results',entry.get(key),key,columns=VISIBLE)
-        if data.empty: continue
-        casekey=next((k for k in ('Case','Case Name') if k in data),None)
-        groups=data.groupby(casekey,dropna=False,sort=False) if casekey else [('',data)]
-        for case,rows in groups:
-            row=governing(rows); label=check+(' | '+str(case) if case else '')
-            chapter.table(label+' governing calculation values',fields_table(scalars(row)),key)
+        if data.empty:
+            control(report,check,'NOT CALCULATED',{},key,report.code)
+            missing_chapters.add(chapter.number)
+            chapter.notes.append(check+': stored check has no result rows.')
+            continue
+        current_frames[check]=data
+        row,status,reason,utilization=beam_decision(ap,check,data,current_frames)
+        # Primary worksheet uses precisely the Analysis decision row, not a
+        # separately ranked maximum. Additional source-group worksheets retain
+        # branch/stage identity without mixing vectors.
+        if row:
+            label=check+' | Analysis governing row'
+            chapter.table(label+' calculation values',fields_table(scalars(row)),key)
             equations(chapter,row,label,str(row.get('Code basis') or report.code))
-        status=_status(data.get('Status',pd.Series(['REVIEW'])).tolist())
-        chapter.status=status if chapter.status=='NOT CALCULATED' else _status([chapter.status,status])
-        control(report,check,status,governing(data),key,report.code)
-        if beam_plottable(data): figure(chapter,check+' demand capacity and utilization','beam',data=plain(data.to_dict('records')),plot_check=check)
+        groups=curve_groups(data)
+        if len(groups)>1:
+            for case,rows in groups:
+                local,_,_,_=beam_decision(ap,check,rows,current_frames)
+                if local and (not row or source_digest(local)!=source_digest(row)):
+                    label=check+' | '+str(case)
+                    chapter.table(label+' governing calculation values',fields_table(scalars(local)),key)
+                    equations(chapter,local,label,str(local.get('Code basis') or report.code))
+        # Preserve all-source unresolved gates even when the selected numerical
+        # row is PASS. Explicit source block is not an interaction PASS.
+        aggregate=status
+        if check=='Flexure': aggregate=_status([status,*data.get('Status',pd.Series(['REVIEW'])).tolist()])
+        chapter.status=aggregate if chapter.status=='NOT CALCULATED' else _status([chapter.status,aggregate])
+        control(report,check,status,row,key,report.code,decision_reason=reason,analysis_utilization=utilization)
+        if reason: chapter.notes.append(check+': '+reason)
+        if beam_plottable(data):
+            station=next((row.get(k) for k in ('Governing x','Station x (m)','Station s (m)') if row.get(k) is not None),None)
+            figure(chapter,check+' — Analysis chart','native_beam',native_figure=True,plot_check=check,
+                analysis_control=plain({'Station':station,'Case':row.get('Case',row.get('Case Name')),
+                    'Status':status,'Utilization':utilization,**source_identity(row)}) if row else {})
         for name,values in entry.items():
             if name.endswith('messages') and isinstance(values,(list,tuple)): chapter.notes.extend(str(x) for x in values if x)
+    for number in missing_chapters:
+        chapter=report.chapters[number-1]
+        if chapter.status not in {'NOT CALCULATED','STALE'}:
+            chapter.status=_status([chapter.status,'NOT CALCULATED'])
     serviceability(report,state,stale)
     for name in ('result_summary_beam_girder_sls_stage_summary_df','result_summary_beam_girder_sls_demand_detail_df'):
         data=frame(state.get(name))
@@ -420,7 +502,7 @@ def beam(report,state,stale):
                     'Utilization = actual stress / matching signed stress limit',
                     'Actual stress='+display(row.get('Actual stress (MPa)'))+' MPa; Limit='+display(row.get('Limit stress (MPa)'))+' MPa',
                     'Utilization='+display(row.get('Utilization'))+'; '+str(row.get('Status')),str(row.get('Limit profile') or report.code)))
-        if plottable(data): figure(chapter,'Stored staged SLS governing points','utilization',data=plain(data.to_dict('records')))
+        if plottable(data): chapter.notes.append('Native full-length staged SLS figure unavailable from this governing-point handoff. Tables retain all stored values; no replacement curve is reconstructed.')
 
 
 def crossbeam_binding(state,label,result):
@@ -476,14 +558,20 @@ def crossbeam(report,state,stale):
             if name not in {'rows','results','checks','governing_row'} and isinstance(values,(list,pd.DataFrame)):
                 table(report,chapter,label+' '+name.replace('_',' '),values,key,show=name in {'required_actions','joint_review_rows'})
         chart_data=frame(value.get('response_rows')) if 'deflection' in label.lower() else data
-        if 'Case' in chart_data:
+        if label in ('Flexure', 'Shear', 'Torsion', 'Shear + Torsion') and not data.empty:
+            # The Analysis ULS chart covers all active cases together. Do not
+            # reconstruct demand from generated check rows or split by case.
+            for component in (('stress','transverse','longitudinal') if label=='Shear + Torsion' else (None,)):
+                figure(chapter,label+' | All active cases'+(' | '+component.title() if component else ''),
+                    'crossbeam',source_key=key,plot_check=label,component=component,native_figure=True)
+        elif 'Case' in chart_data:
             for case,group in chart_data.groupby('Case',dropna=False,sort=False):
                 stages=group.Stage.drop_duplicates().tolist() if 'Stage' in group else [None]
                 for stage in stages:
                     components=('stress','transverse','longitudinal') if label=='Shear + Torsion' else (None,)
                     for component in components:
                         title=label+' | '+str(case)+(' | '+component.title() if component else '')
-                        figure(chapter,title,'crossbeam',source_key=key,plot_check=label,case=str(case),stage=stage,component=component)
+                        figure(chapter,title,'crossbeam',source_key=key,plot_check=label,case=str(case),stage=stage,component=component,native_figure=True)
     definitions=state.get('crossbeam_seclib1_definitions') or []
     if definitions:
         from concrete_pmm_pro.crossbeam.section_library import section_property_records
@@ -491,6 +579,34 @@ def crossbeam(report,state,stale):
         for definition in definitions: figure(report.chapters[2],'Section '+str(definition.get('Section ID')),'crossbeam_section',definition=plain(definition))
     if state.get('crossbeam_ui1_length_m') and state.get('crossbeam_ui1_segment_layout_rows'):
         figure(report.chapters[1],'Crossbeam zones and column references','crossbeam_system',caption='Source section layout and column references. Geometry is not a solved frame response.')
+    from .crossbeam_tendon103 import prepare as prepare_tendon, source_signature as tendon_signature
+    chapter = report.chapters[3]
+    prepared, geometry_notes = prepare_tendon(state)
+    if prepared is None:
+        chapter.notes.append('Native tendon profile figures unavailable: ' + '; '.join(geometry_notes))
+    else:
+        for plot,title,caption in (
+            ('native_tendon_plan','Tendon plan','Lateral position x (mm) versus station s (m).'),
+            ('native_tendon_elevation','Tendon elevation','Depth dtop measured downward from the top surface; section-specific bottom and centroid references.')):
+            figure(chapter,title,plot,native_figure=True,source_signature=tendon_signature(state),
+                caption=caption+' All active tendons; current geometry input, not a prestress-loss result.')
+        chapter.notes.extend('Tendon geometry review: '+note for note in geometry_notes)
+    from .crossbeam_loss104 import prepare as prepare_loss, signature as loss_signature
+    loss_data, reason = prepare_loss(state)
+    if stale or loss_data is None:
+        chapter.notes.append('Native loss component figures unavailable: '+('Stored Analysis is stale.' if stale else reason))
+    else:
+        payload, ids, stations, ends, frictions = loss_data
+        chapter.status='REVIEW'
+        chapter.notes.append('Friction and anchorage seating: native component preview only. This evidence does not release Pe or Pe_eff.')
+        chapter.notes.extend(str(n) for summary in ('friction_summary','anchorage_summary') for n in payload[summary].get('review_notes',[]))
+        chapter.table('Recorded friction and seating assumptions',fields_table(payload['assumptions']),'Native loss component preview')
+        table(report,chapter,'Friction station trace',frictions,'Native loss component preview',show=False)
+        table(report,chapter,'Anchorage seating end trace',ends,'Native loss component preview',show=False)
+        table(report,chapter,'Component force verification',stations,'Native loss component preview',columns=['Tendon ID','s (m)','Pj (kN)','P after friction (kN)','P after anchorage set (kN)','Anchorage-set status'])
+        for tid in ids:
+            figure(chapter,'Tendon force profile | '+tid,'native_loss_component',native_figure=True,tendon_id=tid,source_signature=loss_signature(state),caption='Stored friction/wobble and anchorage-set component preview. Not final effective prestress.')
+    chapter.notes.append('Elastic shortening and time-dependent force diagrams require separate verified source records. No new loss calculation or substitute diagram is generated here.')
     for key in ('crossbeam_ptloss_lightweight_es_result_v1','crossbeam_ptloss4a_time_dependent_result_v1'):
         value=state.get(key)
         if not isinstance(value,dict): continue
@@ -565,7 +681,7 @@ def build_workflow_report(state,metadata=None):
             # A reader must still identify the physical row in every wide-table
             # panel. Preserve case plus station, direction, stage or fiber.
             groups=(('Case','Case Name','combo_name'),('Stage',),
-                ('Station s (m)','Station x (m)','Governing x','Direction','Dir','point_name','Fiber'))
+                ('Station s (m)','Station x (m)','Governing x','Direction','Dir','point_name','Point','Fiber'))
             identities=[next((k for k in group if k in item.data),None) for group in groups]
             item.data.attrs['report_repeat_columns']=[k for k in identities if k]
             report.raw_tables.setdefault(f'Chapter {chapter.number} table {i} {item.title}',item.data.copy(deep=False))

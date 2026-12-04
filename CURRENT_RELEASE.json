@@ -1,18 +1,40 @@
 {
-  "milestone": "REBAR.RECOVERY94",
-  "baseline_file": "concrete-section-pro_REPORT-READABLE93.zip",
-  "baseline_sha256": "8f621ae95775c4496fb2468d7c2b702a9eeb847525fe0bc3a80fcc755341eecf",
-  "supersedes_erroneous_release": "concrete-section-pro_IGIRDER-REBAREDIT24.zip",
+  "milestone": "IGIRDER.SLSIMPORT105",
+  "status": "QA CANDIDATE \u2014 SLS import and staged elastic preview; native runtime BLOCKED",
+  "baseline_file": "concrete-section-pro_REPORT-LOSSPARITY104-QA.zip",
+  "baseline_sha256": "3fb8a693554c4624cbbff243f5ea97d90b32a8984285bf5b538b4c29caf521a6",
   "production_scope": [
-    "concrete_pmm_pro/ui/rebar_page.py"
+    "concrete_pmm_pro/io/girder_sls_import.py",
+    "concrete_pmm_pro/reporting/bg40_data.py",
+    "concrete_pmm_pro/reporting/export_runtime.py",
+    "concrete_pmm_pro/reporting/workflow_reports.py",
+    "concrete_pmm_pro/serviceability/igird_sls105.py",
+    "concrete_pmm_pro/ui/analysis_page.py",
+    "concrete_pmm_pro/ui/girder_sls_import.py",
+    "concrete_pmm_pro/ui/igird_sls53_results.py",
+    "concrete_pmm_pro/ui/igird_sls53_workspace.py",
+    "concrete_pmm_pro/ui/loads_page.py",
+    "concrete_pmm_pro/visualization/igird_sls53.py"
   ],
-  "retained_from_baseline": [
-    "CSiBridge shell import",
-    "Slab Reinforcement and punching modules through SLAB.PUNCHLOCAL79",
-    "I-girder checks through IGIRDER.SLS54",
-    "reports through REPORT.READABLE93"
-  ],
-  "engineering_equations_changed": false,
+  "engineering_kernel_equations_changed": false,
+  "engineering_stage_allocation_and_limit_routing_changed": true,
+  "dependencies_changed": false,
   "project_json_schema_changed": false,
-  "result_cache_persistence_added": false
+  "additional_source_note_fields": [
+    "sls_case_role",
+    "sls_stage_split"
+  ],
+  "tests": {
+    "scoped_passed": 166,
+    "skipped": 1,
+    "warnings": 10,
+    "new_targeted_passed": 19,
+    "failed_in_scoped_run": 0,
+    "real_workbook_rows": 348,
+    "real_workbook_sha256": "a67505bc167b94d017bf1aeea94152aab1979ab9811261b468241b17eb2e7786",
+    "full_application_suite_run": false,
+    "streamlit_app_test_run": false
+  },
+  "deployment": false,
+  "stable_approval": false
 }

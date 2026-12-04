@@ -2,6 +2,7 @@
 from __future__ import annotations
 import hashlib
 import json
+import math
 from zipfile import BadZipFile
 import pandas as pd
 from concrete_pmm_pro.io.girder_csi_import import (
@@ -27,7 +28,12 @@ def contract(row):
     source = source_info(row)
     return source if isinstance(source,dict) and source.get('sls_import_version') == VERSION and source.get('sls_force_content') in FORCE_CONTENTS else None
 
-def parse_files(files, *, stage='Service stage', basis=None, force_content='total_external'):
+CASE_ROLES = {'S1A': 'total_service', 'S1C': 'permanent'}
+SPLIT_MODES = {'total_only', 'auto_precomp_preview'}
+
+
+def parse_files(files, *, stage='Service stage', basis=None, force_content='total_external',
+                case_roles=False, stage_split='total_only', span_m=None):
     """Validate all files before commit; preserve every six-component source row.
 
     Concurrency is the user's declared Correspondence source, not a conclusion
@@ -35,6 +41,8 @@ def parse_files(files, *, stage='Service stage', basis=None, force_content='tota
     """
     if stage not in STAGES or force_content not in FORCE_CONTENTS:
         raise ValueError('Unsupported SLS stage or load content.')
+    if stage_split not in SPLIT_MODES:
+        raise ValueError('Unsupported final-service basis.')
     basis = basis or ('Composite transformed' if stage == 'Service stage' else 'Precast gross')
     parts, errors, hashes = [], [], set()
     for upload in files:
@@ -61,6 +69,9 @@ def parse_files(files, *, stage='Service stage', basis=None, force_content='tota
                         source = source_info(row)
                         source.update(sls_import_version=VERSION,sls_force_content=force_content,
                             sls_stage=stage,sls_force_map=FORCE_MAP,
+                            sls_case_role=CASE_ROLES.get(str(source.get('case')).strip().upper(), 'unclassified')
+                                if case_roles and stage == 'Service stage' and force_content == 'total_external' else 'unclassified',
+                            sls_stage_split=stage_split if stage == 'Service stage' and force_content == 'total_external' else 'total_only',
                             sls_axial_conversion='N = -P; SLS axial compression is positive')
                         parts.append({'Girder':member.name,'Active':True,'Station x (m)':row['Station x (m)'],
                             'Case Name':row['Case Name'],'Stage':stage,
@@ -68,14 +79,15 @@ def parse_files(files, *, stage='Service stage', basis=None, force_content='tota
                             'Section Basis':basis,'N':-row['Nu'],'Mx':row['Mux'],'My':row['Muy'],
                             'Vy':row['Vuy'],'Vx':row['Vux'],'T':row['Tu'],
                             'Note':SOURCE_TAG+json.dumps(source,ensure_ascii=False,separators=(',',':'))})
-        except (ValueError,TypeError,KeyError,OSError,BadZipFile) as exc:
+        except (ValueError,TypeError,KeyError,OSError,BadZipFile,ImportError) as exc:
             errors.append(f'{name}: {exc}')
     result = pd.DataFrame(parts,columns=['Girder',*COLUMNS])
-    if not result.empty:
-        try:
-            _validate_bank(result)
-        except ValueError as exc:
-            errors.append(str(exc))
+    try:
+        _validate_bank(result)
+        if span_m is not None:
+            validate_span(result, span_m)
+    except ValueError as exc:
+        errors.append(str(exc))
     return result,errors
 
 def members(bank):
@@ -96,12 +108,38 @@ def invalidate_views(state):
 def _validate_bank(bank):
     if bank.empty:
         raise ValueError('No valid SLS force rows to import.')
+    for col in ['Station x (m)', *FORCE_MAP.values()]:
+        if col not in bank or not pd.to_numeric(bank[col], errors='coerce').map(math.isfinite).all():
+            raise ValueError(f'SLS {col}: every source value must be finite.')
     keys = bank[['Girder','Stage','Case Name','Station x (m)']].copy()
     for col in ['Girder','Stage','Case Name']:
         keys[col] = keys[col].astype(str).str.strip().str.casefold()
     keys['Station x (m)'] = pd.to_numeric(keys['Station x (m)'],errors='raise')
     if keys.duplicated().any():
         raise ValueError('Duplicate SLS girder / stage / case / station; import a source file once.')
+
+def validate_span(frame, span_m):
+    span = float(span_m)
+    if not math.isfinite(span) or span <= 0:
+        raise ValueError('Set a valid girder length in Sections before importing SLS forces.')
+    for name, group in frame.groupby('Girder', sort=False):
+        lo, hi = group['Station x (m)'].astype(float).agg(['min','max'])
+        if lo < -1e-6 or hi > span + 1e-6:
+            raise ValueError(f'{name}: source station range {lo:g}–{hi:g} m exceeds model span 0–{span:g} m. Review Sections; no rows imported.')
+
+
+def source_summary(frame):
+    records = []
+    for _, row in frame.iterrows():
+        source = contract(row) or {}
+        records.append({'Girder': row['Girder'], 'Output Case': source.get('case'),
+            'Step': source.get('step'), 'Role': source.get('sls_case_role', 'unclassified'),
+            'Station (m)': row['Station x (m)']})
+    if not records:
+        return pd.DataFrame()
+    return (pd.DataFrame(records).groupby(['Girder','Output Case','Step','Role'], sort=False, dropna=False)
+            .agg(Rows=('Station (m)','size'), Start_m=('Station (m)','min'), End_m=('Station (m)','max')).reset_index())
+
 
 def save_active(state):
     bank = pd.DataFrame(state.get(BANK_KEY,[]))

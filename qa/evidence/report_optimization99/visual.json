@@ -1,0 +1,12 @@
+{
+  "figures": 2,
+  "figure_json_parity": true,
+  "exact_image_hash_parity": true,
+  "plotly": "6.5.2",
+  "native_kaleido": false,
+  "actual_sls_kernel": true,
+  "figure_sha256": [
+    "1cf382c2b50b19c8c72f8181c811b4650eebfdbe371e622affdd591fef359737",
+    "af446947de2ea3a9f2aebfeb41ed55dbe5008da8a7cefae55438947d358a1577"
+  ]
+}

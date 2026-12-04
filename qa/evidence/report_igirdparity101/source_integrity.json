@@ -1,0 +1,22 @@
+{
+  "baseline_sha256": "26d33259eb61435a6a9cd78242da9476cb4bf9e21d9fdd630455ec1973e2cf17",
+  "changed": [
+    "concrete-section-pro/CURRENT_RELEASE.json",
+    "concrete-section-pro/concrete_pmm_pro/reporting/bg40_data.py",
+    "concrete-section-pro/concrete_pmm_pro/reporting/bg40_print.py",
+    "concrete-section-pro/concrete_pmm_pro/reporting/export_runtime.py",
+    "concrete-section-pro/concrete_pmm_pro/reporting/workflow_reports.py"
+  ],
+  "added": [
+    "concrete-section-pro/RUN_REPORT101_QA.bat",
+    "concrete-section-pro/concrete_pmm_pro/reporting/igird_native101.py",
+    "concrete-section-pro/docs/REPORT_IGIRDERPARITY101.md",
+    "concrete-section-pro/qa/evidence/report_igirdparity101/QA_Report101_Result.json",
+    "concrete-section-pro/qa/evidence/report_igirdparity101/regression.txt",
+    "concrete-section-pro/qa/evidence/report_igirdparity101/source_integrity.json",
+    "concrete-section-pro/qa/report_igirdparity101_native.py",
+    "concrete-section-pro/tests/test_report_igirdparity101.py"
+  ],
+  "removed": [],
+  "solver_or_dependency_changes": false
+}

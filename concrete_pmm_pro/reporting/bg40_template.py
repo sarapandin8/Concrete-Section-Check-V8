@@ -38,7 +38,11 @@ def paragraph_format(paragraph, role='body'):
 
 
 def heading(doc, text, level=1):
-    return paragraph_format(doc.add_heading(text, level), 'heading'+str(level))
+    paragraph = paragraph_format(doc.add_heading(text, level), 'heading'+str(level))
+    paragraph.paragraph_format.keep_with_next = True
+    paragraph.paragraph_format.keep_together = True
+    paragraph.paragraph_format.widow_control = True
+    return paragraph
 
 
 def table_properties(table):

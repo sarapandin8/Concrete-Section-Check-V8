@@ -30,6 +30,8 @@ def _crossbeam_series(trace):
 def prepare_span_figure(figure, state, spec):
     if figure is None:
         return None
+    if spec.get('native_figure'):
+        return figure  # Analysis owns axes, boundaries and all annotations.
     kind = spec['kind']
     plot = spec.get('plot')
     if kind == 'actions':

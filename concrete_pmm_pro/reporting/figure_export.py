@@ -75,7 +75,7 @@ class _StaticImageRenderer:
             stderr=self.stderr, text=True, encoding='utf-8', bufsize=1,
             start_new_session=(os.name != 'nt'))
 
-    def render(self, fig, timeout_seconds):
+    def render(self, fig, timeout_seconds, *, scale=1):
         if self.failure:
             return None, [self.failure]
         try:
@@ -86,7 +86,7 @@ class _StaticImageRenderer:
             self.request_id += 1
             request_id = self.request_id
             # Cover a blocked stdin write and a stalled response with one deadline.
-            request = '{"id":' + str(request_id) + ',"figure":' + fig.to_json() + '}\n'
+            request = '{"id":' + str(request_id) + ',"scale":' + str(scale) + ',"figure":' + fig.to_json() + '}\n'
             replies = Queue(maxsize=1)
             process = self.process
             def exchange():
@@ -165,7 +165,9 @@ def static_image_export_session():
             renderer.close()
 
 
-def plotly_figure_to_png_bytes(fig: Any, timeout_seconds: float = 20.0) -> tuple[bytes | None, list[str]]:
+def plotly_figure_to_png_bytes(fig: Any, timeout_seconds: float = 20.0, *, scale: int = 1) -> tuple[bytes | None, list[str]]:
     """Return PNG or a bounded failure, without leaving renderer descendants."""
+    if scale not in (1, 2):
+        raise ValueError("Unsupported report PNG scale")
     with static_image_export_session() as renderer:
-        return renderer.render(fig, timeout_seconds)
+        return renderer.render(fig, timeout_seconds, scale=scale)

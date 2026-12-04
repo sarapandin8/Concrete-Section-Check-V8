@@ -148,7 +148,7 @@ def build_report_figure_context(session_state: Any) -> ReportFigureContext:
         getattr(snapshot, "governing_uls_combo", None),
     )
     governing_uls_combo = _first_nonempty(getattr(dc_summary, "governing_combo", None), getattr(snapshot, "governing_uls_combo", None))
-    pmm_warnings = getattr(pmm_result, "warnings", []) or []
+    pmm_warnings = list(getattr(pmm_result, "warnings", []) or [])
     pmm_warnings.extend(getattr(dc_summary, "warnings", []) or [])
     return ReportFigureContext(
         selected_uls_combo=None if selected_uls_combo is None else str(selected_uls_combo),

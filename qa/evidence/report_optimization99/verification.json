@@ -1,0 +1,46 @@
+{
+  "milestone": "REPORT.OPTIMIZATION99",
+  "status": "QA CANDIDATE \u2014 scoped native figure parity; full application verification outstanding",
+  "baseline_file": "concrete-section-pro_REPORT-FINAL98-QA.zip",
+  "baseline_sha256": "88528634f86d223d76df5cc870531e70b33bbeed1c086bad40b4e67d39a292d0",
+  "production_scope": [
+    "concrete_pmm_pro/reporting/bg40_data.py",
+    "concrete_pmm_pro/reporting/bg40_print.py",
+    "concrete_pmm_pro/reporting/bg40_word.py",
+    "concrete_pmm_pro/reporting/export_runtime.py",
+    "concrete_pmm_pro/reporting/figure_export.py",
+    "concrete_pmm_pro/reporting/static_image_worker.py",
+    "concrete_pmm_pro/reporting/workflow_figures.py",
+    "concrete_pmm_pro/reporting/workflow_reports.py",
+    "concrete_pmm_pro/ui/analysis_page.py",
+    "concrete_pmm_pro/visualization/sls_stress.py",
+    "concrete_pmm_pro/reporting/native_figures99.py"
+  ],
+  "engineering_equations_changed": false,
+  "dependencies_changed": false,
+  "project_json_schema_changed": false,
+  "result_cache_persistence_added": false,
+  "tests": {
+    "scoped_passed": 101,
+    "new_tests_included": 8,
+    "skipped": 1,
+    "failed": 0,
+    "warnings": 2,
+    "full_application_suite_run": false,
+    "native_kaleido_render_run": false,
+    "streamlit_app_test_run": false,
+    "generic_beam_adapter": "mocked dispatch only",
+    "modified_full_integration_test_executed": false
+  },
+  "visual_qa": {
+    "pages_reviewed": 5,
+    "figures": 2,
+    "actual_sls_kernel": true,
+    "native_renderer_verified": false,
+    "canonical_figure_json_parity": true,
+    "exact_figure_and_word_hash_parity": true,
+    "remaining_layout_issue": "wide source tables and repeated equations; overall compactness remains open"
+  },
+  "deployment": false,
+  "missing_baseline_files": []
+}

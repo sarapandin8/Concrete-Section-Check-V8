@@ -17,7 +17,7 @@ from .report_models import ReportMetadata
 from .source_stream import plain_view, checkpoint
 from .source_digest import source_digest
 
-VERSION = 'REPORT.READABLE93'
+VERSION = 'IGIRDER.SLSIMPORT105'
 REFERENCE = 'BG40_Final_Complete_R10.docx'
 CHAPTERS = (
     'Design Criteria Design Loads and Load Combinations',
@@ -380,8 +380,11 @@ def build_calculation_report(state, metadata=None):
                 _add_trace(chapter, calculation_trace(row), label)
                 if not any(t.title == 'V–T variable definitions' for t in chapter.tables):
                     chapter.table('V–T variable definitions', _vt_definitions(), 'Stored code-based V–T route')
-            chapter.figures.append({'kind': 'uls', 'check': check, 'member': member,
-                'title': check + ' demand and resistance for ' + member, 'after_label': label})
+            from .igird_native101 import plan
+            figures, figure_notes = plan(package, member=member, check=check,
+                control=control, after_label=label)
+            chapter.figures.extend(figures)
+            chapter.notes.extend(figure_notes)
     c6.notes.insert(0, 'Signed primary-axis flexure uses the stored developed sectional equilibrium and its actual φ policy. Strain-compatible bonded strand results are not replaced by the reference document unbonded-tendon model.')
     c7.notes.insert(0, 'The code-based shear, torsion and concurrent V–T results are the primary checks. Combined research composite models are outside this report acceptance scope.')
     for ch, checks in [(c6, {'Flexure'}), (c7, {'Shear', 'Torsion', 'Shear + Torsion'})]:
@@ -403,10 +406,15 @@ def build_calculation_report(state, metadata=None):
             checks['Point'] = (checks.get('Concrete component', pd.Series('', index=checks.index)).astype(str)
                                + ' ' + checks.get('Fiber', checks.get('Demand', pd.Series('', index=checks.index))).astype(str)).str.strip()
             selected = ['Case Name', 'Point', 'Station x (m)',
-                        'Actual stress (MPa)', 'Limit stress (MPa)', 'Utilization', 'Status']
+                        'Actual stress (MPa)', 'Limit stress (MPa)', 'Utilization', 'Status', 'Limit profile source']
             c8.table(stage + ' stress checks', checks[[c for c in selected if c in checks]], entry['profile'])
             for case, data in entry['cases'].items():
                 raw['SLS ' + stage + ' ' + case] = data['raw'].copy(deep=False)
+                if not data['split'].empty:
+                    raw['SLS component stress ' + stage + ' ' + case] = data['split'].copy(deep=False)
+                for issue in data.get('issues', []):
+                    if issue not in c8.notes:
+                        c8.notes.append(issue)
                 for component in data['limits']:
                     c8.figures.append({'kind': 'stress', 'stage': stage, 'case': case,
                         'component': component, 'title': f"{stress['member']} | {stage} | {case} | {component}"})
@@ -431,7 +439,7 @@ def build_calculation_report(state, metadata=None):
                 case = entry['cases'].get(str(row.get('Case Name')))
                 if not case:
                     continue
-                points = case['raw']
+                points = case['split'] if not case['split'].empty else case['raw']
                 x = row.get('Station x (m)')
                 identity = (str(row.get('Case Name')), x)
                 if identity in seen_stations:
@@ -443,6 +451,11 @@ def build_calculation_report(state, metadata=None):
                     'Pe stage (kN)', 'yps eff (mm)', 'Top service (MPa)', 'Top PS (MPa)',
                     'Top total (MPa)', 'Bottom service (MPa)', 'Bottom PS (MPa)',
                     'Bottom total (MPa)', 'Reference review']
+                if not case['split'].empty:
+                    fields = ['Station x (m)', 'Case Name', 'Concrete component', 'Fiber', 'CSI source row', 'CSI cut', 'CSI face',
+                        'External N (kN)', 'External total Mx (kN-m)', 'Pe final (kN)', 'yps eff (mm)',
+                        'Locked-in Mx (kN-m)', 'Composite Mx (kN-m)', 'Locked-in pre-composite stress (MPa)',
+                        'Final prestress stress (MPa)', 'Composite increment stress (MPa)', 'Total stress (MPa)', 'Basis note', 'Reference review']
                 for record in points[[c for c in fields if c in points]].to_dict('records'):
                     c8.table(stage + f' stress components at x={x} m', fields_table(record),
                         'Stored station stress decomposition; prestress counted once')
@@ -561,9 +574,13 @@ def _build_report_figure(state, spec):
         from .bg40_figures import extra_figure
         return extra_figure(state, spec)
     if kind == 'uls':
-        from concrete_pmm_pro.ui.igird_uls_report import make_current_report_figure
-        return make_current_report_figure(state, check_name=spec['check'], member=spec['member'],
-            code_label=str(state.get('project_code_edition') or state.get('code_edition') or 'Project code'))
+        from concrete_pmm_pro.ui.igird_uls_report import make_current_report_figure, current_check_packages
+        code = str(state.get('project_code_edition') or state.get('code_edition') or 'Project code')
+        if spec.get('native_figure'):
+            from .igird_native101 import render
+            package = current_check_packages(state, spec['check']).get(spec['member'])
+            return render(state, spec, package=package, code_label=code) if package else None
+        return make_current_report_figure(state, check_name=spec['check'], member=spec['member'], code_label=code)
     if kind == 'stress':
         from concrete_pmm_pro.ui.igird_sls53_results import current
         from concrete_pmm_pro.visualization.igird_sls53 import stress_figure

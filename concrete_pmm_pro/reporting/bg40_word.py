@@ -5,6 +5,7 @@ from dataclasses import asdict
 from copy import deepcopy
 from io import BytesIO, TextIOWrapper
 import json
+import hashlib
 import posixpath
 import re
 from shutil import copyfileobj
@@ -24,9 +25,11 @@ from .figure_export import plotly_figure_to_png_bytes, static_image_export_sessi
 from .bg40_print import prepare_print_figure
 from . import bg40_template as reference
 from .word_stream import StreamingWordBody, active_body
-from .worksheet_word import calculation_grid, input_panel, note_lines, parameter_grids, result_panel, section_inset, text_line
+from .worksheet_word import calculation_grid, input_panel, note_lines, parameter_grids, result_panel, section_inset, text_line, math_content
 from .report_text import compact_text, present_text, source_aliases, compact_note, compact_figure_labels, redundant_span_table, parameter_rows
 
+
+from .section_stress_compact102 import TITLE as SECTION_STRESS_TITLE, stress_views, stress_method_groups
 
 from .compact_calculations import (
     calculation_plan, combined_stress_components, shared_development_tables, source_audit_table,
@@ -77,23 +80,34 @@ def _cell_text(cell, value, *, header=False):
 def _column_groups(columns, repeat_columns=None):
     if len(columns) <= 7:
         return [columns]
-    if repeat_columns:
-        identity = [c for c in repeat_columns if c in columns][:3]
-        others = [c for c in columns if c not in identity]
-        size = max(2, 7-len(identity))
-        return [[*identity, *others[i:i+size]] for i in range(0,len(others),size)]
-    # Repeat source identity when wider audit schemas need another panel.
-    preferred = ['Case', 'Case Name', 'Stage', 'Girder', 'Group ID', 'ID', 'Parameter', 'Mat']
-    identity = next((c for c in preferred if c in columns), columns[0])
-    others = [c for c in columns if c != identity]
-    return [[identity, *others[i:i+5]] for i in range(0, len(others), 5)]
+    # Include the physical station independently of the case or stage. Repeat
+    # the presentation row ID as well: duplicate case/station rows are valid.
+    def first(*keys):
+        return next((c for c in columns if str(c).casefold() in keys), None)
+    station = first('station x (m)', 'station s (m)', 'station (m)', 'x (m)',
+                    'governing x', 'station / point', 'station', 'x', 'x_m')
+    case = first('case', 'case name', 'outputcase', 'combo_name', 'load case')
+    member = first('member', 'girder', 'stage')
+    identity = list(dict.fromkeys(c for c in ['Report row', station, case, member,
+                    *(repeat_columns or ())] if c in columns))[:4]
+    if not identity:
+        identity = [columns[0]]
+    others = [c for c in columns if c not in identity]
+    size = 7-len(identity)
+    return [[*identity, *others[i:i+size]] for i in range(0, len(others), size)]
 
 
 def _table(doc, data, title, source):
     if data.empty:
         return
-    for panel, columns in enumerate(_column_groups(list(data.columns), data.attrs.get('report_repeat_columns')), 1):
-        caption = title + (f' part {panel}' if len(data.columns) > 7 else '')
+    # The ID is a display ordinal, not an Excel/source row number. It is
+    # identical across panels even when the input index or station is repeated.
+    split = len(data.columns) > 7
+    if split and 'Report row' not in data:
+        data = data.assign(**{'Report row': range(1, len(data)+1)})
+    panels = _column_groups(list(data.columns), data.attrs.get('report_repeat_columns'))
+    for panel, columns in enumerate(panels, 1):
+        caption = title + (f' — Part {panel} of {len(panels)}' if split else '')
         p = _para(doc, caption, bold=True)
         p.paragraph_format.keep_with_next = True
         table = doc.add_table(rows=1, cols=len(columns))
@@ -103,7 +117,7 @@ def _table(doc, data, title, source):
         for col in columns:
             longest = max(len(str(col)), max((len(display(x)) for x in data[col]), default=0))
             weight = min(3.4, max(.8, (longest ** .5) / 4))
-            if str(col).lower() in {'status', 'd/c', 'unit'}:
+            if str(col).lower() in {'status', 'd/c', 'unit', 'report row'}:
                 weight = 1.
             weights.append(weight)
         section = doc.sections[0]
@@ -113,10 +127,15 @@ def _table(doc, data, title, source):
             col.width = width
         header = table.rows[0]
         _xml(header._tr.get_or_add_trPr(), 'w:tblHeader')
+        _xml(header._tr.get_or_add_trPr(), 'w:cantSplit')
         for cell, col, width in zip(header.cells, columns, widths):
             cell.width = width
             _cell_text(cell, str(col), header=True)
             for paragraph in cell.paragraphs:
+                paragraph.paragraph_format.keep_together = True
+                paragraph.paragraph_format.line_spacing = 1.0
+                for run in paragraph.runs:
+                    run.font.size = Pt(9)
                 paragraph.paragraph_format.keep_with_next = True
             cell.width = width
         stream = active_body(doc)
@@ -156,6 +175,24 @@ def _table(doc, data, title, source):
                 r.italic = True
 
 
+def _governing_tables(data):
+    """Never rank or compact the already-selected Analysis decision rows."""
+    primary_names = ('Member', 'Check', 'Status', 'Case', 'Station / Point', 'x', 'D/C')
+    primary = [name for name in primary_names if name in data]
+    extra = [name for name in data if name not in primary]
+    if len(data.columns) <= 7 or not extra:
+        return data, None
+    # A stable presentation ID joins the decision table and its supporting fields.
+    # Generic and I-girder schemas differ; the latter normally fits on one panel.
+    key = 'Report row'
+    if key in data or len(primary) > 6:
+        return data, None
+    indexed = data.assign(**{key: range(1, len(data)+1)})
+    main = indexed[[key, *primary]]
+    details = indexed[[key, *extra]].copy(deep=False)
+    return main, details
+
+
 def _equation(doc, text, *, compact=False, prefix=''):
     """Native editable Word math, wrapped into physically bounded lines."""
     if not text:
@@ -193,10 +230,7 @@ def _equation(doc, text, *, compact=False, prefix=''):
             p.add_run(prefix+' ').bold = True
         p.paragraph_format.keep_with_next = True
         math = _xml(p._p, 'm:oMath')
-        run = _xml(math, 'm:r')
-        props = _xml(run, 'm:rPr')
-        _xml(props, 'm:sty', m__val='p')
-        _xml(run, 'm:t').text = line
+        math_content(math, line)
 
 
 def _bookmark(heading, number):
@@ -209,19 +243,19 @@ def _bookmark(heading, number):
     heading._p.append(end)
 
 
-def _worksheet_steps(doc, traces, *, defer_notes=False):
+def _worksheet_steps(doc, traces, *, defer_notes=False, context_id=""):
     if not traces:
         return []
     title = text_line(doc, 'Analysis', bold=True, before=5, after=1)
     title.paragraph_format.keep_with_next = True
     if defer_notes:
         title.add_run('   * Code notes and derivations in Appendix C').font.size = Pt(8.5)
-    return calculation_grid(doc, traces, defer_notes=defer_notes)
+    return calculation_grid(doc, traces, defer_notes=defer_notes, context_id=context_id)
 
 
 def build_bg40_word_report(report: CalculationReport, state, *, include_figures=True,
                           include_appendices=True, require_all_figures=True, progress=None, compact=False):
-    with compact_text(compact), static_image_export_session():
+    with compact_text(compact and include_appendices), static_image_export_session():
         return _build_bg40_word_report(report, state, include_figures=include_figures,
             include_appendices=include_appendices, require_all_figures=require_all_figures,
             progress=progress, compact=compact)
@@ -242,13 +276,12 @@ def _build_bg40_word_report(report, state, *, include_figures,
         doc.core_properties.title = report.metadata.report_title
         doc.core_properties.subject = report.metadata.project_name or ''
         doc.core_properties.author = report.metadata.prepared_by or ''
+        doc.core_properties.identifier = 'CSP:' + VERSION + ':' + report.signature
         report.figure_audit.clear()
         figure_counts = {}
         shared_figure_notes = set()
-        seen_figure_captions = set()
         source_audits = []
         supporting_records = {}
-        supporting_traces = {}
         total_figures = sum(len(ch.figures) for ch in report.chapters) if include_figures else 0
     
         def unavailable(item, reason, container=None):
@@ -276,11 +309,18 @@ def _build_bg40_word_report(report, state, *, include_figures,
                 unavailable(item, 'Source figure unavailable for the current input context', container)
                 return
             presentation = prepare_print_figure(figure, spec, compact=compact)
-            if compact:
+            if compact and not spec.get('native_figure'):
                 compact_figure_labels(presentation.figure)
-            if container is not None:
+            if container is not None and not spec.get('native_figure'):
                 section_inset(presentation.figure)
-            data, warnings = plotly_figure_to_png_bytes(presentation.figure, timeout_seconds=60.)
+            if spec.get('native_figure'):
+                from .native_figures99 import figure_digest
+                item['analysis_figure_sha256'] = figure_digest(figure)
+                item['print_figure_sha256'] = figure_digest(presentation.figure)
+                if item['analysis_figure_sha256'] != item['print_figure_sha256']:
+                    unavailable(item, 'Native Analysis figure changed before rendering', container)
+                    return
+            data, warnings = plotly_figure_to_png_bytes(presentation.figure, timeout_seconds=60., **({'scale': 2} if spec.get('native_figure') else {}))
             if data:
                 if compact and container is None:
                     new_notes = [note for note in presentation.shared_notes if note not in shared_figure_notes]
@@ -305,19 +345,17 @@ def _build_bg40_word_report(report, state, *, include_figures,
                 picture._inline.docPr.id = body_stream.next_drawing_id()
                 picture._inline.docPr.name = f'Picture {picture._inline.docPr.id}'
                 meta = dict(figure.layout.meta or {})
-                picture._inline.docPr.set('descr', spec['title'])
-                item.update(status='EMBEDDED', context=meta, caption=presentation.caption)
+                picture._inline.docPr.set('descr', f'Figure {number}: {spec["title"]}')
+                item.update(status='EMBEDDED', context=meta, caption=presentation.caption,
+                            image_sha256=hashlib.sha256(data).hexdigest())
                 if container is not None:
                     text_line(container, f'Figure {number}  Governing section', size=9, after=1)
                     return
                 title = _para(doc, f'Figure {number} {spec["title"]}')
                 caption_text = presentation.caption
-                if compact and caption_text in seen_figure_captions:
-                    caption_text = ''
                 title.paragraph_format.keep_with_next = bool(caption_text)
                 if caption_text:
                     caption = note_lines(doc, caption_text) if compact else _para(doc, caption_text)
-                    seen_figure_captions.add(caption_text)
                     if spec.get('kind') == 'workflow82' and meta.get('source_cases'):
                         caption.paragraph_format.keep_together = True
                         caption.paragraph_format.keep_with_next = bool(meta.get('source_cases'))
@@ -332,6 +370,8 @@ def _build_bg40_word_report(report, state, *, include_figures,
                 unavailable(item, ' '.join(warnings) or 'PNG renderer returned no image', container)
         def heading(text, level=1):
             p = reference.heading(doc, text, level)
+            p.paragraph_format.keep_with_next = True
+            p.paragraph_format.keep_together = True
             if compact and level == 1:
                 p.paragraph_format.page_break_before = False
                 p.paragraph_format.space_before = Pt(12)
@@ -344,15 +384,15 @@ def _build_bg40_word_report(report, state, *, include_figures,
                 return
             from .compact_report import compact_rows, grouped_bar_trace, is_parameter_table
             if is_parameter_table(data):
-                data = parameter_rows(data)
+                data = parameter_rows(data) if include_appendices else data
                 if not data.empty:
                     _para(doc, title, bold=True).paragraph_format.keep_with_next = True
                     rows = ((key, display(value)) for key, value in data.itertuples(index=False, name=None))
                     parameter_grids(doc, rows, section_inputs=title == '3.1 Section dimensions and composite inputs')
                 return
-            data, note = ((data, '') if data.attrs.get('report_keep_all')
+            data, note = ((data, '') if not include_appendices or data.attrs.get('report_keep_all')
                           else compact_rows(grouped_bar_trace(data)))
-            _table(doc, data, title, '')
+            _table(doc, data, title, '' if include_appendices else source)
             if note:
                 _para(doc, note)
 
@@ -375,7 +415,17 @@ def _build_bg40_word_report(report, state, *, include_figures,
         if report.workflow_key == 'i_girder' and not compact:
             doc.add_page_break()
         heading('Governing Check Summary', 1)
-        emit_table(report.controls, 'Stored governing checks', 'Stored Analysis cases and source acceptance gates')
+        control_details = None
+        if report.controls.empty:
+            _para(doc, 'No stored governing check is available.')
+        else:
+            if compact and include_appendices:
+                main, control_details = _governing_tables(report.controls)
+                _table(doc, main, 'Stored governing checks', '')
+                if control_details is not None:
+                    _para(doc, 'See Appendix B for the decision basis and source details, matched by Report row.')
+            else:
+                _table(doc, report.controls, 'Stored governing checks', 'Stored Analysis cases and source acceptance gates')
         for warning in report.warnings:
             note_lines(doc, warning) if compact else _para(doc, warning)
         for ch in report.chapters:
@@ -384,8 +434,6 @@ def _build_bg40_word_report(report, state, *, include_figures,
             if report.workflow_key == 'i_girder' and not compact:
                 doc.add_page_break()
             chapter_heading = heading(f'Chapter {ch.number} {ch.title}', 1)
-            if compact and ch.number == 3 and report.workflow_key == 'i_girder':
-                chapter_heading.paragraph_format.page_break_before = True
             _bookmark(chapter_heading, ch.number)
             status_paragraph = _para(doc, 'Chapter status: ' + ch.status, bold=True)
             if compact:
@@ -403,7 +451,15 @@ def _build_bg40_word_report(report, state, *, include_figures,
                 _para(doc, 'No current stored calculation is available for this chapter. Run the corresponding Analysis check before reporting its result.')
             worksheets = getattr(ch, 'worksheets', {})
             groups = {}
-            if compact:
+            section_stress_tables = {i: stress_views(t.data) for i, t in enumerate(ch.tables)
+                                     if t.title == SECTION_STRESS_TITLE} if compact and include_appendices else {}
+            # Only use the dedicated presentation if every matched table has
+            # the recognized schema and no unrelated calculation is mixed in.
+            stress_methods = (stress_method_groups(ch.calculations, worksheets)
+                              if len(section_stress_tables) == 1 and all(section_stress_tables.values()) else None)
+            if any(spec.get('after_label') for spec in ch.figures):
+                stress_methods = None  # retain the original worksheet/figure routing
+            if compact and stress_methods is None:
                 _, traces = calculation_plan(ch.calculations, ch.number)
                 for trace in traces:
                     groups.setdefault(trace.context, []).append(trace)
@@ -421,6 +477,15 @@ def _build_bg40_word_report(report, state, *, include_figures,
                 if table_index in stress_tables:
                     emit_table(stress_tables[table_index], 'Stress components by stage and station', '')
                     continue
+                views = section_stress_tables.get(table_index)
+                if views is not None:
+                    main, detail = views
+                    _table(doc, main, table.title, '')
+                    _para(doc, 'All stored points are listed, including non-governing points. '
+                          'Stress and applicable limit are as stored; see Appendix C for point eligibility, '
+                          'stress components and source fields, matched by Report row.')
+                    supporting_records.setdefault(ch.number, []).append((detail, 'Section stress supporting records', table.source))
+                    continue
                 title = shared_tables.get(table_index, table.title)
                 if compact and include_appendices and groups and (
                     title.endswith(' variable definitions') or 'governing source for ' in title
@@ -428,7 +493,7 @@ def _build_bg40_word_report(report, state, *, include_figures,
                 ):
                     supporting_records.setdefault(ch.number, []).append((table.data, title, table.source))
                     continue
-                if compact and ch.figures and ch.calculations and redundant_span_table(table.title):
+                if compact and include_appendices and include_figures and require_all_figures and ch.figures and ch.calculations and redundant_span_table(table.title):
                     continue
                 emit_table(table.data, title, table.source)
             if ch.calculations or groups:
@@ -436,6 +501,16 @@ def _build_bg40_word_report(report, state, *, include_figures,
                 if compact:
                     details_heading.paragraph_format.keep_with_next = True
             emitted = set()
+            if stress_methods is not None:
+                import pandas as pd
+                for index, ((formula, basis), records) in enumerate(stress_methods, 1):
+                    _para(doc, f'Method {ch.number}.{index} — Concrete stress', bold=True).paragraph_format.keep_with_next = True
+                    _para(doc, 'Reference: ' + basis).paragraph_format.keep_with_next = True
+                    # Separate the explanatory ratio from the native stress equation.
+                    for expression in formula.split('; '):
+                        _equation(doc, expression, compact=True)
+                    _table(doc, pd.DataFrame(records, columns=['Trace', 'Case / Point', 'Substituted values', 'Stored result']),
+                           'Recorded calculation traces', '')
             for context, steps in groups.items():
                 record = worksheets.get(context)
                 title = context
@@ -443,7 +518,7 @@ def _build_bg40_word_report(report, state, *, include_figures,
                     case = record.case.removeprefix(record.member+' / ')
                     title = ' | '.join(filter(None, (record.check, record.member, case,
                                                        f'x={record.station}' if record.station else '')))
-                case_heading = reference.heading(doc, present_text(title), 3)
+                case_heading = reference.heading(doc, present_text(f"{contexts[context]}  {title}"), 3)
                 case_heading.paragraph_format.keep_with_next = True
                 if record:
                     context_line = ' · '.join(filter(None, (record.section, record.basis)))
@@ -452,16 +527,7 @@ def _build_bg40_word_report(report, state, *, include_figures,
                 paired = [(i, spec) for i, spec in enumerate(ch.figures, 1)
                           if include_figures and spec.get('after_label') == context and i not in emitted]
                 section = next(((i, spec) for i, spec in paired if spec['kind'] == 'governing_section'), None)
-                detailed = []
                 if section and record:
-                    # Give the full shear calculation a page when its actual
-                    # section can be presented alongside the design inputs.
-                    if record.check == 'Shear':
-                        sheet_start = details_heading if context == next(iter(groups)) else case_heading
-                        sheet_start.paragraph_format.page_break_before = True
-                        if include_appendices:
-                            detailed = [step for step in steps if step.label.partition(' · ')[2].startswith((
-                                'Resisting section', 'Strength utilization', 'Shear stress and maximum stirrup spacing'))]
                     i, spec = section
                     def draw(cell, width):
                         emit_figure(ch, i, spec, container=cell, inset_width=width)
@@ -471,11 +537,10 @@ def _build_bg40_word_report(report, state, *, include_figures,
                     emitted.add(i)
                 else:
                     input_panel(doc, record)
-                notes = _worksheet_steps(doc, [step for step in steps if step not in detailed],
-                                         defer_notes=bool(detailed))
+                # Keep complete worksheet numbering and code notes together.
+                # Do not split/re-number a subset in another appendix.
+                _worksheet_steps(doc, steps, context_id=contexts[context])
                 result_panel(doc, record)
-                if detailed:
-                    supporting_traces.setdefault(ch.number, []).append((title, detailed, notes))
                 for i, spec in paired:
                     if i not in emitted:
                         emit_figure(ch, i, spec)
@@ -504,9 +569,6 @@ def _build_bg40_word_report(report, state, *, include_figures,
                 doc.add_page_break()
             heading('Appendix A Source Register', 1)
             _para(doc, 'Full source records: optional evidence download.')
-            if compact and source_aliases():
-                import pandas as pd
-                _table(doc, pd.DataFrame(source_aliases()), 'Source identities', '')
             cols = ['File', 'Sheet', 'Source SHA256', 'Coupling']
             if not report.sources.empty:
                 sources = report.sources
@@ -527,14 +589,15 @@ def _build_bg40_word_report(report, state, *, include_figures,
             _para(doc, 'Layout reference: ' + REFERENCE)
             _para(doc, 'Report version: ' + VERSION)
             _para(doc, 'Stored result signature: ' + report.signature)
+            if control_details is not None:
+                _table(doc, control_details, 'Governing check source and decision basis', '')
             if not compact:
                 _para(doc, 'Design code references and project criteria are shown beside the actual stored calculations. Reference example values have not been copied into the design.')
-            if supporting_records or supporting_traces:
+            if supporting_records:
                 heading('Appendix C Worksheet Supporting Records', 1)
                 for ch in report.chapters:
                     records = supporting_records.get(ch.number)
-                    details = supporting_traces.get(ch.number, [])
-                    if not (records or details):
+                    if not records:
                         continue
                     reference.heading(doc, f'Chapter {ch.number} {ch.title}', 2)
                     _, traces = calculation_plan(ch.calculations, ch.number)
@@ -542,15 +605,14 @@ def _build_bg40_word_report(report, state, *, include_figures,
                     if records and any(re.search(r'\bC'+str(ch.number)+r'\.\d+', title) for _,title,_ in records):
                         for index, context in enumerate(ordered, 1):
                             _para(doc, f'C{ch.number}.{index}  {context}')
-                    for title, steps, notes in details:
-                        reference.heading(doc, present_text(title), 3).paragraph_format.keep_with_next = True
-                        if notes:
-                            text_line(doc, 'Notes for the design worksheet', bold=True, size=9)
-                            for note in notes:
-                                note_lines(doc, note)
-                        _worksheet_steps(doc, steps)
                     for data, title, source in records or ():
                         emit_table(data, title, source)
+            # Collect aliases after *all* captions and supporting tables have
+            # been written, so late references also resolve in the document.
+            if compact and source_aliases():
+                import pandas as pd
+                heading('Appendix D Source Identity Key', 1)
+                _table(doc, pd.DataFrame(source_aliases()), 'Source identities', '')
             if report.figure_audit and not compact:
                 import pandas as pd
                 reference.heading(doc, 'Appendix C Figure Register', 1)
@@ -582,7 +644,7 @@ def _write_csv(archive, name, data):
             data.to_csv(text, index=False, chunksize=1000)
 
 
-def _embedded_image_paths(document):
+def _embedded_image_paths(document, *, with_identity=False):
     """Read inline picture identities without constructing a second Word DOM."""
     with document.open('word/_rels/document.xml.rels') as stream:
         relations = etree.parse(stream)
@@ -599,7 +661,12 @@ def _embedded_image_paths(document):
             if node.tag == inline_tag:
                 blip = next(node.iter(blip_tag), None)
                 if blip is not None:
-                    yield targets[blip.get(embed_key)]
+                    target = targets[blip.get(embed_key)]
+                    if with_identity:
+                        props = next(node.iter('{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}docPr'), None)
+                        yield target, props.get('descr', '') if props is not None else ''
+                    else:
+                        yield target
             if node.tag in {inline_tag, qn('w:p'), qn('w:tr')}:
                 node.clear()
                 while node.getprevious() is not None:
@@ -624,14 +691,30 @@ def build_evidence_zip(report, docx_bytes, *, progress=None):
         embedded = [x for x in report.figure_audit if x['status'] == 'EMBEDDED']
         notify('Copying the exact embedded report figures', .35)
         with ZipFile(BytesIO(docx_bytes)) as document:
-            images = iter(_embedded_image_paths(document))
+            # A production CalculationReport must be tied to the exact exported
+            # Word document. Legacy low-level serialization fixtures have no identity.
+            strict = isinstance(report, CalculationReport)
+            if strict:
+                core = etree.fromstring(document.read('docProps/core.xml'))
+                identifier = core.findtext('{http://purl.org/dc/elements/1.1/}identifier')
+                if identifier != 'CSP:' + VERSION + ':' + report.signature:
+                    raise ValueError('Word report source signature or version does not match evidence')
+            images = iter(_embedded_image_paths(document, with_identity=True))
             for item in embedded:
-                target = next(images, None)
-                if target is None:
+                image = next(images, None)
+                if image is None:
                     raise ValueError('Figure evidence does not match the complete Word report')
+                target, identity = image
+                if strict and identity != f"Figure {item['number']}: {item['title']}":
+                    raise ValueError('Word figure identity does not match evidence register')
+                digest = hashlib.sha256()
                 with document.open(target) as source, archive.open(
                         'figures/Figure_' + item['number'].replace('.', '_') + '.png', 'w') as destination:
-                    copyfileobj(source, destination, length=65536)
+                    for chunk in iter(lambda: source.read(65536), b''):
+                        digest.update(chunk)
+                        destination.write(chunk)
+                if strict and digest.hexdigest() != item.get('image_sha256'):
+                    raise ValueError('Embedded Word figure SHA256 does not match evidence register')
             if next(images, None) is not None:
                 raise ValueError('Word report contains an unregistered inline figure')
         for i, (name, data) in enumerate(report.raw_tables.items(), 1):
@@ -643,9 +726,13 @@ def build_evidence_zip(report, docx_bytes, *, progress=None):
             {'chapter': c.number, 'title': c.title, 'status': c.status,
              'calculations': [asdict(x) for x in c.calculations]} for c in report.chapters],
             )
+        _write_json(archive, 'Worksheets.json', [
+            {'chapter': c.number, 'worksheets': {name: asdict(record) for name, record in c.worksheets.items()}}
+            for c in report.chapters])
         _write_json(archive, 'Provenance.json', {'version': VERSION,
             'layout_reference': REFERENCE, 'design_code': report.code, 'workflow': report.workflow_key,
             'status': report.status, 'signature': report.signature,
+            'word_sha256': hashlib.sha256(docx_bytes).hexdigest(),
             'warnings': report.warnings, 'solver_recalculation': False,
             'full_punching_acceptance': False})
     notify('Source evidence package prepared', 1.)

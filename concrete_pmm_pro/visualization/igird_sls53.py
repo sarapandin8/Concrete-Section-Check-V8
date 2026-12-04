@@ -27,12 +27,12 @@ def stress_figure(case_result, *, stage, component, span_m, context_label=''):
     if not split.empty:
         data = split.loc[split['Concrete component'] == component]
         for fiber in data['Fiber'].drop_duplicates():
-            points = data.loc[data['Fiber'] == fiber].sort_values('Station x (m)')
+            points = data.loc[data['Fiber'] == fiber].sort_values(['Station x (m)'] + (['CSI source row'] if 'CSI source row' in data else []), kind='stable')
             fibers.append(('Top' if str(fiber).startswith('Top') else 'Bottom',
                            points['Station x (m)'].tolist(), points['Total stress (MPa)'].tolist()))
     else:
         for name, col in [('Top', 'Top total (MPa)'), ('Bottom', 'Bottom total (MPa)')]:
-            points = data.sort_values('Station x (m)')
+            points = data.sort_values('Station x (m)', kind='stable')
             fibers.append((name, points['Station x (m)'].tolist(), points[col].tolist()))
     for name, x, y in sorted(fibers):
         fig.add_trace(go.Scatter(x=x, y=y, name=name+' fiber', mode='lines+markers',

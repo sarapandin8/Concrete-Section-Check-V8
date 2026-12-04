@@ -1,0 +1,14 @@
+{
+  "release": "REPORT.TENDONPARITY103",
+  "python": "3.13.5",
+  "streamlit": "NOT INSTALLED",
+  "pandas": "2.2.3",
+  "plotly": "6.5.2",
+  "kaleido": "NOT INSTALLED",
+  "python-docx": "1.2.0",
+  "pyarrow": "NOT INSTALLED",
+  "app_rss_mib": 108.7,
+  "container_used_mib": 836.5,
+  "container_limit_mib": 4096.0,
+  "container_headroom_mib": 3259.5
+}

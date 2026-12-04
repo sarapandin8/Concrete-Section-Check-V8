@@ -100,8 +100,15 @@ def test_beam_preserves_cases_values_and_failures(calculated):
     assert report.status=='FAIL'
     pd.testing.assert_frame_equal(report.raw_tables['Flexure full station results'],state['_beam_girder_uls_manual_calculation_cache']['Flexure']['flexure_preview_df'])
     with no_solvers(): fig=build_report_figure(state,report.chapters[5].figures[0])
-    assert set(fig.layout.meta['source_cases'].values())=={'ULS sample A','ULS sample B'}
-    assert fig.layout.meta['combined_vector_created'] is False
+    from concrete_pmm_pro.ui import analysis_page as ap
+    from concrete_pmm_pro.reporting.native_figures99 import figure_digest
+    active=ap._active_beam_uls_demand_dataframe_from_session(state)
+    route=ap._beam_uls_strength_route_from_state(state,is_bridge=True,is_building=False)
+    with no_solvers():
+        expected=ap._prepare_beam_uls_static_figure(ap._make_beam_uls_flexure_preview_figure(active,
+            state['_beam_girder_uls_manual_calculation_cache']['Flexure']['flexure_preview_df'],code_label=route.display_code_label))
+    assert report.chapters[5].figures[0]['native_figure'] is True
+    assert figure_digest(fig)==figure_digest(expected)
 
 
 def test_missing_checks_and_diagnostic_outputs_never_become_design_pass():

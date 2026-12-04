@@ -1,0 +1,108 @@
+{
+  "fixture": "hypothetical Portal Frame CIP, production kernels; displacement input is illustrative",
+  "controls": [
+    {
+      "Check": "Flexure",
+      "Status": "PASS",
+      "Case": "ULS-01",
+      "Station / Point": 9.0,
+      "D/C": 0.3345772114573275
+    },
+    {
+      "Check": "Shear",
+      "Status": "PASS",
+      "Case": "ULS-01",
+      "Station / Point": 0.0,
+      "D/C": 0.05674500999602085
+    },
+    {
+      "Check": "Torsion",
+      "Status": "BELOW THRESHOLD",
+      "Case": "ULS-01",
+      "Station / Point": 0.0,
+      "D/C": 0.04031358571619038
+    },
+    {
+      "Check": "Shear + Torsion",
+      "Status": "PASS",
+      "Case": "ULS-01",
+      "Station / Point": 0.0,
+      "D/C": 0.05674500999602085
+    },
+    {
+      "Check": "At Transfer",
+      "Status": "PASS",
+      "Case": "TR-1",
+      "Station / Point": 0.0,
+      "D/C": 0.07197005849424255
+    },
+    {
+      "Check": "At Final Service",
+      "Status": "PASS",
+      "Case": "SERV-1",
+      "Station / Point": 0.0,
+      "D/C": 0.05163624472749205
+    },
+    {
+      "Check": "Transfer deflection",
+      "Status": "REVIEW",
+      "Case": "TR",
+      "Station / Point": "-",
+      "D/C": null
+    },
+    {
+      "Check": "Service deflection",
+      "Status": "PASS",
+      "Case": "SERV",
+      "Station / Point": "-",
+      "D/C": 0.16941176470588235
+    }
+  ],
+  "chapters": 10,
+  "native_figures_planned": 10,
+  "all_figures_planned": 13,
+  "report_status": "REVIEW",
+  "native_ui_export": false,
+  "solver_results": {
+    "Flexure": {
+      "status": "PASS",
+      "rows": 10,
+      "source_fingerprint": "c31ed62f4d778cb32de1ff0400d03ef64627304fadcdce0e09e7d015d8d93b83"
+    },
+    "Shear": {
+      "status": "PASS",
+      "rows": 12,
+      "source_fingerprint": "70deaa1e950538e60fe9e0e131ff2a26f168d802384b59ed2c5755ef516a73a5"
+    },
+    "Torsion": {
+      "status": "BELOW THRESHOLD",
+      "rows": 12,
+      "source_fingerprint": "aa68d848c725b9c3d372d0d14b45f1adaeffcbceabdf6a82cbde6eb42462f36f"
+    },
+    "Shear + Torsion": {
+      "status": "PASS",
+      "rows": 12,
+      "source_fingerprint": "2456ee0bb5530203505f0c4f61ca3bac62eb3a246f7fe428254afe586700855d"
+    },
+    "At Transfer": {
+      "status": "PASS",
+      "rows": 7,
+      "source_fingerprint": "51c3fc1c5aa0d1f45a1141e4e8a8c9c666ae206772a9ecaa0386729bff22865c"
+    },
+    "At Final Service": {
+      "status": "PASS",
+      "rows": 7,
+      "source_fingerprint": "06473602a82b9b7a0eeea3f1b20fbf11c3279b114d737677e478e3e364a8ef26"
+    },
+    "Transfer deflection": {
+      "status": "REVIEW",
+      "rows": 1,
+      "source_fingerprint": "1174edcb5133cccd7222ab323ea46e81e3a48b273a2833479186486c039629b4"
+    },
+    "Service deflection": {
+      "status": "PASS",
+      "rows": 1,
+      "source_fingerprint": "5f51137ae19bb5372d0b74337fd77660601d6fca465150c3b943b517141a3787"
+    }
+  }
+}

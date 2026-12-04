@@ -30,7 +30,7 @@ class ReportText:
 
     def records(self):
         return [{'Source':label, 'Member':k[1], 'Object':k[0], 'File':k[2],
-                 'SHA256':k[3], 'Table':k[5]} for k,label in self.sources.items()]
+                 'SHA256':k[3], 'Case type':k[4], 'Table':k[5]} for k,label in self.sources.items()]
 
 
 @contextmanager
@@ -65,15 +65,27 @@ def parameter_rows(data):
     return data.loc[~data['Parameter'].astype(str).str.lower().isin(_SOURCE_FIELDS)]
 
 
-_UNIT_PATTERN = r'MPa|GPa|kN[· -]m|kN[/ ]m[³3]|kN|N|mm[²³⁴234]?|m[²³23]?|%'
+_UNIT_PATTERN = r'1/m|MPa|GPa|kN[· -]m|kN[/ ]m[³3]|kN|N|mm[²³⁴234]?|m[²³23]?|%'
 _PAREN_UNIT = re.compile(rf'^(.+) \(({_UNIT_PATTERN})\)$')
 _SUFFIX_UNIT = re.compile(rf'^(.+?) ({_UNIT_PATTERN})$')
 _UNIT_DISPLAY = {'kN-m': 'kN·m', 'kN m': 'kN·m', 'kN m3': 'kN/m³', 'kN/m3': 'kN/m³',
                  'mm2': 'mm²', 'mm3': 'mm³', 'mm4': 'mm⁴', 'm2': 'm²', 'm3': 'm³'}
 
 
+_PARAMETER_LABELS = {
+    'span_length_m': 'Span length (m)', 'fc_mpa': 'Concrete strength (MPa)',
+    'fci_mpa': 'Concrete strength at transfer (MPa)',
+    'fy_mpa': 'Reinforcement yield strength (MPa)', 'ep_mpa': 'Prestressing steel modulus (MPa)',
+    'fpu_mpa': 'Prestressing steel ultimate strength (MPa)',
+    'fpy_mpa': 'Prestressing steel yield strength (MPa)',
+    'relative_humidity_percent': 'Relative humidity (%)',
+    'anchor_set_mm': 'Anchorage set (mm)', 'wobble_per_m': 'Wobble coefficient (1/m)',
+}
+
+
 def parameter_fields(label, value):
     """Extract explicit units, leaving unfamiliar field names intact."""
+    label = _PARAMETER_LABELS.get(label.casefold().replace(' ', '_'), label)
     match = _PAREN_UNIT.fullmatch(label) or _SUFFIX_UNIT.fullmatch(label)
     if match:
         label, unit = match.groups()

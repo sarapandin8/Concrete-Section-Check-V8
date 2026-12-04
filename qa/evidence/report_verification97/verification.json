@@ -1,0 +1,41 @@
+{
+  "milestone": "REPORT.VERIFICATION97",
+  "status": "QA candidate, not stable",
+  "baseline_sha256": "c2d2dbe4e5d74f33a0c3a1a8e5683a8305eeb2c30463e17327cb4fc51e2222cf",
+  "changed_existing": [
+    "concrete_pmm_pro/reporting/bg40_data.py",
+    "concrete_pmm_pro/reporting/bg40_print.py",
+    "concrete_pmm_pro/reporting/bg40_word.py",
+    "concrete_pmm_pro/reporting/compact_report.py",
+    "concrete_pmm_pro/reporting/workflow_reports.py",
+    "concrete_pmm_pro/reporting/worksheet_word.py"
+  ],
+  "added_before_manifest": [
+    "README_REPORT_VERIFICATION97_TH.md",
+    "concrete_pmm_pro/reporting/verification_controls.py",
+    "qa/evidence/report_verification97/Verification_Evidence.zip",
+    "qa/evidence/report_verification97/pytest.txt",
+    "qa/report_verification97_sample.py",
+    "tests/test_report_verification97.py"
+  ],
+  "missing": [],
+  "tests": {
+    "passed": 132,
+    "skipped": 1,
+    "failed": 0,
+    "warnings": 2
+  },
+  "visual_qa": {
+    "pages_reviewed": 4,
+    "hypothetical": true,
+    "figures_omitted": true,
+    "absolute_value_repaired": true
+  },
+  "actual_section_sls_solver_test": true,
+  "native_app_integration": false,
+  "native_png_renderer": false,
+  "engineering_solver_changes": false,
+  "dependencies_changed": false,
+  "project_json_schema_changed": false,
+  "deployment": false
+}

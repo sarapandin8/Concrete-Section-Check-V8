@@ -115,36 +115,52 @@ def system(state):
 
 def actions(state, member):
     from concrete_pmm_pro.ui.igird_uls_report import report_member_inputs
-    rows = report_member_inputs(state).get(member)
+    return actions_from_rows(report_member_inputs(state).get(member), member)
+
+
+def actions_from_rows(rows, member):
+    """Read-only imported-action overview; native strength charts remain separate."""
+    from .curve_identity import curve_groups, finite_numeric, station_mode
     if rows is None or rows.empty:
         return None
+    rows = rows.reset_index(drop=True)
     cases = rows['Case Name'].dropna().astype(str).drop_duplicates().tolist()
     if len(cases) > 6:
         chosen = []
         for col in ('Mux','Vuy','Tu','Nu'):
             if col in rows:
-                values = pd.to_numeric(rows[col], errors='coerce').abs()
+                values = finite_numeric(rows[col]).abs()
                 if values.notna().any():
                     case = str(rows.loc[values.idxmax(), 'Case Name'])
                     if case not in chosen:
                         chosen.append(case)
         cases = chosen
+    selected_rows = rows.loc[rows['Case Name'].astype(str).isin(cases)].copy()
+    selected_rows['_station_m'] = finite_numeric(selected_rows['Station x (m)'])
+    groups = curve_groups(selected_rows)
+    prepared=[]; ambiguous_groups=[]; missing_coordinates=0
+    for label, group in groups:
+        group=group.sort_values('_station_m',kind='stable')
+        mode, ambiguous, missing=station_mode(group,'_station_m')
+        if ambiguous: ambiguous_groups.append(label or 'Stored rows')
+        missing_coordinates+=missing
+        prepared.append((label,group,mode))
     f = make_subplots(rows=2, cols=2, subplot_titles=['M3 / Mux', 'V2 / Vuy', 'T / Tu', 'P / Nu input'])
     fields = [('Mux', 'kN·m'), ('Vuy', 'kN'), ('Tu', 'kN·m'), ('Nu', 'kN')]
     for i, (field, unit) in enumerate(fields):
         rr, cc = i//2+1, i%2+1
-        for j, name in enumerate(cases):
-            selected = rows.loc[rows['Case Name'].astype(str).eq(name)].sort_values('Station x (m)')
+        for j, (name, selected, mode) in enumerate(prepared):
             if field not in selected:
                 continue
-            f.add_trace(go.Scatter(x=selected['Station x (m)'], y=selected[field],
-                mode='lines+markers', name=f'C{j+1}', legendgroup=f'C{j+1}', showlegend=i==0,
+            f.add_trace(go.Scatter(x=selected['_station_m'], y=finite_numeric(selected[field]),
+                mode=mode, name=f'C{j+1}', legendgroup=f'C{j+1}', showlegend=i==0,
                 line={'color': COLORS[j%len(COLORS)], 'width': 2.2}, marker={'size': 4},
                 customdata=[name]*len(selected), hovertemplate='%{customdata}<br>x=%{x} m<br>value=%{y}<extra></extra>',
                 connectgaps=False), row=rr, col=cc)
         f.update_xaxes(title='x (m)', row=rr, col=cc)
         f.update_yaxes(title=unit, row=rr, col=cc)
-    f.update_layout(meta={'member': member, 'source_cases': {f'C{i+1}': n for i,n in enumerate(cases)},
+    f.update_layout(meta={'member': member, 'source_cases': {f'C{i+1}': label for i,(label,_,_) in enumerate(prepared)},
+        'ambiguous_station_groups':ambiguous_groups,'missing_coordinate_count':missing_coordinates,
         'selection': 'All cases up to six; otherwise original cases governing absolute force components',
         'combined_vector_created': False})
     return finish(f, 'Imported ULS actions | ' + member, height=850)

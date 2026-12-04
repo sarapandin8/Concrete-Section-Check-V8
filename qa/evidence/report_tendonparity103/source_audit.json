@@ -1,0 +1,27 @@
+{
+  "changed": [
+    "CURRENT_RELEASE.json",
+    "concrete_pmm_pro/reporting/bg40_data.py",
+    "concrete_pmm_pro/reporting/bg40_print.py",
+    "concrete_pmm_pro/reporting/export_runtime.py",
+    "concrete_pmm_pro/reporting/workflow_figures.py",
+    "concrete_pmm_pro/reporting/workflow_reports.py",
+    "concrete_pmm_pro/ui/crossbeam_pages.py",
+    "qa/native_report_gate.py",
+    "qa/report_chartparity100_native.py"
+  ],
+  "added": [
+    "README_REPORT_TENDONPARITY103_TH.md",
+    "concrete_pmm_pro/reporting/crossbeam_tendon103.py",
+    "concrete_pmm_pro/visualization/crossbeam_tendon.py",
+    "docs/REPORT_TENDONPARITY103.md",
+    "qa/evidence/report_tendonparity103/native_gate_unit.txt",
+    "qa/evidence/report_tendonparity103/regression.txt",
+    "qa/evidence/report_tendonparity103/runtime.json",
+    "qa/evidence/report_tendonparity103/targeted.txt",
+    "tests/test_report_tendonparity103.py"
+  ],
+  "removed": [],
+  "unchanged": 2562,
+  "six_moved_function_ASTs_identical": true
+}

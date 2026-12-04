@@ -6,6 +6,7 @@ rows always retain their original corresponding actions and source identity.
 import re
 
 import pandas as pd
+from .curve_identity import _FIELDS
 
 
 def concise_bar_ids(values):
@@ -40,7 +41,7 @@ def compact_rows(data):
     if not metrics and not actions:
         return data, ''
     groups = [c for c,n in names.items() if n in (
-        'case','case name','outputcase','stage','girder','member','check','point','status','steptype','step')]
+        'check','point','status', *_FIELDS)]
     # Use positional indexing so duplicate source indexes cannot select the wrong row.
     view = data.reset_index(drop=True)
     selected = set()

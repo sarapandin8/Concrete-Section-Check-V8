@@ -1,0 +1,34 @@
+{
+  "milestone": "REPORT.RECOVERY95",
+  "status": "QA CANDIDATE \u2014 full application integration and native graph export not verified",
+  "baseline_file": "concrete-section-pro_REBAR-RECOVERY94.zip",
+  "baseline_sha256": "bacd6c9f1b2c74f4458586f2eb8f5f803a092557f59062083525c1f36a41f15a",
+  "production_scope": [
+    "concrete_pmm_pro/reporting/bg40_data.py",
+    "concrete_pmm_pro/reporting/bg40_print.py",
+    "concrete_pmm_pro/reporting/bg40_template.py",
+    "concrete_pmm_pro/reporting/bg40_word.py",
+    "concrete_pmm_pro/reporting/report_text.py",
+    "concrete_pmm_pro/reporting/workflow_reports.py",
+    "concrete_pmm_pro/reporting/worksheet_word.py"
+  ],
+  "engineering_equations_changed": false,
+  "project_json_schema_changed": false,
+  "result_cache_persistence_added": false,
+  "tests": {
+    "passed": 28,
+    "failed": 0,
+    "scope": [
+      "tests/test_report_recovery95.py",
+      "tests/test_report_span90.py",
+      "tests/test_report_compact89.py"
+    ],
+    "blocked_collection": [
+      "tests/test_report_compact87.py (pyarrow missing)"
+    ],
+    "full_application_suite_run": false,
+    "native_kaleido_render_run": false,
+    "streamlit_app_test_run": false
+  },
+  "visual_qa": "Two-page synthetic Word layout rendered and reviewed, no live engineering or native chart renderer verification."
+}

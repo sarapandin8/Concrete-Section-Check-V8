@@ -256,9 +256,11 @@ def make_sls_section_stress_figure(
         )
 
     fig.update_layout(
-        title=title,
+        title=dict(text=title, y=0.98, yanchor="top"),
         height=560,
-        margin=dict(l=10, r=10, t=50, b=10),
+        # Keep the native title and horizontal legend in separate rows in
+        # both the interactive canvas and its static Word export.
+        margin=dict(l=10, r=10, t=100, b=10),
         paper_bgcolor="white",
         plot_bgcolor="white",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),

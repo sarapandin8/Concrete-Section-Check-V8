@@ -2,9 +2,9 @@
 import gc
 from pathlib import Path
 import platform
-from importlib.metadata import version
+from importlib.metadata import version, PackageNotFoundError
 
-RELEASE = 'REPORT.READABLE93'
+RELEASE = 'IGIRDER.SLSIMPORT105'
 
 
 class ReportResourceError(RuntimeError):
@@ -57,6 +57,11 @@ def check_export_headroom(minimum_mib=96.):
 
 
 def environment_snapshot():
+    def installed(name):
+        try:
+            return version(name)
+        except PackageNotFoundError:
+            return 'NOT INSTALLED'
     return {'release':RELEASE,'python':platform.python_version(),
-        **{name:version(name) for name in ('streamlit','pandas','plotly','kaleido','python-docx')},
+        **{name:installed(name) for name in ('streamlit','pandas','plotly','kaleido','python-docx','pyarrow')},
         **memory_snapshot()}

@@ -1,0 +1,8 @@
+{
+  "figures": 2,
+  "exact_image_and_word_hash_parity": true,
+  "plotly": "6.5.2",
+  "native_kaleido": false,
+  "actual_sls_kernel": true,
+  "shear_fixture": "synthetic"
+}

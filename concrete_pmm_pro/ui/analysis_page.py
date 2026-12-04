@@ -11373,6 +11373,36 @@ def _render_beam_uls_browser_plotly_figure(fig: go.Figure, *, caption: str | Non
             st.caption("Grey × at the chart foot marks unavailable φMn, not zero capacity. The station audit identifies the missing development/equilibrium source.")
 
 
+def _prepare_beam_uls_static_figure(fig: go.Figure) -> go.Figure:
+    """Apply the same accepted static Analysis chart layout for UI and report."""
+    apply_global_plot_readability(fig)
+    fig.update_layout(
+        autosize=False,
+        width=_BEAM_ULS_STATIC_FIG_WIDTH,
+        height=_BEAM_ULS_STATIC_FIG_HEIGHT,
+        margin=dict(l=82, r=42, t=86, b=116),
+        font=dict(size=12),
+        title_font=dict(size=18),
+        legend=dict(
+            font=dict(size=11),
+            orientation="h",
+            yanchor="top",
+            y=-0.18,
+            xanchor="center",
+            x=0.5,
+            itemwidth=62,
+            entrywidth=165,
+            entrywidthmode="pixels",
+        ),
+        hoverlabel=dict(font=dict(size=12)),
+    )
+    fig.update_xaxes(tickfont=dict(size=11), title_font=dict(size=13))
+    fig.update_yaxes(tickfont=dict(size=11), title_font=dict(size=13))
+    if isinstance(fig.layout.meta, dict) and fig.layout.meta.get("igird_concurrent_vt") == IGIRD_CONCURRENT_VT_VERSION:
+        fig.update_layout(legend={"itemwidth": 30, "entrywidth": 205, "entrywidthmode": "pixels"})
+    return fig
+
+
 def _render_beam_uls_static_plotly_figure(fig: go.Figure, *, caption: str | None = None) -> None:
     """Render Beam/Girder ULS diagrams as wide static PNG review figures.
 
@@ -11383,31 +11413,7 @@ def _render_beam_uls_static_plotly_figure(fig: go.Figure, *, caption: str | None
     """
 
     try:
-        apply_global_plot_readability(fig)
-        fig.update_layout(
-            autosize=False,
-            width=_BEAM_ULS_STATIC_FIG_WIDTH,
-            height=_BEAM_ULS_STATIC_FIG_HEIGHT,
-            margin=dict(l=82, r=42, t=86, b=116),
-            font=dict(size=12),
-            title_font=dict(size=18),
-            legend=dict(
-                font=dict(size=11),
-                orientation="h",
-                yanchor="top",
-                y=-0.18,
-                xanchor="center",
-                x=0.5,
-                itemwidth=62,
-                entrywidth=165,
-                entrywidthmode="pixels",
-            ),
-            hoverlabel=dict(font=dict(size=12)),
-        )
-        fig.update_xaxes(tickfont=dict(size=11), title_font=dict(size=13))
-        fig.update_yaxes(tickfont=dict(size=11), title_font=dict(size=13))
-        if isinstance(fig.layout.meta, dict) and fig.layout.meta.get("igird_concurrent_vt") == IGIRD_CONCURRENT_VT_VERSION:
-            fig.update_layout(legend={"itemwidth": 30, "entrywidth": 205, "entrywidthmode": "pixels"})
+        _prepare_beam_uls_static_figure(fig)
         image_bytes = fig.to_image(
             format="png",
             width=_BEAM_ULS_STATIC_FIG_WIDTH,
@@ -19039,6 +19045,7 @@ def _girder_full_length_sls_stage_rows(
     auto_breakdown = _girder_sls_auto_load_breakdown(stage_label)
     rows: list[dict[str, object]] = []
     from concrete_pmm_pro.io.girder_sls_import import contract as sls_import_contract
+    from concrete_pmm_pro.serviceability.igird_sls105 import review_case
     for raw_row in load_rows:
         imported_source = sls_import_contract(raw_row)
         force_content = imported_source.get("sls_force_content") if imported_source else "incremental"
@@ -19121,6 +19128,14 @@ def _girder_full_length_sls_stage_rows(
                 "Auto Vy (kN)": auto_vy_kN,
                 "Auto load w (kN/m)": 0.0 if imported_total else auto_breakdown.total_kN_m,
                 "SLS force content": force_content,
+                "SLS load role": (imported_source or {}).get("sls_case_role", "unclassified"),
+                "SLS stage split": (imported_source or {}).get("sls_stage_split", "total_only"),
+                "CSI output case": (imported_source or {}).get("case", ""),
+                "CSI step": (imported_source or {}).get("step", ""),
+                "CSI source row": (imported_source or {}).get("row"),
+                "CSI cut": (imported_source or {}).get("section_cut"),
+                "CSI face": (imported_source or {}).get("location_type", ""),
+                "SLS review case": review_case(imported_source, str(raw_row.get("Case Name") or "Unnamed")),
                 "Auto load components": component_note,
                 "Pe stage (kN)": pe_kN,
                 "yps eff (mm)": yps,
@@ -21176,6 +21191,7 @@ def _final_service_composite_split_rows(df: pd.DataFrame, basis_options: object)
         ("CIP / topping", "Top of CIP/topping", composite_top_y, n_ratio),
     ]
     rows: list[dict[str, object]] = []
+    from concrete_pmm_pro.serviceability.igird_sls105 import allocation
     for _, source in df.iterrows():
         station = _analysis_float_or_zero(source.get("Station x (m)"))
         n_kN = _analysis_float_or_zero(source.get("N (kN)"))
@@ -21188,7 +21204,16 @@ def _final_service_composite_split_rows(df: pd.DataFrame, basis_options: object)
             m_kNm = raw_m3 - (float(source["CSI C y mm"]) - target_y) / 1000 * raw_p + float(source.get("Auto Mx (kN-m)", 0))
             n_kN = -raw_p
         imported_total = source.get("SLS force content") in {"total_external", "total_with_prestress"}
-        locked_m_kNm = 0.0 if imported_total else simple_span_udl_moment_kNm(locked_w_kN_m, station, span)
+        candidate_locked = simple_span_udl_moment_kNm(locked_w_kN_m, station, span)
+        split_note = ""
+        locked_m_kNm = candidate_locked
+        if imported_total:
+            auto_settings = auto_load_settings_from_mapping(st.session_state.get(BEAM_GIRDER_SLS_AUTO_LOAD_SETTINGS_KEY))
+            eligible = (source.get("SLS force content") == "total_external" and locked_w_kN_m > 0
+                        and auto_settings.include_construction_girder_self_weight
+                        and auto_settings.include_construction_wet_topping)
+            locked_m_kNm, m_kNm, split_note = allocation(total_moment=m_kNm,
+                locked_moment=candidate_locked, mode=source.get("SLS stage split"), eligible=eligible)
         pe_kN = _analysis_float_or_zero(source.get("Pe stage (kN)"))
         yps_raw = source.get("yps eff (mm)")
         try:
@@ -21242,12 +21267,24 @@ def _final_service_composite_split_rows(df: pd.DataFrame, basis_options: object)
                     "Composite Mx (kN-m)": m_kNm,
                     "Case Name": str(source.get("Case Name") or "Unnamed"),
                     "Basis note": (
-                        "CSI total on transformed service basis; loading history is not reconstructed" if imported_total else
+                        split_note if imported_total else
                         "SERVICE.COMP2 staged basis: pre-composite locked-in dead load + final Pe on precast section, plus composite-stage increments"
                         if component == "Precast beam" else
                         "SERVICE.COMP2 staged basis: CIP/topping receives composite-stage increments only; stress scaled by n=Edeck/Ebeam"
                     ),
-                    "Locked-in components": "Included in CSI total" if imported_total else locked_component_label,
+                    "Locked-in components": (locked_component_label if not imported_total or split_note.startswith("Assumed simple-span") else "No allocated pre-composite moment"),
+                    "Pe final (kN)": pe_kN,
+                    "yps eff (mm)": yps,
+                    "External N (kN)": n_kN,
+                    "External total Mx (kN-m)": m_kNm + locked_m_kNm,
+                    "SLS load role": source.get("SLS load role", "unclassified"),
+                    "CSI output case": source.get("CSI output case", ""),
+                    "CSI step": source.get("CSI step", ""),
+                    "CSI source row": source.get("CSI source row"),
+                    "CSI cut": source.get("CSI cut"),
+                    "CSI face": source.get("CSI face", ""),
+                    "Source row case": source.get("Source row case", source.get("Case Name")),
+                    "SLS force content": source.get("SLS force content"),
                     **({key: value for key, value in source.items() if
                         str(key).startswith(("Reference ", "Original CSI ", "CSI C ", "C-O "))
                         or key == "CSI force kind"} if source.get("Reference version") else {}),
@@ -21260,10 +21297,21 @@ def _final_service_composite_split_rows(df: pd.DataFrame, basis_options: object)
 
 
 def _component_stress_limits(component_df: pd.DataFrame, component: str, *, beam_limits: tuple[float, float], deck_fc_MPa: float) -> tuple[float, float, str]:
+    from concrete_pmm_pro.serviceability.igird_sls105 import compression_limit
+    role = "permanent" if (not component_df.empty and component_df.get("SLS load role", pd.Series(dtype=str)).eq("permanent").all() and "SLS load role" in component_df) else "unclassified"
+    if role == "permanent":
+        code = workflow_project_design_code_from_session(st.session_state)
+    else:
+        code = ""
     if component == "CIP / topping":
         comp, tens = _service_comp1_preview_limit_summary(deck_fc_MPa=deck_fc_MPa)
-        return comp, tens, f"CIP/topping material limit: compression 0.60f'c, tension fr=0.62√f'c with f'c={deck_fc_MPa:g} MPa"
+        capped = compression_limit(role, comp, deck_fc_MPa, code=code)
+        label = "0.45f'c sustained preview" if capped < comp else "0.60f'c"
+        return capped, tens, f"CIP/topping material limit: compression {label}, tension fr=0.62√f'c with f'c={deck_fc_MPa:g} MPa"
     comp, tens = beam_limits
+    if role == "permanent" and "AASHTO" in str(code).upper():
+        comp = compression_limit(role, comp, _girder_fc_for_sls_limit_preview("Service stage"), code=code)
+        return comp, tens, "S1C permanent: min(selected compression limit, 0.45f'c sustained preview); selected tension limit retained"
     return comp, tens, "Precast beam concrete: active Service-stage code limit profile selected above"
 
 

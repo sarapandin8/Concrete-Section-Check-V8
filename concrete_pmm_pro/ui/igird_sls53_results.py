@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 VERSION = 'IGIRDER.SLS53'
+POLICY_VERSION = 'IGIRDER.SLSIMPORT105'
 RUNTIME_KEY = '_igird_sls53_runtime'
 HANDOFF_KEY = 'result_summary_beam_girder_sls_input_signature53'
 INPUT_KEYS = (
@@ -64,7 +65,7 @@ def fingerprint(state):
         data['csi_reference'] = meta.get('csi_girder_force_reference')
     encoded = json.dumps(_plain(data), sort_keys=True, ensure_ascii=False,
                          separators=(',', ':'), allow_nan=False)
-    return hashlib.sha256((VERSION + encoded).encode()).hexdigest()
+    return hashlib.sha256((VERSION + POLICY_VERSION + encoded).encode()).hexdigest()
 
 
 def handoff_is_current(state):
@@ -163,7 +164,7 @@ def _component_checks(split, case, stage, beam_limits, deck_fc, profile):
         rows.append({**row, 'Stage': stage, 'Case Name': case,
             'Status': 'Preview ' + status if status in ('PASS', 'FAIL') else 'REVIEW',
             'Controls': row['Demand'], 'Limit profile': row['Limit basis'],
-            'Limit profile key': str(getattr(profile, 'limit_profile_key', '')),
+            'Limit profile key': ('aashto_sustained_cap105' if 'S1C permanent' in row['Limit basis'] or 'sustained preview' in row['Limit basis'] else str(getattr(profile, 'limit_profile_key', ''))),
             'Limit profile source': row['Limit basis'], 'Basis': 'Staged composite · material specific'})
     return rows
 
@@ -179,6 +180,12 @@ def calculate():
         raise ValueError('No valid section basis. Review Sections before calculating SLS.')
     loads = ap._beam_sls_load_rows_from_session_state()
     validate_source(loads, span)
+    from concrete_pmm_pro.io.girder_sls_import import contract
+    from concrete_pmm_pro.serviceability.igird_sls105 import require_final_pe
+    if any((contract(row) or {}).get('sls_force_content') == 'total_external' and row.get('Stage') == 'Service stage' for row in loads):
+        require_final_pe(state.get('girder_strand_layout_table'), state.get('girder_prestress_loss_force_state_table'))
+        if 'composite_transformed' not in bases.bases:
+            raise ValueError('Imported final service loads require a valid composite transformed section.')
     allowed_stages = {stage for _, stage, _ in specs}
     if any(row.get('Stage') not in allowed_stages for row in loads):
         raise ValueError('An active SLS row has no recognized stage. Review Loads before calculating.')
@@ -190,6 +197,11 @@ def calculate():
             basis_options=bases, basis_names=list(bases.bases), span_length_m=span)
         if raw.empty:
             raise ValueError(stage + ': no valid station results.')
+        # Review curves join Before/After cuts, preserving distinct physical source rows.
+        if 'SLS review case' in raw and 'CSI source row' in raw:
+            raw['Source row case'] = raw['Case Name']
+            raw['Case Name'] = raw['SLS review case']
+            raw = raw.sort_values(['Case Name', 'Station x (m)', 'CSI source row'], kind='stable').reset_index(drop=True)
         required = ['Station x (m)', 'Top total (MPa)', 'Bottom total (MPa)']
         if not np.isfinite(raw[required].apply(pd.to_numeric, errors='coerce').to_numpy()).all():
             raise ValueError(stage + ': non-finite stress results; no decision is published.')
@@ -223,15 +235,28 @@ def calculate():
             if (state.get('section_has_prestressing_steel') and state.get('girder_strand_layout_table') is None
                     and not frame['SLS force content'].eq('total_with_prestress').all()):
                 issues.append('Prestress station layout is missing; review Prestress inputs.')
+            if stage == 'Service stage' and frame['SLS force content'].isin(['total_external', 'total_with_prestress']).any():
+                # The source is a total external resultant, not the staged history.
+                # A computed stress can be reviewed but cannot be a verified staged PASS.
+                if not split_case.empty:
+                    issues.extend(str(note) for note in split_case['Basis note'].unique())
+                else:
+                    from concrete_pmm_pro.serviceability.igird_sls105 import TOTAL_NOTE
+                    issues.append(TOTAL_NOTE)
             if not split_case.empty and ap._analysis_float_or_zero((state.get('section_parameters') or {}).get('deck_fc_MPa')) <= 0:
                 issues.append('Slab concrete strength is missing; the existing fallback requires review.')
             x = frame['Station x (m)']
             if float(x.min()) > 1e-7 or float(x.max()) < span - 1e-7:
                 issues.append('Source stations do not cover both ends; graph values are not extrapolated.')
+            if stage == 'Service stage' and not any(contract(row) for row in source):
+                if not source or all(str(row.get('Case Name')) == 'SLS-SERV' and all(float(row.get(f, 0) or 0) == 0 for f in ('N','Mx')) for row in source):
+                    issues.append('Automatic permanent-load preview only; no imported train/service demand is recorded.')
             if issues:
                 for row in case_checks:
                     if 'FAIL' not in row['Status']:
                         row['Status'] = 'REVIEW'
+                        if 'Check status' in row:
+                            row['Check status'] = 'REVIEW'
                     row['Review notes'] = ' '.join(issues)
             tx, ty, _ = ap._girder_sls_tension_limit_trace_for_graph(stage, frame)
             limits = {'Precast beam': {'compression': comp, 'x': tx, 'tension': ty, 'label': profile_label}}

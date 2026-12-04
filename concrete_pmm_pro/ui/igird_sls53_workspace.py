@@ -88,7 +88,7 @@ def _details(result, case, *, stage, selected):
             'Auto load components', 'Active PS groups', 'Reference review']
         st.dataframe(case['raw'][[c for c in source_cols if c in case['raw']]], hide_index=True, width='stretch')
         st.download_button('Download stress results · CSV',
-            data=case['raw'].to_csv(index=False).encode('utf-8-sig'),
+            data=(case['split'] if not case['split'].empty else case['raw']).to_csv(index=False).encode('utf-8-sig'),
             file_name='SLS_stress_results.csv', mime='text/csv', key='igird_sls53_download')
 
 
@@ -155,7 +155,20 @@ def render():
     if st.session_state.get(case_key) not in choices:
         st.session_state[case_key] = AUTO_CASE
     source_rows = ap._beam_sls_load_rows_from_session_state()
-    label = lambda c: c if c == AUTO_CASE else ap._sls_import23_case_label(c, source_rows)
+    def label(c):
+        if c == AUTO_CASE:
+            return c
+        entry = stored['cases'].get(c, {})
+        data = entry.get('raw', pd.DataFrame())
+        if not data.empty and 'CSI output case' in data and str(data.iloc[0]['CSI output case']):
+            first = data.iloc[0]
+            role = {'total_service':'Total service', 'permanent':'Permanent'}.get(first.get('SLS load role'), 'Unclassified')
+            # Keep source/set identity when same combination occurs in multiple files.
+            short = f"{first['CSI output case']} · {first['CSI step']} · {role}"
+            if sum(1 for k,v in stored['cases'].items() if not v['raw'].empty and str(v['raw'].iloc[0].get('CSI output case'))==str(first['CSI output case']) and str(v['raw'].iloc[0].get('CSI step'))==str(first['CSI step'])) > 1:
+                return short + ' · ' + hashlib.sha256(c.encode()).hexdigest()[:8]
+            return short
+        return ap._sls_import23_case_label(c, source_rows)
     has_components = any(len(c['limits']) > 1 for c in stored['cases'].values())
     controls = st.columns([2, 1]) if has_components else None
     with controls[0] if controls else st.container():

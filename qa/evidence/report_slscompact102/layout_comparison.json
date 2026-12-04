@@ -1,0 +1,19 @@
+{
+  "scope": "Same actual section SLS solver fixture, 2 cases, 10 rows, 8 eligible point traces; no figures; only chapter 8; QA only, not native export",
+  "comparison": {
+    "IGIRDERPARITY101": {
+      "pages": 4,
+      "tables": 11,
+      "native_math_objects": 38,
+      "word_sha256": "6fd48ebf45e81e97497237b59e7a0400e1d702e3767d0652d14d3a1122e15450"
+    },
+    "SLSCOMPACT102": {
+      "pages": 4,
+      "tables": 10,
+      "native_math_objects": 3,
+      "word_sha256": "aba76601d347bd058353f92dbe5a5b78d9ac7f21488bd2a0b83efc1c6b6ef2d7"
+    }
+  },
+  "new_pages_visually_reviewed": 4,
+  "page_count_reduced": false
+}

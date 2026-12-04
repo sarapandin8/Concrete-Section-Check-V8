@@ -1,0 +1,8 @@
+{
+  "fixture": "synthetic report data; not a project design",
+  "plotly_version": "6.5.2",
+  "native_kaleido": false,
+  "app_test": false,
+  "rendered_figures": 3,
+  "exact_embedded_image_parity": true
+}

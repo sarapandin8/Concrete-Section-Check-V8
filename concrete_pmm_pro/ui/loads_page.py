@@ -1553,11 +1553,12 @@ def prepare_imported_workflow_load_table(
     for _, raw_row in df.iterrows():
         raw_series = pd.Series(raw_row)
         candidate = {column: _first_import_value(raw_series, column) for column in columns}
+        # Defaults must never turn an unrecognized source row into a load.
+        if all(_is_blank(value) for key, value in candidate.items() if key != "Active"):
+            continue
         for column, value in defaults.items():
             if column in candidate and _is_blank(candidate.get(column)):
                 candidate[column] = value
-        if all(_is_blank(value) for key, value in candidate.items() if key != "Active"):
-            continue
         rows.append(candidate)
     return _stringify_table(pd.DataFrame(rows), columns).reset_index(drop=True)
 
@@ -2086,10 +2087,12 @@ def _render_workflow_import_tools(
     )
     st.markdown("**Import Preview**")
     st.dataframe(imported, use_container_width=True, hide_index=True)
-    if result.errors:
+    if result.errors or not any(load.active for load in result.load_cases):
         with st.expander("Import validation errors", expanded=True):
             for error in result.errors:
                 st.error(error)
+            if not any(load.active for load in result.load_cases):
+                st.error("No active, recognized load rows. Use the matching import format; existing loads are unchanged.")
         apply_disabled = True
     else:
         st.success("Import validation passed.")
@@ -2816,7 +2819,7 @@ def _render_beam_girder_load_tables(force_unit: str, moment_unit: str) -> None:
     with sls_tab:
         if _active_is_precast_i_girder():
             from concrete_pmm_pro.ui.girder_sls_import import render_import as render_sls_import
-            render_sls_import(force_unit=force_unit, moment_unit=moment_unit)
+            render_sls_import(force_unit=force_unit, moment_unit=moment_unit, span_m=system.span_length_m)
             with st.expander("Automatic stage load settings", expanded=False):
                 _render_beam_girder_auto_sls_load_component_inputs()
         else:
@@ -2862,24 +2865,32 @@ def _render_beam_girder_load_tables(force_unit: str, moment_unit: str) -> None:
                         combined_rows = _stringify_table(pd.concat([current_stage_rows, imported], ignore_index=True), BEAM_SLS_STAGE_EDITOR_COLUMNS)
                         st.session_state["beam_sls_loads_table"] = _beam_sls_table_after_stage_edit(base_table, _stage_label, combined_rows)
     
-                    with st.expander(f"Import {spec['title']} station loads from Excel / CSV", expanded=False):
-                        st.caption("Beam/Girder SLS loads are station-based inside each stage tab. Stage and load-component metadata are assigned by this tab.")
-                        _render_workflow_import_tools(
-                            title=f"{spec['title']} SLS station-load import",
-                            table_name="Beam/Girder SLS",
-                            columns=BEAM_SLS_STAGE_EDITOR_COLUMNS,
-                            numeric_columns=["Station x (m)", "N", "Mx", "My", "Vy", "Vx", "T"],
-                            state_key="beam_sls_loads_table",
-                            editor_key=f"beam_sls_{stage_key}_loads_editor",
-                            key_prefix=f"beam_sls_{stage_key}_station_loads",
-                            default_values={"Section Basis": spec["basis"]},
-                            unique_key_columns=["Case Name", "Station x (m)"],
-                            stage_label=stage_label,
-                            replace_callback=_replace_stage_rows,
-                            append_callback=_append_stage_rows,
-                        )
+                    if not _active_is_precast_i_girder():
+                        with st.expander(f"Import {spec['title']} station loads from Excel / CSV", expanded=False):
+                            st.caption("Beam/Girder SLS loads are station-based inside each stage tab. Stage and load-component metadata are assigned by this tab.")
+                            _render_workflow_import_tools(
+                                title=f"{spec['title']} SLS station-load import",
+                                table_name="Beam/Girder SLS",
+                                columns=BEAM_SLS_STAGE_EDITOR_COLUMNS,
+                                numeric_columns=["Station x (m)", "N", "Mx", "My", "Vy", "Vx", "T"],
+                                state_key="beam_sls_loads_table",
+                                editor_key=f"beam_sls_{stage_key}_loads_editor",
+                                key_prefix=f"beam_sls_{stage_key}_station_loads",
+                                default_values={"Section Basis": spec["basis"]},
+                                unique_key_columns=["Case Name", "Station x (m)"],
+                                stage_label=stage_label,
+                                replace_callback=_replace_stage_rows,
+                                append_callback=_append_stage_rows,
+                            )
     
                     stage_editor_df = _beam_sls_stage_editor_rows(current_sls_table, stage_label)
+                    if _active_is_precast_i_girder():
+                        from concrete_pmm_pro.io.girder_sls_import import BANK_KEY as sls_bank_key
+                        bank = pd.DataFrame(st.session_state.get(sls_bank_key, []))
+                        if 'Stage' in bank and bank['Stage'].eq(stage_label).any():
+                            st.caption("Imported CSI vectors are read-only here. Replace this stage through Import SLS loads above.")
+                            st.dataframe(stage_editor_df.drop(columns=['Note']), hide_index=True, use_container_width=True)
+                            continue
                     edited_stage = st.data_editor(
                         stage_editor_df,
                         num_rows="dynamic",

@@ -1,0 +1,28 @@
+{
+  "changed": [
+    "CURRENT_RELEASE.json",
+    "concrete_pmm_pro/io/project_io.py",
+    "concrete_pmm_pro/reporting/bg40_data.py",
+    "concrete_pmm_pro/reporting/bg40_print.py",
+    "concrete_pmm_pro/reporting/export_runtime.py",
+    "concrete_pmm_pro/reporting/workflow_figures.py",
+    "concrete_pmm_pro/reporting/workflow_reports.py",
+    "concrete_pmm_pro/ui/crossbeam_pages.py",
+    "qa/native_report_gate.py",
+    "qa/report_chartparity100_native.py"
+  ],
+  "added": [
+    "README_REPORT_LOSSPARITY104_TH.md",
+    "concrete_pmm_pro/reporting/crossbeam_loss104.py",
+    "concrete_pmm_pro/visualization/crossbeam_loss.py",
+    "docs/REPORT_LOSSPARITY104.md",
+    "qa/evidence/report_lossparity104/QA_Report100_Result.json",
+    "qa/evidence/report_lossparity104/regression.txt",
+    "qa/evidence/report_lossparity104/runtime.txt",
+    "qa/evidence/report_lossparity104/source_audit.json",
+    "tests/test_report_lossparity104.py"
+  ],
+  "removed": [],
+  "unchanged": 2571,
+  "native_force_figure_AST_identical": true
+}

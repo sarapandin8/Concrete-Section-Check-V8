@@ -15,7 +15,7 @@ import plotly.graph_objects as go
 from concrete_pmm_pro.visualization.span_coverage import coverage_note
 
 
-PRESENTATION_VERSION = 'Original-R10.complete-print.82.3'
+PRESENTATION_VERSION = 'Original-R10.report-lossparity104'
 
 
 @dataclass(frozen=True)
@@ -43,11 +43,34 @@ def prepare_print_figure(figure, spec, *, compact=False):
     caption = str(spec.get('caption') or '').strip()
     kind = spec.get('kind')
     shared_notes = []
+    if spec.get('native_figure'):
+        # Preserve the original Analysis figure, including labels, legend,
+        # markers and limits. Word scales the bitmap, not the trace data.
+        return PrintFigure(printed, caption)
     if kind == 'uls':
         # These audit notes must remain readable at an A4 text-column width.
         # Keep their full text as native Word captions, outside the bitmap.
         notes = (printed.layout.meta or {}).get('igird_report_note') or []
         caption = ' '.join([caption, *(_plain_note(x) for x in notes)]).strip()
+        # A strength-curve marker can differ from the controlling detailing
+        # or source-check ratio. Mark its actual station independently of the
+        # force ordinate, without plotting a D/C on a kN or kN·m axis.
+        control = (printed.layout.meta or {}).get('igird_report_selected_control') or {}
+        station = str(control.get('Station', '')).strip().removesuffix(' m')
+        try:
+            station = float(station)
+        except (ValueError, TypeError):
+            station = None
+        if station is not None and math.isfinite(station):
+            for trace in printed.data:
+                if str(trace.name or '').startswith(('Gov.', 'Governing')):
+                    trace.visible = False  # legacy curve-only marker; coordinates remain in original audit
+            printed.add_shape(type='line', name='stored-control-station', xref='x', yref='paper',
+                              x0=station, x1=station, y0=0, y1=1,
+                              line={'color':'#0f172a', 'width':2, 'dash':'dot'})
+            caption += (f" Control station (vertical dotted line): x={station:g} m; "
+                        f"{control.get('Component', 'Stored check')}; "
+                        f"{control.get('Basis', 'Ratio')} {control.get('D/C or ratio', 'Unavailable')}.")
         printed.layout.annotations = tuple(
             a for a in printed.layout.annotations if a.name != 'igird_report_note')
         printed.update_layout(width=1200, height=650, font={'size': 22},
@@ -96,6 +119,27 @@ def prepare_print_figure(figure, spec, *, compact=False):
             legend={'font': {'size': 18}, 'orientation': 'h', 'entrywidth': 460,
                     'entrywidthmode': 'pixels', 'y': -.18, 'x': .5, 'xanchor': 'center'})
     if kind == 'workflow82':
+        control = spec.get('analysis_control') or {}
+        if spec.get('plot')=='beam' and control and (printed.layout.meta or {}).get('station_axis'):
+            try:
+                station=float(str(control.get('Station','')).strip().removesuffix(' m'))
+            except (ValueError,TypeError):
+                station=None
+            if station is not None and math.isfinite(station):
+                # Station marker is a reference line, never a fabricated force or ratio.
+                printed.add_shape(type='line',name='analysis-control-station',xref='x',yref='paper',
+                    x0=station,x1=station,y0=0,y1=1,line={'color':'#0f172a','width':2,'dash':'dot'})
+                ident='; '.join(f'{k}: {v}' for k,v in control.items() if k!='Station' and v is not None and str(v).strip())
+                caption += f' Analysis decision station (vertical dotted line): x={station:g} m; {ident}.'
+        # Match the complete source label, not a partial case-name substring.
+        # The Word Load case key retains the original full source identities.
+        cases = (printed.layout.meta or {}).get('source_cases') or {}
+        for trace in printed.data:
+            name = str(trace.name or '')
+            for key, label in sorted(cases.items(), key=lambda kv: -len(str(kv[1]))):
+                if label and name.startswith(str(label) + ' | '):
+                    trace.name = key + name[len(str(label)):]
+                    break
         if spec.get('plot')=='crossbeam':
             for trace in printed.data:
                 if not isinstance(trace,go.Scatter) or 'text' not in str(trace.mode) or trace.x is None: continue
@@ -163,5 +207,10 @@ def prepare_print_figure(figure, spec, *, compact=False):
                     shared_notes.extend(_girder_key(annotation.text))
             from .slab_print89 import fit_slab_figure
             fit_slab_figure(printed, kind)
+    meta = figure.layout.meta or {}
+    if meta.get('ambiguous_station_groups'):
+        caption += (' Repeated stations without a unique source path: affected series are shown as points only; no connecting path is inferred.')
+    if meta.get('missing_coordinate_count'):
+        caption += f" {meta['missing_coordinate_count']} stored row(s) lack a finite station and cannot be located on the chart; see source records."
     caption = ' '.join(filter(None, (caption, coverage_note(figure))))
     return PrintFigure(printed, caption, tuple(dict.fromkeys(shared_notes)))

@@ -1,0 +1,38 @@
+{
+  "milestone": "REPORT.FINAL98",
+  "status": "QA CANDIDATE \u2014 native end-to-end verification outstanding",
+  "baseline_file": "concrete-section-pro_REPORT-VERIFICATION97-QA.zip",
+  "baseline_sha256": "2679ab3d5ce856883c1bdd884998ea0bd1417ea2669ffc4adc6a0d35baaafbe0",
+  "production_scope": [
+    "concrete_pmm_pro/reporting/bg40_data.py",
+    "concrete_pmm_pro/reporting/bg40_print.py",
+    "concrete_pmm_pro/reporting/bg40_word.py",
+    "concrete_pmm_pro/reporting/export_runtime.py",
+    "concrete_pmm_pro/reporting/workflow_reports.py"
+  ],
+  "engineering_equations_changed": false,
+  "dependencies_changed": false,
+  "project_json_schema_changed": false,
+  "result_cache_persistence_added": false,
+  "tests": {
+    "existing_passed": 132,
+    "new_passed": 7,
+    "skipped": 1,
+    "failed": 0,
+    "warnings": 2,
+    "full_application_suite_run": false,
+    "native_kaleido_render_run": false,
+    "streamlit_app_test_run": false
+  },
+  "visual_qa": {
+    "pages_reviewed": 6,
+    "figures": 2,
+    "actual_sls_kernel": true,
+    "shear_fixture": "synthetic",
+    "native_renderer_verified": false,
+    "exact_figure_and_word_hash_parity": true,
+    "remaining_layout_issue": "wide SLS source tables split across multiple panels; total production page-count reduction not established"
+  },
+  "deployment": false,
+  "missing_baseline_files": []
+}

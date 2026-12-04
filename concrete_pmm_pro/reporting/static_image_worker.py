@@ -21,7 +21,7 @@ def main():
             request_id = request['id']
             # Already validated by the parent's Plotly Figure; keep the same
             # pinned renderer, layout, resolution and trace values.
-            data = pio.to_image(request['figure'], format='png', validate=False)
+            data = pio.to_image(request['figure'], format='png', validate=False, scale=request.get('scale', 1))
             output.write_bytes(data)
             response = {'id': request_id, 'ok': True}
             del data, request

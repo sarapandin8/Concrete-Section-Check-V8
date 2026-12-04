@@ -1,0 +1,21 @@
+
+==================================== ERRORS ====================================
+________________ ERROR collecting tests/test_report_sheet91.py _________________
+ImportError while importing test module '/tmp/csp102/concrete-section-pro/tests/test_report_sheet91.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.13/importlib/__init__.py:88: in import_module
+    ???
+tests/test_report_sheet91.py:9: in <module>
+    ???
+tests/test_igird_reportcharts8.py:15: in <module>
+    ???
+tests/test_igird_casecontrol5.py:12: in <module>
+    ???
+tests/test_igird_arrowdisplay4.py:6: in <module>
+    ???
+E   ModuleNotFoundError: No module named 'pyarrow'
+=========================== short test summary info ============================
+ERROR tests/test_report_sheet91.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 1.24s
