@@ -1,0 +1,25 @@
+Trial,Alternative,Top longitudinal,Bottom longitudinal,Top transverse,Bottom transverse,kg/m²,ULS known D/C,SLS known D/C,Changed mats,Service rows,Numeric shortlist,Status,Reason
+4,Targeted failing mats · same bar,DB16@150,DB16@100,DB16@150,DB16@150,47.35008447490535,0.9949285815238802,0.7038018126056481,1,640,True,REVIEW REQUIRED,Within known numeric target; actual detailing and excluded mechanisms remain open
+5,Targeted failing mats · larger bar,DB16@150,DB20@150,DB16@150,DB16@150,48.00772453705682,0.9714654636083714,0.683092187583349,1,640,True,REVIEW REQUIRED,Within known numeric target; actual detailing and excluded mechanisms remain open
+9,DB16 family · area seed ×1,DB16@125,DB16@100,DB16@150,DB16@150,49.454532673790034,0.9907390920253019,0.7039108727596556,2,640,True,REVIEW REQUIRED,Within known numeric target; actual detailing and excluded mechanisms remain open
+12,DB20 family · area seed ×1,DB20@200,DB20@150,DB20@225,DB20@225,50.6930881241753,0.9769958874772027,0.6926553254478349,4,640,True,REVIEW REQUIRED,Within known numeric target; actual detailing and excluded mechanisms remain open
+16,DB25 family · area seed ×1.15,DB25@275,DB25@225,DB25@300,DB25@300,56.82732544632673,0.9739002749615476,0.9829640361611468,4,640,True,REVIEW REQUIRED,Within known numeric target; actual detailing and excluded mechanisms remain open
+13,DB20 family · area seed ×1.15,DB20@175,DB20@125,DB20@200,DB20@200,58.48299124132656,0.9152387735754002,0.5838998899216178,4,640,True,REVIEW REQUIRED,Within known numeric target; actual detailing and excluded mechanisms remain open
+10,DB16 family · area seed ×1.15,DB16@100,DB16@75,DB16@125,DB16@125,62.08122186709813,0.8953036632326331,0.6457627118644067,4,640,True,REVIEW REQUIRED,Within known numeric target; actual detailing and excluded mechanisms remain open
+21,Service-driven · closer spacing,DB28@300,DB28@200,DB28@300,DB28@300,72.50481685219883,0.7622617666697845,0.6666666666666666,4,640,True,REVIEW REQUIRED,Within known numeric target; actual detailing and excluded mechanisms remain open
+22,Service-driven · larger bar,DB28@300,DB32@250,DB28@300,DB28@300,73.58992295474874,0.7453095156110566,0.7190864439402842,4,640,True,REVIEW REQUIRED,Within known numeric target; actual detailing and excluded mechanisms remain open
+23,Service-driven · closer spacing,DB32@300,DB32@225,DB32@300,DB32@300,91.19275528500289,0.7069178350075713,0.6666666666666666,4,640,True,REVIEW REQUIRED,Within known numeric target; actual detailing and excluded mechanisms remain open
+3,Existing spacing proposal,DB16@130,DB16@110,DB16@150,DB16@150,47.534039737045624,1.0400170556843094,0.7702112717407241,2,640,False,Preview FAIL,Known ULS / Service check exceeds limit
+1,Service-driven · closer spacing,DB16@150,DB16@125,DB16@150,DB16@150,44.19341217657833,1.1594789954906284,0.8689950752153351,1,640,False,Preview FAIL,Known ULS / Service check exceeds limit
+11,DB16 family · area seed ×0.85,DB16@150,DB16@125,DB16@175,DB16@175,41.187057606743075,1.1594789954906284,0.8689950752153351,3,640,False,Preview FAIL,Known ULS / Service check exceeds limit
+2,Service-driven · larger bar,DB16@150,DB20@200,DB16@150,DB16@150,43.89747414861018,1.1986682759889336,1.1082857774287325,1,640,False,Preview FAIL,Known ULS / Service check exceeds limit
+20,DB32 family · area seed ×1,DB32@300,DB32@300,DB32@300,DB32@300,84.17792795538729,0.8564244443887844,1.2019772103584363,4,640,False,Preview FAIL,Known ULS / Service check exceeds limit
+14,DB20 family · area seed ×0.85,DB20@225,DB20@200,DB20@275,DB20@275,41.227056926540605,1.2220569252765225,1.2334439709938048,4,640,False,Preview FAIL,Known ULS / Service check exceeds limit
+19,DB28 family · area seed ×1.15,DB28@300,DB28@275,DB28@300,DB28@300,65.91346986563529,0.9527701002291651,1.280458908188452,4,640,False,Preview FAIL,Known ULS / Service check exceeds limit
+15,DB25 family · area seed ×1,DB25@300,DB25@250,DB25@300,DB25@300,53.947036348362225,1.0421400644745806,1.293961998998983,4,640,False,Preview FAIL,Known ULS / Service check exceeds limit
+0,Current,DB16@150,DB16@150,DB16@150,DB16@150,42.088963977693645,1.3682501512673033,1.0314930678992926,0,640,False,Preview FAIL,Known ULS / Service check exceeds limit
+18,DB28 family · area seed ×1,DB28@300,DB28@300,DB28@300,DB28@300,64.44872609084341,1.029460905922973,1.610292753265965,4,640,False,Preview FAIL,Known ULS / Service check exceeds limit
+17,DB25 family · area seed ×0.85,DB25@300,DB25@300,DB25@300,DB25@300,51.378129855583076,1.2177255842755423,2.144353096777044,4,640,False,Preview FAIL,Known ULS / Service check exceeds limit
+6,DB12 family · area seed ×1,DB12@50,DB12@50,DB12@75,DB12@75,59.1876055936317,,,4,0,False,UNAVAILABLE,Minimum clear bar spacing fails
+7,DB12 family · area seed ×1.15,DB12@50,DB12@50,DB12@50,DB12@50,71.02512671235804,,,4,0,False,UNAVAILABLE,Minimum clear bar spacing fails
+8,DB12 family · area seed ×0.85,DB12@75,DB12@50,DB12@75,DB12@75,53.26884503426853,,,4,0,False,UNAVAILABLE,Minimum clear bar spacing fails

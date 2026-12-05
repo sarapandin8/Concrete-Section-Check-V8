@@ -8618,8 +8618,14 @@ def _beam_uls_shear_check_dataframe(
     rows = []
     if str(state.get("section_preset_key") or "") == "parametric_i_girder" and igird_shear_section.RUNTIME_KEY not in state:
         state = {**state, igird_shear_section.RUNTIME_KEY: {"active_df": active_df}}
+    if str(state.get("section_preset_key") or "") == "parametric_i_girder":
+        columns += ["Station x (m)"]
     for _, demand_row in active_df.iterrows():
         result = _beam_uls_shear_result_for_row(state, demand_row, strength_route=strength_route)
+        if "Station x (m)" in columns:
+            result["Station x (m)"] = float(demand_row["Station x (m)"])
+            if not result.get("Station type"):
+                result["Station type"] = "LOAD STATION"
         if "dv mm" not in result and "dv mm" in columns:
             result["dv mm"] = float("nan")
         for column in columns:
@@ -9174,6 +9180,7 @@ def _beam_uls_igird_station_capacity_diagram_dataframe(
         source_type = ("Interpolated actions at geometry change — diagram only" if source.get("__Geometry sample", False) == True else
             "Shared physical endpoint — diagram only" if source.get("__Shared CSI endpoint") else "Original station actions — capacity diagram only")
         rows.append({**result, "Case": key[0], "Governing x": _format_beam_uls_x(key[1]),
+            "Station x (m)": key[1],
             "Station type": "CAPACITY DIAGRAM", "Status": "DIAGRAM ONLY", "D/C value": float("nan"),
             "Utilization": "-", "Diagram only": True,
             "Diagram evaluation status": result.get("Status", "REVIEW"),
@@ -11010,8 +11017,14 @@ def _beam_uls_torsion_check_dataframe(
     if str(state.get("section_preset_key") or "") == "parametric_i_girder" and igird_shear_section.RUNTIME_KEY not in state:
         state = {**state, igird_shear_section.RUNTIME_KEY: {"active_df": active_df}}
     rows: list[dict[str, object]] = []
+    if str(state.get("section_preset_key") or "") == "parametric_i_girder":
+        columns += ["Station x (m)"]
     for _, demand_row in active_df.iterrows():
         result = _beam_uls_torsion_result_for_row(state, demand_row, strength_route=strength_route)
+        if "Station x (m)" in columns:
+            result["Station x (m)"] = float(demand_row["Station x (m)"])
+            if not result.get("Station type"):
+                result["Station type"] = "LOAD STATION"
         for column in columns:
             result.setdefault(
                 column,
@@ -11670,6 +11683,7 @@ def _beam_uls_cache_input_hash(
                 "railway_u_girder_stage_settings",
                 "girder_prestress_force_states_table",
                 "girder_prestress_code_loss_settings",
+                "igird_loss_span_review110",
                 "prestress_loss_settings",
             ],
             default_empty_keys={"prestress_table", "girder_strand_layout_table", "girder_prestress_force_states_table"},
@@ -13403,8 +13417,8 @@ def _make_beam_uls_flexure_preview_figure(
         return show_span(fig, member_length_m, select=uls_series)
 
     preview_df = flexure_preview_df.copy()
-    preview_df["__x_m"] = preview_df["Governing x"].map(lambda value: str(value or "").replace(" m", ""))
-    preview_df["__x_m"] = pd.to_numeric(preview_df["__x_m"], errors="coerce")
+    from concrete_pmm_pro.visualization.igird_uls_coverage108 import result_stations, gap_rows
+    preview_df["__x_m"] = result_stations(preview_df)
     preview_df["__demand_kNm"] = pd.to_numeric(preview_df["Demand kN-m"], errors="coerce")
     preview_df["__capacity_kNm"] = pd.to_numeric(preview_df["Capacity kN-m"], errors="coerce")
     preview_df["__utilization"] = pd.to_numeric(preview_df["Utilization value"], errors="coerce")
@@ -13421,7 +13435,7 @@ def _make_beam_uls_flexure_preview_figure(
         return show_span(fig, member_length_m, select=uls_series)
 
     capacity_df = capacity_df.sort_values(["Case", "__x_m"], kind="stable")
-    path_df = station_df.sort_values(["Case", "__x_m"], kind="stable")
+    path_df = (gap_rows(active_df, station_df, metric="__capacity_kNm") if developed_route else station_df).sort_values(["Case", "__x_m"], kind="stable")
     for case_name, case_df in path_df.groupby("Case", sort=False):
         x_values: list[float] = []
         y_values: list[float] = []
@@ -13493,8 +13507,8 @@ def _make_beam_uls_flexure_preview_figure(
 
     if developed_route:
         from concrete_pmm_pro.visualization.igird_uls_chart_display import mark_unavailable_capacity, mark_flexure_gap_segments
-        mark_unavailable_capacity(fig, station_df, metric="__capacity_kNm", label="φMn")
-        mark_flexure_gap_segments(fig, station_df)
+        mark_unavailable_capacity(fig, path_df, metric="__capacity_kNm", label="φMn")
+        mark_flexure_gap_segments(fig, path_df)
     fig.update_layout(title={"text": f"Flexure Check — Strength ULS<br><sup>{code_label} · demand vs φMn</sup>"})
     return show_span(fig, member_length_m, select=uls_series)
 
@@ -13533,8 +13547,8 @@ def _make_beam_uls_shear_capacity_figure(
     if not have_diagram and boundary_capacity_df is not None and not boundary_capacity_df.empty:
         plot_sources.append(boundary_capacity_df)
     plot_df = pd.concat(plot_sources, ignore_index=True, sort=False).copy()
-    plot_df["__x_m"] = plot_df["Governing x"].map(lambda value: str(value or "").replace(" m", ""))
-    plot_df["__x_m"] = pd.to_numeric(plot_df["__x_m"], errors="coerce")
+    from concrete_pmm_pro.visualization.igird_uls_coverage108 import result_stations, gap_rows
+    plot_df["__x_m"] = result_stations(plot_df)
     plot_df["__phi_vn"] = pd.to_numeric(plot_df.get("φVn kN"), errors="coerce")
     plot_df["__phi_vc"] = pd.to_numeric(plot_df.get("φVc kN"), errors="coerce")
     if compact_csi_legend:
@@ -13547,6 +13561,7 @@ def _make_beam_uls_shear_capacity_figure(
         plot_df["__missing"] = ~plot_df["__phi_vn"].map(lambda v: pd.notna(v) and math.isfinite(float(v)))
         plot_df = plot_df.sort_values(["__missing", "__boundary"], kind="stable").drop_duplicates(["Case", "__x_m"])
         from concrete_pmm_pro.visualization.igird_uls_chart_display import mark_unavailable_capacity
+        plot_df = gap_rows(active_df, plot_df, metric="__phi_vn")
         mark_unavailable_capacity(fig, plot_df, metric="__phi_vn", label="φVn")
     else:
         plot_df = plot_df[plot_df["__x_m"].notna() & plot_df["__phi_vn"].notna()].copy()
@@ -13930,8 +13945,9 @@ def _make_beam_uls_torsion_capacity_figure(
     if not have_diagram and boundary_capacity_df is not None and not boundary_capacity_df.empty:
         plot_sources.append(boundary_capacity_df)
     plot_df = pd.concat(plot_sources, ignore_index=True, sort=False).copy()
-    plot_df["__x_m"] = plot_df["Governing x"].map(lambda value: str(value or "").replace(" m", ""))
-    plot_df["__x_m"] = pd.to_numeric(plot_df["__x_m"], errors="coerce")
+    from concrete_pmm_pro.visualization.igird_uls_coverage108 import result_stations, gap_rows, native_source
+    strict_igird = native_source(active_df) or "Section region" in torsion_check_df or "Source Excel row" in torsion_check_df
+    plot_df["__x_m"] = result_stations(plot_df)
     plot_df["__phi_tn"] = pd.to_numeric(plot_df.get("φTn kN-m"), errors="coerce")
     plot_df["__phi_tcr"] = pd.to_numeric(plot_df.get("φTcr kN-m"), errors="coerce")
     plot_df["__threshold"] = pd.to_numeric(plot_df.get("Threshold kN-m"), errors="coerce")
@@ -13944,10 +13960,12 @@ def _make_beam_uls_torsion_capacity_figure(
         # x=0/L.  Coalesce them before plotting so a boundary NaN cannot break
         # an otherwise finite full-span φTn trace.
         plot_df = _beam_uls_coalesce_torsion_plot_rows(plot_df)
-        if not have_diagram:
+        if not have_diagram and not strict_igird:
             plot_df = _beam_uls_extend_torsion_plot_rows_to_active_domain(plot_df, active_df)
         plot_df = _beam_uls_coalesce_torsion_plot_rows(plot_df)
 
+    if strict_igird:
+        plot_df = gap_rows(active_df, plot_df, metric="__phi_tn")
     has_plot_reference = not plot_df.empty
     has_tn = bool(has_plot_reference and pd.to_numeric(plot_df["__phi_tn"], errors="coerce").notna().any())
     has_tcr = bool(has_plot_reference and pd.to_numeric(plot_df["__phi_tcr"], errors="coerce").notna().any())
@@ -14047,7 +14065,7 @@ def _make_beam_uls_torsion_capacity_figure(
                         hovertemplate="x=%{x:.3f} m<br>-0.25φTcr=%{y:.3f} kN-m<br>%{customdata[0]}<extra></extra>",
                     )
                 )
-    if have_diagram:
+    if have_diagram or strict_igird:
         from concrete_pmm_pro.visualization.igird_uls_chart_display import mark_unavailable_capacity
         mark_unavailable_capacity(fig, plot_df, metric="__phi_tn", label="φTn")
     governing = _beam_uls_governing_torsion_row(torsion_check_df)
@@ -14917,6 +14935,12 @@ def _render_beam_girder_final_composite_flexure_guard(
             st.warning(message)
         return
 
+    station_issue = igird_station_section.station_domain_issue(
+        st.session_state, supported_df, source="Final Composite ULS")
+    if station_issue:
+        st.error(station_issue)
+        return
+
     final_hash = _beam_uls_final_composite_flexure_hash(
         st.session_state,
         supported_df,
@@ -15417,6 +15441,14 @@ def _render_beam_girder_uls_workspace(mode_settings: AnalysisModeSettings) -> No
             st.error("Construction ULS demand is not available. Resolve the Construction support/load settings in Loads.")
             return
 
+        station_issue = igird_station_section.station_domain_issue(
+            st.session_state, construction_df, source="Automatic Construction ULS")
+        if station_issue:
+            st.error(station_issue)
+            st.caption("Construction flexure has not been calculated for these inputs. "
+                       "The automatic simple-span load model requires a compatible physical girder axis.")
+            return
+
         construction_hash = _beam_uls_construction_flexure_hash(
             st.session_state, construction_df, strength_route=strength_route
         )
@@ -15501,6 +15533,13 @@ def _render_beam_girder_uls_workspace(mode_settings: AnalysisModeSettings) -> No
     if active_df.empty:
         st.warning("This ULS check requires active final/imported station resultants in Loads.")
         return
+
+    if selected_check == "Flexure":
+        station_issue = igird_station_section.station_domain_issue(
+            st.session_state, active_df, source="ULS Flexure")
+        if station_issue:
+            st.error(station_issue)
+            return
 
     if is_precast_composite_bridge and selected_check in {"Shear", "Torsion", "Shear + Torsion"}:
         from concrete_pmm_pro.ui.igird_vt_workspace import render_input_checks
@@ -18836,6 +18875,10 @@ def _girder_sls_auto_station_grid(span_length_m: float, stage_label: str | None 
         extra = []
     if _beam_sls_stage_label_for_analysis(stage_label) == "Lifting stage":
         extra.extend(_girder_sls_lifting_station_extras(span_length_m))
+    from concrete_pmm_pro.serviceability.igird_stage111 import model
+    local_model = model(st.session_state, span_length_m)
+    if local_model is not None:
+        extra.extend(local_model.candidates())
     return default_sls_station_grid(span_length_m, extra_stations_m=extra, divisions=20)
 
 
@@ -19046,14 +19089,23 @@ def _girder_full_length_sls_stage_rows(
     rows: list[dict[str, object]] = []
     from concrete_pmm_pro.io.girder_sls_import import contract as sls_import_contract
     from concrete_pmm_pro.serviceability.igird_sls105 import review_case
+    from concrete_pmm_pro.serviceability.igird_stage111 import model, NOTE as stage111_note
+    local_model = model(st.session_state, span_length_m)
     for raw_row in load_rows:
         imported_source = sls_import_contract(raw_row)
         force_content = imported_source.get("sls_force_content") if imported_source else "incremental"
         imported_total = force_content in {"total_external", "total_with_prestress"}
         x_m = _analysis_float_or_zero(raw_row.get("Station x (m)"))
         basis_name = _beam_sls_load_basis_key(raw_row, basis_names) or _beam_sls_default_basis_for_stage(stage_label, basis_names)
-        basis = basis_options.bases[basis_name]
-        raw_row = csi_reference_analysis.sls_row(st.session_state, raw_row, basis)
+        local_options, local_trace = (local_model.basis_at(x_m) if local_model is not None else (basis_options, {}))
+        if local_model is not None and stage_label != "Service stage" and basis_name != "precast_gross":
+            raise ValueError("Temporary I-girder stage requires the precast gross section basis.")
+        if basis_name not in local_options.bases:
+            raise ValueError("Requested station section basis is unavailable.")
+        basis = local_options.bases[basis_name]
+        reference_state = ({**st.session_state, "section_geometry": local_model.geometry_at(x_m)[0]}
+                           if local_model is not None else st.session_state)
+        raw_row = csi_reference_analysis.sls_row(reference_state, raw_row, basis)
         user_n_kN = _analysis_float_or_zero(raw_row.get("N"))
         user_mx_kNm = _analysis_float_or_zero(raw_row.get("Mx"))
         system_settings = _beam_girder_system_settings_for_analysis()
@@ -19079,6 +19131,10 @@ def _girder_full_length_sls_stage_rows(
             auto_mx_kNm = simple_span_udl_moment_kNm(auto_breakdown.total_kN_m, x_m, span_length_m)
             auto_vy_kN = simple_span_udl_shear_kN(auto_breakdown.total_kN_m, x_m, span_length_m)
             component_note = auto_breakdown.component_label
+        auto_w = auto_breakdown.total_kN_m
+        if local_model is not None and not imported_total:
+            auto_mx_kNm, auto_vy_kN, auto_w = local_model.gravity(x_m, auto_breakdown, system_settings, stage_label)
+            component_note += "; local-area gravity integration"
         if imported_total:
             auto_mx_kNm = auto_vy_kN = 0.0
             component_note = "CSI total SLS resultant; no additional automatic DL/SDL"
@@ -19095,14 +19151,13 @@ def _girder_full_length_sls_stage_rows(
         active_groups = ""
         if strand_table is not None and force_content != "total_with_prestress":
             try:
-                station = evaluate_girder_prestress_station(
-                    strand_table,
-                    x_m=x_m,
-                    span_length_m=span_length_m,
-                )
-                pe_kN = _girder_sls_stage_pe_value_from_station(station, stage_label)
-                yps = station.yps_eff_mm_from_bottom
-                active_groups = station.active_group_ids
+                if local_model is not None:
+                    pe_kN, yps, active_groups = local_model.prestress(x_m, stage_label)
+                else:
+                    station = evaluate_girder_prestress_station(strand_table, x_m=x_m, span_length_m=span_length_m)
+                    pe_kN = _girder_sls_stage_pe_value_from_station(station, stage_label)
+                    yps = station.yps_eff_mm_from_bottom
+                    active_groups = station.active_group_ids
                 if pe_kN > 0.0 and yps is not None:
                     prestress = run_girder_prestress_stress_effect(
                         basis,
@@ -19112,6 +19167,8 @@ def _girder_full_length_sls_stage_rows(
                     ps_top = prestress.top.total_stress_MPa
                     ps_bottom = prestress.bottom.total_stress_MPa
             except (TypeError, ValueError, KeyError) as exc:
+                if local_model is not None:
+                    raise ValueError(f"{stage_label} at x={x_m:g} m: {exc}") from exc
                 active_groups = f"Prestress unavailable: {exc}"
         top_total = service.top.total_stress_MPa + ps_top
         bottom_total = service.bottom.total_stress_MPa + ps_bottom
@@ -19120,13 +19177,17 @@ def _girder_full_length_sls_stage_rows(
                 "Station x (m)": x_m,
                 "Case Name": str(raw_row.get("Case Name") or "Unnamed"),
                 "Stage": _beam_sls_stage_label_for_analysis(raw_row.get("Stage")) or stage_label,
-                "Basis": basis_options.labels.get(basis_name, basis_name),
+                "Basis": local_options.labels.get(basis_name, basis_name),
+                **({**local_trace, "SLS station basis A (mm2)": basis.area_mm2,
+                    "SLS station basis I (mm4)": basis.ix_mm4,
+                    "SLS station basis yc (mm)": basis.centroid_y_from_bottom_mm,
+                    "Station model review": stage111_note} if local_model is not None else {}),
                 "N (kN)": user_n_kN,
                 "User Mx (kN-m)": user_mx_kNm,
                 "Auto Mx (kN-m)": auto_mx_kNm,
                 "Mx (kN-m)": total_mx_kNm,
                 "Auto Vy (kN)": auto_vy_kN,
-                "Auto load w (kN/m)": 0.0 if imported_total else auto_breakdown.total_kN_m,
+                "Auto load w (kN/m)": 0.0 if imported_total else auto_w,
                 "SLS force content": force_content,
                 "SLS load role": (imported_source or {}).get("sls_case_role", "unclassified"),
                 "SLS stage split": (imported_source or {}).get("sls_stage_split", "total_only"),
@@ -21192,8 +21253,22 @@ def _final_service_composite_split_rows(df: pd.DataFrame, basis_options: object)
     ]
     rows: list[dict[str, object]] = []
     from concrete_pmm_pro.serviceability.igird_sls105 import allocation
+    from concrete_pmm_pro.serviceability.igird_stage111 import model
+    local_model = model(st.session_state, span)
     for _, source in df.iterrows():
         station = _analysis_float_or_zero(source.get("Station x (m)"))
+        if local_model is not None:
+            local_options, local_trace = local_model.basis_at(station)
+            precast_basis = local_options.bases['precast_gross']
+            composite_basis = local_options.bases.get('composite_transformed')
+            if composite_basis is None:
+                raise ValueError('Local composite SLS section unavailable.')
+            fiber_specs = [
+                ("Precast beam", "Bottom of beam", precast_basis.bottom_fiber_y_from_bottom_mm, 1.),
+                ("Precast beam", "Top of beam", precast_basis.top_fiber_y_from_bottom_mm, 1.),
+                ("CIP / topping", "Bottom of CIP/topping", precast_basis.top_fiber_y_from_bottom_mm, n_ratio),
+                ("CIP / topping", "Top of CIP/topping", composite_basis.top_fiber_y_from_bottom_mm, n_ratio),
+            ]
         n_kN = _analysis_float_or_zero(source.get("N (kN)"))
         m_kNm = _analysis_float_or_zero(source.get("Mx (kN-m)"))
         if source.get("Reference version") == "IGIRDER.CSIREF26":
@@ -21204,7 +21279,8 @@ def _final_service_composite_split_rows(df: pd.DataFrame, basis_options: object)
             m_kNm = raw_m3 - (float(source["CSI C y mm"]) - target_y) / 1000 * raw_p + float(source.get("Auto Mx (kN-m)", 0))
             n_kN = -raw_p
         imported_total = source.get("SLS force content") in {"total_external", "total_with_prestress"}
-        candidate_locked = simple_span_udl_moment_kNm(locked_w_kN_m, station, span)
+        candidate_locked = (local_model.gravity(station, locked_breakdown, _beam_girder_system_settings_for_analysis(), "Construction stage")[0]
+                            if local_model is not None else simple_span_udl_moment_kNm(locked_w_kN_m, station, span))
         split_note = ""
         locked_m_kNm = candidate_locked
         if imported_total:
@@ -21248,11 +21324,15 @@ def _final_service_composite_split_rows(df: pd.DataFrame, basis_options: object)
                         )
                         prestress_actual = float(ps.total_stress_MPa)
                     except (TypeError, ValueError):
+                        if local_model is not None: raise
                         prestress_actual = 0.0
             total = locked_actual + prestress_actual + composite_increment_actual
             rows.append(
                 {
                     "Station x (m)": station,
+                    **({**local_trace, "Precast A (mm2)": precast_basis.area_mm2, "Precast I (mm4)": precast_basis.ix_mm4,
+                        "Precast yc (mm)": precast_basis.centroid_y_from_bottom_mm, "Composite A (mm2)": composite_basis.area_mm2,
+                        "Composite I (mm4)": composite_basis.ix_mm4, "Composite yc (mm)": composite_basis.centroid_y_from_bottom_mm} if local_model is not None else {}),
                     "Concrete component": component,
                     "Fiber": fiber,
                     "y from bottom (mm)": y_mm,
@@ -32832,7 +32912,16 @@ def render_analysis_page() -> None:
         with dashboard_slot.container():
             render_metric_cards(_commercial_analysis_dashboard_cards(settings, active_subpage))
         render_section_bar("Analysis workspace", "The selected analysis subpage controls what is evaluated on this rerun.", mark="A")
+    from concrete_pmm_pro.serviceability.igird_loss_span110 import issue as loss_span_issue
+    if loss_span_issue(st.session_state):
+        st.error(loss_span_issue(st.session_state))
+        return
     if active_subpage == "ULS Strength":
+        if (st.session_state.get('section_preset_key') == 'parametric_i_girder'
+                and _beam_uls_is_precast_composite_bridge(
+                    st.session_state, is_bridge=is_beam_girder_future_workflow(settings))):
+            from concrete_pmm_pro.ui.igird_modelsync109 import render as render_model_sync
+            render_model_sync(_beam_uls_span_length_from_state(st.session_state, is_building=False), declarations=True)
         render_analysis_uls_pmm()
     elif active_subpage == "SLS / Stress & Cracking":
         render_analysis_sls_stress()

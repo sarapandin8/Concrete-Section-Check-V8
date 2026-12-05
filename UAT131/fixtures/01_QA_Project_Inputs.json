@@ -1,0 +1,240 @@
+{
+  "project_name": "UAT131 — SYNTHETIC QA ONLY",
+  "designer": "",
+  "description": "",
+  "unit_system": "mm-MPa-N",
+  "code": "AASHTO LRFD",
+  "code_edition": "AASHTO LRFD 9th Edition",
+  "version": "PS.DB1.2",
+  "section_preset_key": null,
+  "section_preset_name": null,
+  "section_parameters": {
+    "Tslab_mm": 350.0,
+    "deck_fc_MPa": 35.0,
+    "deck_long_rebar_fy_MPa": 390.0,
+    "deck_long_rebar_top_diameter_mm": 16.0,
+    "deck_long_rebar_top_spacing_mm": 150.0,
+    "deck_long_rebar_bottom_diameter_mm": 16.0,
+    "deck_long_rebar_bottom_spacing_mm": 150.0
+  },
+  "section_geometry": null,
+  "concrete_material": {
+    "name": "C45_PRECAST",
+    "fc_MPa": 45.0,
+    "ecu": 0.003,
+    "density_kg_m3": 2400.0,
+    "beta1": null,
+    "Ec_MPa": null,
+    "Ec_method": "ACI auto",
+    "note": "Precast prestressed girder / beam concrete"
+  },
+  "concrete_materials": [
+    {
+      "name": "C45_PRECAST",
+      "fc_MPa": 45.0,
+      "ecu": 0.003,
+      "density_kg_m3": 2400.0,
+      "beta1": null,
+      "Ec_MPa": null,
+      "Ec_method": "ACI auto",
+      "note": "Precast prestressed girder / beam concrete"
+    },
+    {
+      "name": "C35_TOPPING",
+      "fc_MPa": 35.0,
+      "ecu": 0.003,
+      "density_kg_m3": 2400.0,
+      "beta1": null,
+      "Ec_MPa": null,
+      "Ec_method": "ACI auto",
+      "note": "Cast-in-place deck / topping concrete"
+    },
+    {
+      "name": "C28",
+      "fc_MPa": 28.0,
+      "ecu": 0.003,
+      "density_kg_m3": 2400.0,
+      "beta1": null,
+      "Ec_MPa": null,
+      "Ec_method": "ACI auto",
+      "note": "Normal-weight concrete, f'c = 28 MPa"
+    },
+    {
+      "name": "C30",
+      "fc_MPa": 30.0,
+      "ecu": 0.003,
+      "density_kg_m3": 2400.0,
+      "beta1": null,
+      "Ec_MPa": null,
+      "Ec_method": "ACI auto",
+      "note": "Normal-weight concrete, f'c = 30 MPa"
+    },
+    {
+      "name": "C35",
+      "fc_MPa": 35.0,
+      "ecu": 0.003,
+      "density_kg_m3": 2400.0,
+      "beta1": null,
+      "Ec_MPa": null,
+      "Ec_method": "ACI auto",
+      "note": "Normal-weight concrete, f'c = 35 MPa"
+    },
+    {
+      "name": "C40",
+      "fc_MPa": 40.0,
+      "ecu": 0.003,
+      "density_kg_m3": 2400.0,
+      "beta1": null,
+      "Ec_MPa": null,
+      "Ec_method": "ACI auto",
+      "note": "Normal-weight concrete, f'c = 40 MPa"
+    },
+    {
+      "name": "C45",
+      "fc_MPa": 45.0,
+      "ecu": 0.003,
+      "density_kg_m3": 2400.0,
+      "beta1": null,
+      "Ec_MPa": null,
+      "Ec_method": "ACI auto",
+      "note": "Normal-weight concrete, f'c = 45 MPa"
+    },
+    {
+      "name": "C50",
+      "fc_MPa": 50.0,
+      "ecu": 0.003,
+      "density_kg_m3": 2400.0,
+      "beta1": null,
+      "Ec_MPa": null,
+      "Ec_method": "ACI auto",
+      "note": "Normal-weight concrete, f'c = 50 MPa"
+    },
+    {
+      "name": "C55",
+      "fc_MPa": 55.0,
+      "ecu": 0.003,
+      "density_kg_m3": 2400.0,
+      "beta1": null,
+      "Ec_MPa": null,
+      "Ec_method": "ACI auto",
+      "note": "Normal-weight concrete, f'c = 55 MPa"
+    },
+    {
+      "name": "C60",
+      "fc_MPa": 60.0,
+      "ecu": 0.003,
+      "density_kg_m3": 2400.0,
+      "beta1": null,
+      "Ec_MPa": null,
+      "Ec_method": "ACI auto",
+      "note": "Normal-weight concrete, f'c = 60 MPa"
+    }
+  ],
+  "active_concrete_material_name": "C45_PRECAST",
+  "deck_topping_material_name": "C35_TOPPING",
+  "rebar_materials": [],
+  "prestress_materials": [],
+  "active_rebar_material_name": null,
+  "active_prestress_material_name": null,
+  "loads": [],
+  "rebars": [],
+  "prestress_elements": [],
+  "analysis_mode_settings": {
+    "member_type": "beam_girder",
+    "analysis_workflow": "bridge_beam_girder",
+    "description": null,
+    "allow_pmm_workflow": false,
+    "allow_sls_workflow": true,
+    "allow_beam_girder_placeholder": true,
+    "note": null
+  },
+  "analysis_settings": {
+    "code": "ACI 318",
+    "analysis_type": "PMM Surface",
+    "strength_load_type": "ULS",
+    "include_rebars": true,
+    "include_prestress": true,
+    "use_phi_factor": true,
+    "transverse_reinforcement": "tied",
+    "prestress_stress_model": "bilinear",
+    "subtract_rebar_displaced_concrete": true,
+    "neutral_axis_angle_steps": 72,
+    "neutral_axis_depth_steps": 120,
+    "compression_positive": true,
+    "note": null
+  },
+  "serviceability_settings": {
+    "enabled": false,
+    "stress_sign_convention": "compression_negative",
+    "section_basis": "gross",
+    "check_load_type": "SLS",
+    "concrete_compression_limit_ratio": 0.45,
+    "concrete_tension_limit_mode": "user_defined",
+    "concrete_tension_limit_MPa": 0.0,
+    "concrete_tension_sqrt_fc_ratio": 0.5,
+    "allow_tension": true,
+    "no_tension_check": false,
+    "decompression_check": false,
+    "stress_zero_tolerance_MPa": 1e-6,
+    "critical_point_filter": "all",
+    "include_prestress_effective_force": false,
+    "use_transformed_section": false,
+    "concrete_Ec_MPa": null,
+    "Ec_method": "aci_normal_weight",
+    "transformed_include_rebar": true,
+    "transformed_include_prestress": true,
+    "transformed_area_convention": "net_steel",
+    "note": null
+  },
+  "custom_stress_check_points": [],
+  "include_default_stress_check_points": true,
+  "metadata": {
+    "beam_girder_interface_shear_settings": {
+      "dowel_connection": {
+        "slab_transverse_mesh": {
+          "top": {
+            "Diameter_mm": 16.0,
+            "Spacing_mm": 150.0,
+            "Clear_cover_mm": 40.0,
+            "fy_MPa": 390.0
+          },
+          "bottom": {
+            "Diameter_mm": 16.0,
+            "Spacing_mm": 150.0,
+            "Clear_cover_mm": 40.0,
+            "fy_MPa": 390.0
+          }
+        }
+      }
+    },
+    "igird_flexure_development_settings": {
+      "left_extension_m": 0.0,
+      "right_extension_m": 0.0,
+      "bar_ld_mm": 0.0,
+      "bars_continuous_confirmed": false,
+      "left_bar_anchored": false,
+      "right_bar_anchored": false,
+      "debonded_service_condition": "unknown",
+      "note": ""
+    },
+    "igird_longitudinal_development_settings": {
+      "continuous_full_span_confirmed": false,
+      "left_end_anchored_confirmed": false,
+      "right_end_anchored_confirmed": false,
+      "development_length_mm": 0.0,
+      "note": ""
+    },
+    "igird_shear_support_settings": {
+      "locations_confirmed": false,
+      "offset_reference": "centerline",
+      "left_offset_m": 0.0,
+      "right_offset_m": 0.0,
+      "left_bearing_length_mm": 0.0,
+      "right_bearing_length_mm": 0.0,
+      "note": ""
+    },
+    "beam_girder_torsion_settings": {},
+    "beam_girder_torsion_zone_settings": [],
+    "longitudinal_rebar_table": []
+  }
+}

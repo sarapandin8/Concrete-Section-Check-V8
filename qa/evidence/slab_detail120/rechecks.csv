@@ -1,0 +1,6 @@
+Type,From (m),To (m),Top longitudinal,Bottom longitudinal,Top transverse,Bottom transverse,Max known D/C,Native rows,Face rows,Within numeric target,Reason
+Core grid,0.0,8.75,DB16@150,DB16@150,DB16@150,DB16@150,0.9725888340340592,224,0,True,
+Core grid,8.75,16.25,DB16@150,DB16@75,DB16@150,DB16@150,0.9226748224441988,192,0,True,
+Core grid,16.25,25.0,DB16@150,DB16@150,DB16@150,DB16@150,0.9725888340340592,224,0,True,
+Extension grid,7.3,8.75,DB16@150,DB16@75,DB16@150,DB16@150,0.7790246196319274,64,0,True,
+Extension grid,16.25,17.7,DB16@150,DB16@75,DB16@150,DB16@150,0.7790246196319274,64,0,True,

@@ -1,0 +1,10 @@
+# SLAB.DECISION126 — Target-aware design alternatives
+
+QA Candidate; no deployment or engineering acceptance. Baseline: SLAB.NATIVE125, verified archive SHA-256 in CURRENT_RELEASE.json.
+
+- Joint mat-specific trial seeds use existing directional ULS, field and Service ratios and optional target D/C. Trial scaling is a search heuristic, never a capacity prediction. Every trial uses existing solvers; 24-trial/40,000-source-row operation budget retained. No claim of global optimum.
+- Uniform-layout decision shortlist: minimum steel, minimum changed mats, greater numerical reserve. Duplicate preferences merged. Changed mats is a proxy for modification effort, not cost. No geometry, model or production result changes; no automatic application. Ineligible, nonfinite, incompatible source results excluded. All suitable alternatives REVIEW REQUIRED. Existing zoned comparison stays separate.
+- Analysis table only; report still uses existing stored ranked results and no solver rerun. Integrated version bumped so stale results are rejected. Native gate records actual manifest milestone and hash, with existing 125 procedure unchanged otherwise.
+- Synthetic 25 x 6 m deck, 160 elements, 640 ULS and 640 independent service rows, target 0.95: 24 trials, 5 numeric candidates. Minimum steel 52.611 kg/m2, only bottom longitudinal DB16@75, ULS 0.922675 / SLS 0.645763. Greater reserve 58.968 kg/m2, 4 changed mats, ULS 0.895204 / SLS 0.733140. All REVIEW. No actual project deck verification.
+- 52 scoped non-UI tests passed (9 new cases including native gate identity), py_compile passed. Import-time compatibility wrapper only; native UI, native report export and Windows launchers unverified, inherited dependency blockers. Actual anchorage, fatigue, biaxial cracking, punching, local transfer, interface and project criteria remain separate. No equations, dependencies or JSON schema changed. No result cache persistence.
+- QA evidence: qa/evidence/slab_decision126. Prior evidence is historical, not a fresh result for this release. Use existing isolated Native125 gate scripts; evidence now identifies actual current milestone.

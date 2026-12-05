@@ -1,0 +1,67 @@
+{
+  "scope": "Synthetic QA files replayed via production APIs; not native UI or independent design validation",
+  "release": "SLAB.RELEASE130",
+  "project_name": "UAT131 — SYNTHETIC QA ONLY",
+  "fixture_sha256": {
+    "01_QA_Project_Inputs.json": "8f398b697c036c18886a0b0e48730c64cfbbb16baa8d0da6565a282ff8841695",
+    "02_QA_ULS_and_Geometry.xlsx": "224740a01dbf998b9bd37e4ea7c8ca3c5dc626985e428ceabe9d846456e95f90",
+    "03_QA_Service.xlsx": "e4d4596e9b82a9519cb1c82ed5700b6ed3fd4d06adefdcaf5fd0df921c60ad8d",
+    "04_QA_Service_Missing_Corner.xlsx": "106ec985c514a4fb951f7cb4db00e2fcf487c20644190aa080a99ea306cda6ae"
+  },
+  "source": {
+    "elements": 2,
+    "uls_records": 64,
+    "service_records": 16,
+    "uls_cases": [
+      "U1A",
+      "U1B",
+      "U2A",
+      "U2B"
+    ],
+    "sls_cases": [
+      "S1A"
+    ],
+    "thickness_mm": [
+      200.0,
+      350.0
+    ],
+    "excluded_uls": 0,
+    "complete_coverage": true
+  },
+  "settings": {
+    "target": 1.0,
+    "exposure_class": 2,
+    "construction_preferences": [
+      100,
+      2,
+      2
+    ],
+    "zoning": false
+  },
+  "baseline": {
+    "uls_dc": 0.5,
+    "sls_dc": 2.28486867649632,
+    "status": "Preview FAIL"
+  },
+  "catalogue": {
+    "trials": 24,
+    "within_numeric_limits": 9,
+    "construction_matches": 7
+  },
+  "negative_control": {
+    "service_records": 14,
+    "missing_corners": 2,
+    "complete_coverage": false,
+    "eligible": 0,
+    "uls_as_service_rejection": "Same file as current ULS package; export separate Service combinations"
+  },
+  "guards": {
+    "source_unchanged": true,
+    "stale_material_blocks_report": true,
+    "save_load_uls_restored": true,
+    "save_load_service_study_not_restored": true,
+    "recomputed_native_rows_equal": true
+  },
+  "native_ui": "NOT RUN",
+  "engineering_acceptance": false
+}

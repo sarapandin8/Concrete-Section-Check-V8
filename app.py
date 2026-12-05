@@ -5206,6 +5206,8 @@ def render_report_qa_workspace() -> None:
     from concrete_pmm_pro.ui.bg40_report import render as render_bg40_report
     from concrete_pmm_pro.reporting.workflow_reports import workflow_key
     render_bg40_report(st.session_state)
+    from concrete_pmm_pro.ui.slab_report123 import render as render_deck_review
+    render_deck_review(st.session_state)
     review = st.expander('Engineering review and required actions', expanded=False,
         key='bg40_83_review_open', on_change='rerun')
     if review.open:

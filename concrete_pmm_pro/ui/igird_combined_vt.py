@@ -447,15 +447,12 @@ def render_development_inputs(*, expanded: bool = False) -> None:
     current = development_settings(st.session_state)
     with st.expander("Longitudinal development — V/T", expanded=expanded):
         st.caption("The existing Longitudinal Rebar table is the ordinary-bar source. These confirmations govern bar development credit in Shear, Torsion and Combined V+T.")
-        continuous = st.checkbox("All active ordinary bars are continuous over the full physical member",
-            value=current["continuous_full_span_confirmed"], key="igird_vt_bars_continuous")
-        cols = st.columns(2)
-        with cols[0]:
-            left = st.checkbox("Left physical end x=0: full bar strength is verified",
-                value=current["left_end_anchored_confirmed"], key="igird_vt_bars_left_anchor")
-        with cols[1]:
-            right = st.checkbox("Right physical end x=L: full bar strength is verified",
-                value=current["right_end_anchored_confirmed"], key="igird_vt_bars_right_anchor")
+        from concrete_pmm_pro.analysis import igird_modelsync109 as model_sync
+        continuous = current['continuous_full_span_confirmed']
+        left = current['left_end_anchored_confirmed']
+        right = current['right_end_anchored_confirmed']
+        st.caption('Ordinary-bar continuity / end anchorage: use the shared development declaration above. Effective credit: '
+                   f'continuity={continuous}, left={left}, right={right}.')
         ld = st.number_input("Verified governing straight-bar development length ld (mm)",
             min_value=0.0, value=current["development_length_mm"], step=50.0, key="igird_vt_bars_ld",
             help="Enter the largest required straight-bar development length, at least 304.8 mm under 5.10.8.2.1a. End anchorage must justify full strength at the model's physical cut-end coordinates; it removes that end's build-up only.")
@@ -464,6 +461,8 @@ def render_development_inputs(*, expanded: bool = False) -> None:
         settings = {"continuous_full_span_confirmed": continuous, "left_end_anchored_confirmed": left,
             "right_end_anchored_confirmed": right, "development_length_mm": ld, "note": note}
         # Metadata persists through the existing project JSON route; no schema change.
+        saved = model_sync.raw(st.session_state, DEVELOPMENT_KEY)
+        for a,b in model_sync.PAIRS: settings[b] = saved.get(b, current[b])
         st.session_state[DEVELOPMENT_KEY] = settings
         metadata = dict(st.session_state.get("project_metadata") or {})
         metadata[DEVELOPMENT_KEY] = settings

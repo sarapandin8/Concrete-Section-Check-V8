@@ -1,0 +1,16 @@
+UAT131 — SLAB.RELEASE130 (synthetic only)
+Environment: Local / Cloud / Other
+App opened: OK / BLOCKED / NOT RUN
+ULS import (64 records, 2 elements): OK / FAIL / NOT RUN
+Current ULS D/C (expected 0.500):
+Current SLS D/C (expected 2.285):
+Current status (expected Preview FAIL):
+Trial count / eligible / preference matches (expected 24 / 9 / 7):
+Before/After graphs: OK / FAIL / NOT RUN
+Word download and opened: OK / FAIL / NOT RUN
+Project Save/Load: OK / FAIL / NOT RUN
+Missing Service corner test (expected 0 eligible): OK / FAIL / NOT RUN
+Stale report hidden: OK / FAIL / NOT RUN
+First issue / screenshot filename:
+Notes:
+This checklist is not engineering or stable-release approval.

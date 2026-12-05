@@ -1,0 +1,6 @@
+                                 Alternative  ULS known D/C  SLS known D/C       Governing mat  Steel stress MPa  Actual spacing mm  Crack spacing max mm  Steel stress D/C  Crack spacing D/C  Source row          Status  Rows
+                                     Current       1.368250       1.031493 Bottom longitudinal        241.369378              150.0            146.552411          1.031493           1.023525         289    Preview FAIL  2560
+  Targeted failing mats · same bar · Trial 2       0.994929       0.703802 Bottom longitudinal        164.689624              100.0            274.384455          0.703802           0.364452         289 REVIEW REQUIRED  2560
+Targeted failing mats · larger bar · Trial 3       0.971465       0.683092 Bottom longitudinal        159.843572              150.0            277.997020          0.683092           0.539574         289 REVIEW REQUIRED  2560
+        DB16 family · area seed ×1 · Trial 7       0.990739       0.703911 Bottom longitudinal        164.715144              100.0            274.322111          0.703911           0.364535         289 REVIEW REQUIRED  2560
+elements 160 native service records 640 candidates 4

@@ -132,7 +132,8 @@ def test_each_member_lc_has_separate_bound_figures_and_unchanged_stored_control(
                         annotation = next(a for a in fig.layout.annotations if a.name == 'igird_maxmin_control')
                         assert annotation.x == marker['x_m'] and annotation.yref == 'paper'
                     assert not any(str(t.name).startswith(('Gov.','Governing')) for t in fig.data)
-                    assert len(meta['igird_report_note']) == 3
+                    assert len(meta['igird_report_note']) == 4
+                    assert 'Source rows:' in meta['igird_report_note'][-1]
                     if view == mm.DEMAND_VIEW and check != 'Shear + Torsion':
                         component, label = {'Flexure':('Mux','Mux'), 'Shear':('Vuy','Vu'), 'Torsion':('Tu','Tu')}[check]
                         demands = [t for t in fig.data if str(t.name).startswith(label+' '+step+' ')]

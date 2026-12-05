@@ -1,0 +1,74 @@
+[
+  {
+    "Scenario": "Existing sleeves +0.50 m",
+    "Minimum release / lift fc (MPa)": 42.209979567318975,
+    "Minimum construction fc (MPa)": 25.430613406078887,
+    "Status": "REVIEW \u2014 auxiliary steel / losses / detailing not checked for scenario"
+  },
+  {
+    "Scenario": "a/L = 0.050",
+    "Minimum release / lift fc (MPa)": 43.00132237512986,
+    "Minimum construction fc (MPa)": 25.96867179090537,
+    "Status": "REVIEW \u2014 auxiliary steel / losses / detailing not checked for scenario"
+  },
+  {
+    "Scenario": "Existing sleeves +0.25 m",
+    "Minimum release / lift fc (MPa)": 43.775970466065,
+    "Minimum construction fc (MPa)": 25.694459391178366,
+    "Status": "REVIEW \u2014 auxiliary steel / losses / detailing not checked for scenario"
+  },
+  {
+    "Scenario": "Current inputs",
+    "Minimum release / lift fc (MPa)": 45.37048382547699,
+    "Minimum construction fc (MPa)": 25.96867179090537,
+    "Status": "REVIEW \u2014 auxiliary steel / losses / detailing not checked for scenario"
+  },
+  {
+    "Scenario": "a/L = 0.080",
+    "Minimum release / lift fc (MPa)": 45.38454411201882,
+    "Minimum construction fc (MPa)": 25.96867179090537,
+    "Status": "REVIEW \u2014 auxiliary steel / losses / detailing not checked for scenario"
+  },
+  {
+    "Scenario": "a/L = 0.100",
+    "Minimum release / lift fc (MPa)": 45.38454411201882,
+    "Minimum construction fc (MPa)": 25.96867179090537,
+    "Status": "REVIEW \u2014 auxiliary steel / losses / detailing not checked for scenario"
+  },
+  {
+    "Scenario": "Existing sleeves -0.25 m",
+    "Minimum release / lift fc (MPa)": 46.99351964555479,
+    "Minimum construction fc (MPa)": 26.253250605259883,
+    "Status": "REVIEW \u2014 auxiliary steel / losses / detailing not checked for scenario"
+  },
+  {
+    "Scenario": "Existing sleeves -0.50 m",
+    "Minimum release / lift fc (MPa)": 47.0721427618492,
+    "Minimum construction fc (MPa)": 26.548195834241916,
+    "Status": "REVIEW \u2014 auxiliary steel / losses / detailing not checked for scenario"
+  },
+  {
+    "Scenario": "a/L = 0.120",
+    "Minimum release / lift fc (MPa)": 49.76230737944255,
+    "Minimum construction fc (MPa)": 25.96867179090537,
+    "Status": "REVIEW \u2014 auxiliary steel / losses / detailing not checked for scenario"
+  },
+  {
+    "Scenario": "a/L = 0.150",
+    "Minimum release / lift fc (MPa)": 69.84139396056038,
+    "Minimum construction fc (MPa)": 25.96867179090537,
+    "Status": "REVIEW \u2014 auxiliary steel / losses / detailing not checked for scenario"
+  },
+  {
+    "Scenario": "a/L = 0.180",
+    "Minimum release / lift fc (MPa)": 93.31545219824046,
+    "Minimum construction fc (MPa)": 25.96867179090537,
+    "Status": "REVIEW \u2014 auxiliary steel / losses / detailing not checked for scenario"
+  },
+  {
+    "Scenario": "a/L = 0.200",
+    "Minimum release / lift fc (MPa)": 110.85091972145052,
+    "Minimum construction fc (MPa)": 25.96867179090537,
+    "Status": "REVIEW \u2014 auxiliary steel / losses / detailing not checked for scenario"
+  }
+]

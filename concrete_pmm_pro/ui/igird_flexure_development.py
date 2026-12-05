@@ -76,15 +76,12 @@ def render_inputs() -> None:
             index=modes.index(current["debonded_service_condition"]), format_func=labels.get,
             key=WIDGET_PREFIX + "service_condition")
         st.caption("The no-tension declaration allows the bonded-strand depth branch κ=1.6 (>609.6 mm) or 1.0 (≤609.6 mm). Pretensioned debonded strands are not external/unbonded post-tensioned tendons.")
-        continuous = st.checkbox("Ordinary longitudinal bars: full-span continuity / cutoff lengths verified from drawing",
-            value=current["bars_continuous_confirmed"], key=WIDGET_PREFIX + "bar_continuity")
-        cols = st.columns(2)
-        with cols[0]:
-            left_anchor = st.checkbox("Left end: full ordinary-bar strength has verified anchorage",
-                value=current["left_bar_anchored"], key=WIDGET_PREFIX + "left_bar_anchor")
-        with cols[1]:
-            right_anchor = st.checkbox("Right end: full ordinary-bar strength has verified anchorage",
-                value=current["right_bar_anchored"], key=WIDGET_PREFIX + "right_bar_anchor")
+        from concrete_pmm_pro.analysis import igird_modelsync109 as model_sync
+        continuous = current['bars_continuous_confirmed']
+        left_anchor = current['left_bar_anchored']
+        right_anchor = current['right_bar_anchored']
+        st.caption('Ordinary-bar continuity / end anchorage: use the shared development declaration above. Effective credit: '
+                   f'continuity={continuous}, left={left_anchor}, right={right_anchor}.')
         ld = st.number_input("Verified governing straight-bar ld (mm); 0 = conservative automatic ld",
             min_value=0.0, value=current["bar_ld_mm"], step=50.0, key=WIDGET_PREFIX + "bar_ld_mm",
             help="AASHTO 5.10.8.2.1: automatic normal-weight ld uses location/coating product 1.7, no confinement/excess reduction, and ≥304.8 mm. Enter a verified length covering every active girder/deck bar layer for other material/geometry scopes.")
@@ -94,6 +91,8 @@ def render_inputs() -> None:
             "debonded_service_condition": condition, "bars_continuous_confirmed": continuous,
             "left_bar_anchored": left_anchor, "right_bar_anchored": right_anchor,
             "bar_ld_mm": ld, "note": note}
+        saved = model_sync.raw(st.session_state, SETTINGS_KEY)
+        for a,b in model_sync.PAIRS: settings[a] = saved.get(a, False)
         st.session_state[SETTINGS_KEY] = settings
         metadata = dict(st.session_state.get("project_metadata") or {})
         metadata[SETTINGS_KEY] = settings
@@ -101,13 +100,6 @@ def render_inputs() -> None:
         st.caption("Automatic ordinary-bar scope: normal-weight f'c≤10 ksi, fy≤75 ksi and bars≤No.11. No partial straight-bar credit below 12 in; hooked/mechanical anchorage requires confirmation. The single Longitudinal Rebar table remains the steel source.")
     if not continuous:
         st.warning("Ordinary-bar layout is treated as full-span straight bars for the numerical curve. Confirm actual continuity/cutoffs and anchorage before a flexure PASS; current numerical PASS rows remain REVIEW.")
-    other = st.session_state.get("igird_longitudinal_development_settings") or {}
-    if isinstance(other, dict) and any((
-            bool(other.get("continuous_full_span_confirmed")) and not continuous,
-            bool(other.get("left_end_anchored_confirmed")) and not left_anchor,
-            bool(other.get("right_end_anchored_confirmed")) and not right_anchor)):
-        st.caption("Shear/Torsion longitudinal declarations are stored separately from these Flexure development inputs. "
-            "Flexure currently uses the continuity and anchorage values displayed above. Deck top/bottom layers use their own Section Builder development inputs.")
     materials = st.session_state.get("rebar_materials", []) or []
     names = {m.get("name") if isinstance(m, dict) else m.name for m in materials}
     rebars = st.session_state.get("rebars", []) or []

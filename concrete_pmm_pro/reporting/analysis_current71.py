@@ -21,6 +21,8 @@ def current_uls_cache(state):
         return {}
     if state.get('section_preset_key') != 'parametric_i_girder':
         return raw
+    from concrete_pmm_pro.serviceability.igird_loss_span110 import issue
+    if issue(state): return {}
     if not raw:
         return {}
     from concrete_pmm_pro.ui import analysis_page as ap

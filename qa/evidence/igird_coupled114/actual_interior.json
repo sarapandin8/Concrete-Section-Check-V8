@@ -1,0 +1,2646 @@
+{
+  "candidates": [
+    {
+      "a_m": 1.25,
+      "a_ratio": 0.05,
+      "delta_m": 0.25,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4716674351735355,
+          "conditional_dc": 0.9020843294336752,
+          "required_fc_mpa": 29.369919990708514,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 405.90513998633,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4109010605394787,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.4716674351735355,
+            "tension_mpa": 3.4109010605394787,
+            "compression_mpa": 19.090447993960534,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4716674351735355,
+            "compression_dc": 0.8838170367574323,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 2.940022430825708,
+          "conditional_dc": 1.073019826732946,
+          "required_fc_mpa": 41.44937574823206,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 521.9944684794923,
+          "control": {
+            "x": 1.25,
+            "fiber": "top",
+            "stress": 4.0572309545394765,
+            "gravity": 0.08421875,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.940022430825708,
+            "tension_mpa": 4.0572309545394765,
+            "compression_mpa": 19.948905300671374,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.940022430825708,
+            "compression_dc": 0.9235604305866377,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2312089114054174,
+          "conditional_dc": 0.7283537023753517,
+          "required_fc_mpa": 25.694459391178366,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 31,
+          "max_tension_force_kN": 348.7118984253442,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.079068297739476,
+            "gravity": -0.8939439068,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.2312089114054174,
+            "tension_mpa": 3.079068297739476,
+            "compression_mpa": 16.70139860426594,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2312089114054174,
+            "compression_dc": 0.6748039840107449,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 41.44937574823206,
+      "construction_fc_target_mpa": 25.694459391178366,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6207678093801094,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.0821185300263347,
+          "dc": 0.6207678093801094
+        }
+      },
+      "status": "CONDITIONAL REVIEW",
+      "reasons": [],
+      "changes": 2
+    },
+    {
+      "a_m": 1.25,
+      "a_ratio": 0.05,
+      "delta_m": 0.5,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4716674351735355,
+          "conditional_dc": 0.9020843294336752,
+          "required_fc_mpa": 29.295220946752924,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 405.90513998633,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4109010605394787,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.4716674351735355,
+            "tension_mpa": 3.4109010605394787,
+            "compression_mpa": 18.985530414003325,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4716674351735355,
+            "compression_dc": 0.8789597413890429,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 2.940022430825708,
+          "conditional_dc": 1.073019826732946,
+          "required_fc_mpa": 41.44937574823206,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 521.9944684794923,
+          "control": {
+            "x": 1.25,
+            "fiber": "top",
+            "stress": 4.0572309545394765,
+            "gravity": 0.08421875,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.940022430825708,
+            "tension_mpa": 4.0572309545394765,
+            "compression_mpa": 19.83349596271845,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.940022430825708,
+            "compression_dc": 0.9182174056814099,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2312089114054174,
+          "conditional_dc": 0.7283537023753517,
+          "required_fc_mpa": 25.430613406078887,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 31,
+          "max_tension_force_kN": 348.7118984253442,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.079068297739476,
+            "gravity": -0.8939439068,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.2312089114054174,
+            "tension_mpa": 3.079068297739476,
+            "compression_mpa": 16.529898713951276,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2312089114054174,
+            "compression_dc": 0.6678746955131828,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 41.44937574823206,
+      "construction_fc_target_mpa": 25.430613406078887,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6207678093801094,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.0821185300263347,
+          "dc": 0.6207678093801094
+        }
+      },
+      "status": "CONDITIONAL REVIEW",
+      "reasons": [],
+      "changes": 2
+    },
+    {
+      "a_m": 1.5,
+      "a_ratio": 0.06,
+      "delta_m": 0.5,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4716674351735355,
+          "conditional_dc": 0.9020843294336752,
+          "required_fc_mpa": 29.295220946752924,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 405.90513998633,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4109010605394787,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.4716674351735355,
+            "tension_mpa": 3.4109010605394787,
+            "compression_mpa": 18.985530414003325,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4716674351735355,
+            "compression_dc": 0.8789597413890429,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 2.9668747858981734,
+          "conditional_dc": 1.0828201293038133,
+          "required_fc_mpa": 42.209979567318975,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 528.8114031861135,
+          "control": {
+            "x": 23.5,
+            "fiber": "top",
+            "stress": 4.094287204539479,
+            "gravity": 0.12127500000000307,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.9668747858981734,
+            "tension_mpa": 4.094287204539479,
+            "compression_mpa": 20.081753909163634,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.9668747858981734,
+            "compression_dc": 0.9297108291279461,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2312089114054174,
+          "conditional_dc": 0.7283537023753517,
+          "required_fc_mpa": 25.430613406078887,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 31,
+          "max_tension_force_kN": 348.7118984253442,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.079068297739476,
+            "gravity": -0.8939439068,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.2312089114054174,
+            "tension_mpa": 3.079068297739476,
+            "compression_mpa": 16.529898713951276,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2312089114054174,
+            "compression_dc": 0.6678746955131828,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 42.209979567318975,
+      "construction_fc_target_mpa": 25.430613406078887,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6207678093801094,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.0821185300263347,
+          "dc": 0.6207678093801094
+        }
+      },
+      "status": "CONDITIONAL REVIEW",
+      "reasons": [],
+      "changes": 1
+    },
+    {
+      "a_m": 2.0,
+      "a_ratio": 0.08,
+      "delta_m": 0.5,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4716674351735355,
+          "conditional_dc": 0.9020843294336752,
+          "required_fc_mpa": 29.295220946752924,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 405.90513998633,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4109010605394787,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.4716674351735355,
+            "tension_mpa": 3.4109010605394787,
+            "compression_mpa": 18.985530414003325,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4716674351735355,
+            "compression_dc": 0.8789597413890429,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 2.968220072362085,
+          "conditional_dc": 1.0833111184314055,
+          "required_fc_mpa": 42.24826725541569,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 528.8114031861135,
+          "control": {
+            "x": 23.488,
+            "fiber": "top",
+            "stress": 4.0961436998596765,
+            "gravity": 0.12446438885695185,
+            "prestress": 3.9716793110027244,
+            "demand": "Tension",
+            "dc": 2.968220072362085,
+            "tension_mpa": 4.0961436998596765,
+            "compression_mpa": 20.578269802054002,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.968220072362085,
+            "compression_dc": 0.9526976760210187,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2312089114054174,
+          "conditional_dc": 0.7283537023753517,
+          "required_fc_mpa": 25.430613406078887,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 31,
+          "max_tension_force_kN": 348.7118984253442,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.079068297739476,
+            "gravity": -0.8939439068,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.2312089114054174,
+            "tension_mpa": 3.079068297739476,
+            "compression_mpa": 16.529898713951276,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2312089114054174,
+            "compression_dc": 0.6678746955131828,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 42.24826725541569,
+      "construction_fc_target_mpa": 25.430613406078887,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6207678093801094,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.0821185300263347,
+          "dc": 0.6207678093801094
+        }
+      },
+      "status": "CONDITIONAL REVIEW",
+      "reasons": [],
+      "changes": 2
+    },
+    {
+      "a_m": 2.5,
+      "a_ratio": 0.1,
+      "delta_m": 0.5,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4716674351735355,
+          "conditional_dc": 0.9020843294336752,
+          "required_fc_mpa": 29.295220946752924,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 405.90513998633,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4109010605394787,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.4716674351735355,
+            "tension_mpa": 3.4109010605394787,
+            "compression_mpa": 18.985530414003325,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4716674351735355,
+            "compression_dc": 0.8789597413890429,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 2.9682200723620853,
+          "conditional_dc": 1.0833111184314057,
+          "required_fc_mpa": 42.24826725541571,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 528.8114031861135,
+          "control": {
+            "x": 23.488,
+            "fiber": "top",
+            "stress": 4.096143699859677,
+            "gravity": 0.12446438885695274,
+            "prestress": 3.9716793110027244,
+            "demand": "Tension",
+            "dc": 2.9682200723620853,
+            "tension_mpa": 4.096143699859677,
+            "compression_mpa": 21.074785694944367,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.9682200723620853,
+            "compression_dc": 0.9756845229140911,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2312089114054174,
+          "conditional_dc": 0.7283537023753517,
+          "required_fc_mpa": 25.430613406078887,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 31,
+          "max_tension_force_kN": 348.7118984253442,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.079068297739476,
+            "gravity": -0.8939439068,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.2312089114054174,
+            "tension_mpa": 3.079068297739476,
+            "compression_mpa": 16.529898713951276,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2312089114054174,
+            "compression_dc": 0.6678746955131828,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 42.24826725541571,
+      "construction_fc_target_mpa": 25.430613406078887,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6207678093801094,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.0821185300263347,
+          "dc": 0.6207678093801094
+        }
+      },
+      "status": "CONDITIONAL REVIEW",
+      "reasons": [],
+      "changes": 2
+    },
+    {
+      "a_m": 1.25,
+      "a_ratio": 0.05,
+      "delta_m": 0.0,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4716674351735355,
+          "conditional_dc": 0.9020843294336752,
+          "required_fc_mpa": 29.537673458776794,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 405.90513998633,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4109010605394787,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.4716674351735355,
+            "tension_mpa": 3.4109010605394787,
+            "compression_mpa": 19.199487748204916,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4716674351735355,
+            "compression_dc": 0.8888651735280054,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 2.9945567811729097,
+          "conditional_dc": 1.0929232256141967,
+          "required_fc_mpa": 43.00132237512986,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 529.0836500423243,
+          "control": {
+            "x": 1.25,
+            "fiber": "top",
+            "stress": 4.132488358018615,
+            "gravity": 0.08421875,
+            "prestress": 4.048269608018615,
+            "demand": "Tension",
+            "dc": 2.9945567811729097,
+            "tension_mpa": 4.132488358018615,
+            "compression_mpa": 20.068849030340196,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.9945567811729097,
+            "compression_dc": 0.9291133810342684,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2312089114054174,
+          "conditional_dc": 0.7283537023753517,
+          "required_fc_mpa": 25.96867179090537,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 35,
+          "max_tension_force_kN": 348.7118984253442,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.079068297739476,
+            "gravity": -0.8939439068,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.2312089114054174,
+            "tension_mpa": 3.079068297739476,
+            "compression_mpa": 16.87963666408849,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2312089114054174,
+            "compression_dc": 0.6820055217813531,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 43.00132237512986,
+      "construction_fc_target_mpa": 25.96867179090537,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6207678093801094,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.0821185300263347,
+          "dc": 0.6207678093801094
+        }
+      },
+      "status": "CONDITIONAL REVIEW",
+      "reasons": [],
+      "changes": 1
+    },
+    {
+      "a_m": 1.5,
+      "a_ratio": 0.06,
+      "delta_m": 0.25,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4716674351735355,
+          "conditional_dc": 0.9020843294336752,
+          "required_fc_mpa": 29.369919990708514,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 405.90513998633,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4109010605394787,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.4716674351735355,
+            "tension_mpa": 3.4109010605394787,
+            "compression_mpa": 19.090447993960534,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4716674351735355,
+            "compression_dc": 0.8838170367574323,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.021409136245376,
+          "conditional_dc": 1.1027235281850643,
+          "required_fc_mpa": 43.775970466065,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 535.8805254269182,
+          "control": {
+            "x": 23.5,
+            "fiber": "top",
+            "stress": 4.169544608018619,
+            "gravity": 0.12127500000000307,
+            "prestress": 4.048269608018615,
+            "demand": "Tension",
+            "dc": 3.021409136245376,
+            "tension_mpa": 4.169544608018619,
+            "compression_mpa": 20.197163247116556,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.021409136245376,
+            "compression_dc": 0.935053854033174,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2312089114054174,
+          "conditional_dc": 0.7283537023753517,
+          "required_fc_mpa": 25.694459391178366,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 31,
+          "max_tension_force_kN": 348.7118984253442,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.079068297739476,
+            "gravity": -0.8939439068,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.2312089114054174,
+            "tension_mpa": 3.079068297739476,
+            "compression_mpa": 16.70139860426594,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2312089114054174,
+            "compression_dc": 0.6748039840107449,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 43.775970466065,
+      "construction_fc_target_mpa": 25.694459391178366,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6207678093801094,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.0821185300263347,
+          "dc": 0.6207678093801094
+        }
+      },
+      "status": "CONDITIONAL REVIEW",
+      "reasons": [],
+      "changes": 1
+    },
+    {
+      "a_m": 2.0,
+      "a_ratio": 0.08,
+      "delta_m": 0.25,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4716674351735355,
+          "conditional_dc": 0.9020843294336752,
+          "required_fc_mpa": 29.369919990708514,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 405.90513998633,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4109010605394787,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.4716674351735355,
+            "tension_mpa": 3.4109010605394787,
+            "compression_mpa": 19.090447993960534,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4716674351735355,
+            "compression_dc": 0.8838170367574323,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.0223200692915357,
+          "conditional_dc": 1.103055991369395,
+          "required_fc_mpa": 43.80237072345307,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 535.8805254269182,
+          "control": {
+            "x": 1.512,
+            "fiber": "top",
+            "stress": 4.170801695622319,
+            "gravity": 0.12446438885695132,
+            "prestress": 4.046337306765367,
+            "demand": "Tension",
+            "dc": 3.0223200692915357,
+            "tension_mpa": 4.170801695622319,
+            "compression_mpa": 20.693679140006925,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.0223200692915357,
+            "compression_dc": 0.9580407009262466,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2312089114054174,
+          "conditional_dc": 0.7283537023753517,
+          "required_fc_mpa": 25.694459391178366,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 31,
+          "max_tension_force_kN": 348.7118984253442,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.079068297739476,
+            "gravity": -0.8939439068,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.2312089114054174,
+            "tension_mpa": 3.079068297739476,
+            "compression_mpa": 16.70139860426594,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2312089114054174,
+            "compression_dc": 0.6748039840107449,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 43.80237072345307,
+      "construction_fc_target_mpa": 25.694459391178366,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6207678093801094,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.0821185300263347,
+          "dc": 0.6207678093801094
+        }
+      },
+      "status": "CONDITIONAL REVIEW",
+      "reasons": [],
+      "changes": 2
+    },
+    {
+      "a_m": 2.5,
+      "a_ratio": 0.1,
+      "delta_m": 0.25,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4716674351735355,
+          "conditional_dc": 0.9020843294336752,
+          "required_fc_mpa": 29.369919990708514,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 405.90513998633,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4109010605394787,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.4716674351735355,
+            "tension_mpa": 3.4109010605394787,
+            "compression_mpa": 19.090447993960534,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4716674351735355,
+            "compression_dc": 0.8838170367574323,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.022320069291536,
+          "conditional_dc": 1.1030559913693951,
+          "required_fc_mpa": 43.80237072345308,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 535.8805254269182,
+          "control": {
+            "x": 23.488,
+            "fiber": "top",
+            "stress": 4.17080169562232,
+            "gravity": 0.12446438885695274,
+            "prestress": 4.046337306765367,
+            "demand": "Tension",
+            "dc": 3.022320069291536,
+            "tension_mpa": 4.17080169562232,
+            "compression_mpa": 21.19019503289729,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.022320069291536,
+            "compression_dc": 0.981027547819319,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2312089114054174,
+          "conditional_dc": 0.7283537023753517,
+          "required_fc_mpa": 25.694459391178366,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 31,
+          "max_tension_force_kN": 348.7118984253442,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.079068297739476,
+            "gravity": -0.8939439068,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.2312089114054174,
+            "tension_mpa": 3.079068297739476,
+            "compression_mpa": 16.70139860426594,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2312089114054174,
+            "compression_dc": 0.6748039840107449,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 43.80237072345308,
+      "construction_fc_target_mpa": 25.694459391178366,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6207678093801094,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.0821185300263347,
+          "dc": 0.6207678093801094
+        }
+      },
+      "status": "CONDITIONAL REVIEW",
+      "reasons": [],
+      "changes": 2
+    },
+    {
+      "a_m": 3.0,
+      "a_ratio": 0.12,
+      "delta_m": 0.5,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4716674351735355,
+          "conditional_dc": 0.9020843294336752,
+          "required_fc_mpa": 29.295220946752924,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 405.90513998633,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4109010605394787,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.4716674351735355,
+            "tension_mpa": 3.4109010605394787,
+            "compression_mpa": 18.985530414003325,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4716674351735355,
+            "compression_dc": 0.8789597413890429,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.0333655868309672,
+          "conditional_dc": 1.1070872733052295,
+          "required_fc_mpa": 44.12312030571869,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 528.8114031861135,
+          "control": {
+            "x": 18.738,
+            "fiber": "top",
+            "stress": 4.1860445098267345,
+            "gravity": -1.4854865241566289,
+            "prestress": 5.671531033983364,
+            "demand": "Tension",
+            "dc": 3.0333655868309672,
+            "tension_mpa": 4.1860445098267345,
+            "compression_mpa": 21.571301587834736,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.0333655868309672,
+            "compression_dc": 0.9986713698071638,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2312089114054174,
+          "conditional_dc": 0.7283537023753517,
+          "required_fc_mpa": 25.430613406078887,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 31,
+          "max_tension_force_kN": 348.7118984253442,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.079068297739476,
+            "gravity": -0.8939439068,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.2312089114054174,
+            "tension_mpa": 3.079068297739476,
+            "compression_mpa": 16.529898713951276,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2312089114054174,
+            "compression_dc": 0.6678746955131828,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 44.12312030571869,
+      "construction_fc_target_mpa": 25.430613406078887,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6207678093801094,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.0821185300263347,
+          "dc": 0.6207678093801094
+        }
+      },
+      "status": "CONDITIONAL REVIEW",
+      "reasons": [],
+      "changes": 2
+    },
+    {
+      "a_m": 1.25,
+      "a_ratio": 0.05,
+      "delta_m": -0.25,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4742850839902006,
+          "conditional_dc": 0.9030396925799751,
+          "required_fc_mpa": 29.711768733440728,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 406.260277268668,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4145134159064767,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9766245599064742,
+            "demand": "Tension",
+            "dc": 2.4742850839902006,
+            "tension_mpa": 3.4145134159064767,
+            "compression_mpa": 19.312649676736473,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4742850839902006,
+            "compression_dc": 0.8941041517007627,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.0490911315201155,
+          "conditional_dc": 1.112826624495449,
+          "required_fc_mpa": 44.58179146269366,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 536.1971100396294,
+          "control": {
+            "x": 1.25,
+            "fiber": "top",
+            "stress": 4.207745761497759,
+            "gravity": 0.08421875,
+            "prestress": 4.123527011497759,
+            "demand": "Tension",
+            "dc": 3.0490911315201155,
+            "tension_mpa": 4.207745761497759,
+            "compression_mpa": 20.193327151724915,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.0490911315201155,
+            "compression_dc": 0.9348762570243018,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2338265602220826,
+          "conditional_dc": 0.7292082051506814,
+          "required_fc_mpa": 26.253250605259883,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 35,
+          "max_tension_force_kN": 349.07307440823615,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.0826806531064737,
+            "gravity": -0.8939439068,
+            "prestress": 3.976624559906474,
+            "demand": "Tension",
+            "dc": 2.2338265602220826,
+            "tension_mpa": 3.0826806531064737,
+            "compression_mpa": 17.064612893418925,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2338265602220826,
+            "compression_dc": 0.689479308825007,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 44.58179146269366,
+      "construction_fc_target_mpa": 26.253250605259883,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6315707165042408,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.118352582052596,
+          "dc": 0.6315707165042408
+        }
+      },
+      "status": "CONDITIONAL REVIEW",
+      "reasons": [],
+      "changes": 2
+    },
+    {
+      "a_m": 1.5,
+      "a_ratio": 0.06,
+      "delta_m": 0.0,
+      "baseline": true,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4716674351735355,
+          "conditional_dc": 0.9020843294336752,
+          "required_fc_mpa": 29.537673458776794,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 405.90513998633,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4109010605394787,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.4716674351735355,
+            "tension_mpa": 3.4109010605394787,
+            "compression_mpa": 19.199487748204916,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4716674351735355,
+            "compression_dc": 0.8888651735280054,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.075943486592582,
+          "conditional_dc": 1.1226269270663165,
+          "required_fc_mpa": 45.37048382547699,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 542.9747031100563,
+          "control": {
+            "x": 23.5,
+            "fiber": "top",
+            "stress": 4.244802011497763,
+            "gravity": 0.12127500000000307,
+            "prestress": 4.123527011497759,
+            "demand": "Tension",
+            "dc": 3.075943486592582,
+            "tension_mpa": 4.244802011497763,
+            "compression_mpa": 20.31710697678538,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.075943486592582,
+            "compression_dc": 0.9406068044808047,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2312089114054174,
+          "conditional_dc": 0.7283537023753517,
+          "required_fc_mpa": 25.96867179090537,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 35,
+          "max_tension_force_kN": 348.7118984253442,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.079068297739476,
+            "gravity": -0.8939439068,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.2312089114054174,
+            "tension_mpa": 3.079068297739476,
+            "compression_mpa": 16.87963666408849,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2312089114054174,
+            "compression_dc": 0.6820055217813531,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 45.37048382547699,
+      "construction_fc_target_mpa": 25.96867179090537,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6207678093801094,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.0821185300263347,
+          "dc": 0.6207678093801094
+        }
+      },
+      "status": "SCREEN EXCEEDS",
+      "reasons": [
+        "Strength target exceeds specified final strength"
+      ],
+      "changes": 0
+    },
+    {
+      "a_m": 2.0,
+      "a_ratio": 0.08,
+      "delta_m": 0.0,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4716674351735355,
+          "conditional_dc": 0.9020843294336752,
+          "required_fc_mpa": 29.537673458776794,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 405.90513998633,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4109010605394787,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.4716674351735355,
+            "tension_mpa": 3.4109010605394787,
+            "compression_mpa": 19.199487748204916,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4716674351735355,
+            "compression_dc": 0.8888651735280054,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.0764200662209897,
+          "conditional_dc": 1.1228008643073855,
+          "required_fc_mpa": 45.38454411201882,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 542.9747031100565,
+          "control": {
+            "x": 1.512,
+            "fiber": "top",
+            "stress": 4.245459691384966,
+            "gravity": 0.12446438885695132,
+            "prestress": 4.120995302528014,
+            "demand": "Tension",
+            "dc": 3.0764200662209897,
+            "tension_mpa": 4.245459691384966,
+            "compression_mpa": 20.813622869675747,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.0764200662209897,
+            "compression_dc": 0.9635936513738773,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2312089114054174,
+          "conditional_dc": 0.7283537023753517,
+          "required_fc_mpa": 25.96867179090537,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 35,
+          "max_tension_force_kN": 348.7118984253442,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.079068297739476,
+            "gravity": -0.8939439068,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.2312089114054174,
+            "tension_mpa": 3.079068297739476,
+            "compression_mpa": 16.87963666408849,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2312089114054174,
+            "compression_dc": 0.6820055217813531,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 45.38454411201882,
+      "construction_fc_target_mpa": 25.96867179090537,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6207678093801094,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.0821185300263347,
+          "dc": 0.6207678093801094
+        }
+      },
+      "status": "SCREEN EXCEEDS",
+      "reasons": [
+        "Strength target exceeds specified final strength"
+      ],
+      "changes": 1
+    },
+    {
+      "a_m": 2.5,
+      "a_ratio": 0.1,
+      "delta_m": 0.0,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4716674351735355,
+          "conditional_dc": 0.9020843294336752,
+          "required_fc_mpa": 29.537673458776794,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 405.90513998633,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4109010605394787,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.4716674351735355,
+            "tension_mpa": 3.4109010605394787,
+            "compression_mpa": 19.199487748204916,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4716674351735355,
+            "compression_dc": 0.8888651735280054,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.0764200662209897,
+          "conditional_dc": 1.1228008643073855,
+          "required_fc_mpa": 45.38454411201882,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 542.9747031100563,
+          "control": {
+            "x": 1.512,
+            "fiber": "top",
+            "stress": 4.245459691384966,
+            "gravity": 0.12446438885695132,
+            "prestress": 4.120995302528014,
+            "demand": "Tension",
+            "dc": 3.0764200662209897,
+            "tension_mpa": 4.245459691384966,
+            "compression_mpa": 21.310138762566112,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.0764200662209897,
+            "compression_dc": 0.9865804982669497,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2312089114054174,
+          "conditional_dc": 0.7283537023753517,
+          "required_fc_mpa": 25.96867179090537,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 35,
+          "max_tension_force_kN": 348.7118984253442,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.079068297739476,
+            "gravity": -0.8939439068,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.2312089114054174,
+            "tension_mpa": 3.079068297739476,
+            "compression_mpa": 16.87963666408849,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2312089114054174,
+            "compression_dc": 0.6820055217813531,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 45.38454411201882,
+      "construction_fc_target_mpa": 25.96867179090537,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6207678093801094,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.0821185300263347,
+          "dc": 0.6207678093801094
+        }
+      },
+      "status": "SCREEN EXCEEDS",
+      "reasons": [
+        "Strength target exceeds specified final strength"
+      ],
+      "changes": 1
+    },
+    {
+      "a_m": 1.25,
+      "a_ratio": 0.05,
+      "delta_m": -0.5,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.5288194343374033,
+          "conditional_dc": 0.922943091461226,
+          "required_fc_mpa": 30.665662202736183,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 413.66505992418286,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4897708193856163,
+            "gravity": -0.5621111439999974,
+            "prestress": 4.051881963385614,
+            "demand": "Tension",
+            "dc": 2.5288194343374033,
+            "tension_mpa": 3.4897708193856163,
+            "compression_mpa": 19.429933779555213,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.5288194343374033,
+            "compression_dc": 0.8995339712757044,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.1036254818673186,
+          "conditional_dc": 1.1327300233767001,
+          "required_fc_mpa": 46.19078301092327,
+          "potential_deficit_kN": 1.785505313410773,
+          "additional_area_mm2": 9.156437504670631,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 543.3332469392193,
+          "control": {
+            "x": 1.25,
+            "fiber": "top",
+            "stress": 4.2830031649769,
+            "gravity": 0.08421875,
+            "prestress": 4.1987844149769,
+            "demand": "Tension",
+            "dc": 3.1036254818673186,
+            "tension_mpa": 4.2830031649769,
+            "compression_mpa": 20.32233966482552,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.1036254818673186,
+            "compression_dc": 0.9408490585567372,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2883609105692853,
+          "conditional_dc": 0.7470103463033897,
+          "required_fc_mpa": 26.548195834241916,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 39,
+          "max_tension_force_kN": 356.6004844970362,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.1579380565856137,
+            "gravity": -0.8939439068,
+            "prestress": 4.051881963385614,
+            "demand": "Tension",
+            "dc": 2.2883609105692853,
+            "tension_mpa": 3.1579380565856137,
+            "compression_mpa": 17.256327292257247,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2883609105692853,
+            "compression_dc": 0.6972253451417069,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 46.19078301092327,
+      "construction_fc_target_mpa": 26.548195834241916,
+      "max_potential_deficit_kN": 1.785505313410773,
+      "service": {
+        "dc": 0.6512123658208439,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.1842326766458013,
+          "dc": 0.6512123658208439
+        }
+      },
+      "status": "SCREEN EXCEEDS",
+      "reasons": [
+        "Strength target exceeds specified final strength",
+        "Additional tensile-zone steel needed at existing grade"
+      ],
+      "changes": 2
+    },
+    {
+      "a_m": 3.0,
+      "a_ratio": 0.12,
+      "delta_m": 0.25,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4716674351735355,
+          "conditional_dc": 0.9020843294336752,
+          "required_fc_mpa": 29.369919990708514,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 405.90513998633,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4109010605394787,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.4716674351735355,
+            "tension_mpa": 3.4109010605394787,
+            "compression_mpa": 19.090447993960534,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4716674351735355,
+            "compression_dc": 0.8838170367574323,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.125561413274865,
+          "conditional_dc": 1.140735979069882,
+          "required_fc_mpa": 46.84602866200278,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 535.8805254269182,
+          "control": {
+            "x": 6.012,
+            "fiber": "top",
+            "stress": 4.313274750319313,
+            "gravity": -1.3582562836640486,
+            "prestress": 5.671531033983362,
+            "demand": "Tension",
+            "dc": 3.125561413274865,
+            "tension_mpa": 4.313274750319313,
+            "compression_mpa": 21.686710925787658,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.125561413274865,
+            "compression_dc": 1.0040143947123916,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2312089114054174,
+          "conditional_dc": 0.7283537023753517,
+          "required_fc_mpa": 25.694459391178366,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 31,
+          "max_tension_force_kN": 348.7118984253442,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.079068297739476,
+            "gravity": -0.8939439068,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.2312089114054174,
+            "tension_mpa": 3.079068297739476,
+            "compression_mpa": 16.70139860426594,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2312089114054174,
+            "compression_dc": 0.6748039840107449,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 46.84602866200278,
+      "construction_fc_target_mpa": 25.694459391178366,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6207678093801094,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.0821185300263347,
+          "dc": 0.6207678093801094
+        }
+      },
+      "status": "SCREEN EXCEEDS",
+      "reasons": [
+        "Strength target exceeds specified final strength"
+      ],
+      "changes": 2
+    },
+    {
+      "a_m": 1.5,
+      "a_ratio": 0.06,
+      "delta_m": -0.25,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4742850839902006,
+          "conditional_dc": 0.9030396925799751,
+          "required_fc_mpa": 29.711768733440728,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 406.260277268668,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4145134159064767,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9766245599064742,
+            "demand": "Tension",
+            "dc": 2.4742850839902006,
+            "tension_mpa": 3.4145134159064767,
+            "compression_mpa": 19.312649676736473,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4742850839902006,
+            "compression_dc": 0.8941041517007627,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.130477836939785,
+          "conditional_dc": 1.1425303259475676,
+          "required_fc_mpa": 46.99351964555479,
+          "potential_deficit_kN": 8.544549845323315,
+          "additional_area_mm2": 43.818204334991364,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 550.0922914711318,
+          "control": {
+            "x": 23.5,
+            "fiber": "top",
+            "stress": 4.320059414976903,
+            "gravity": 0.12127500000000307,
+            "prestress": 4.1987844149769,
+            "demand": "Tension",
+            "dc": 3.130477836939785,
+            "tension_mpa": 4.320059414976903,
+            "compression_mpa": 20.441585098170098,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.130477836939785,
+            "compression_dc": 0.9463696804708379,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2338265602220826,
+          "conditional_dc": 0.7292082051506814,
+          "required_fc_mpa": 26.253250605259883,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 35,
+          "max_tension_force_kN": 349.07307440823615,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.0826806531064737,
+            "gravity": -0.8939439068,
+            "prestress": 3.976624559906474,
+            "demand": "Tension",
+            "dc": 2.2338265602220826,
+            "tension_mpa": 3.0826806531064737,
+            "compression_mpa": 17.064612893418925,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2338265602220826,
+            "compression_dc": 0.689479308825007,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 46.99351964555479,
+      "construction_fc_target_mpa": 26.253250605259883,
+      "max_potential_deficit_kN": 8.544549845323315,
+      "service": {
+        "dc": 0.6315707165042408,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.118352582052596,
+          "dc": 0.6315707165042408
+        }
+      },
+      "status": "SCREEN EXCEEDS",
+      "reasons": [
+        "Strength target exceeds specified final strength",
+        "Additional tensile-zone steel needed at existing grade"
+      ],
+      "changes": 1
+    },
+    {
+      "a_m": 2.0,
+      "a_ratio": 0.08,
+      "delta_m": -0.25,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4742850839902006,
+          "conditional_dc": 0.9030396925799751,
+          "required_fc_mpa": 29.711768733440728,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 406.260277268668,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4145134159064767,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9766245599064742,
+            "demand": "Tension",
+            "dc": 2.4742850839902006,
+            "tension_mpa": 3.4145134159064767,
+            "compression_mpa": 19.312649676736473,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4742850839902006,
+            "compression_dc": 0.8941041517007627,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.1305200631504446,
+          "conditional_dc": 1.1425457372453762,
+          "required_fc_mpa": 46.994787421112896,
+          "potential_deficit_kN": 8.5445498453232,
+          "additional_area_mm2": 43.81820433499077,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 550.0922914711317,
+          "control": {
+            "x": 23.488,
+            "fiber": "top",
+            "stress": 4.320117687147613,
+            "gravity": 0.12446438885695185,
+            "prestress": 4.195653298290662,
+            "demand": "Tension",
+            "dc": 3.1305200631504446,
+            "tension_mpa": 4.320117687147613,
+            "compression_mpa": 20.938100991060463,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.1305200631504446,
+            "compression_dc": 0.9693565273639104,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2338265602220826,
+          "conditional_dc": 0.7292082051506814,
+          "required_fc_mpa": 26.253250605259883,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 35,
+          "max_tension_force_kN": 349.07307440823615,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.0826806531064737,
+            "gravity": -0.8939439068,
+            "prestress": 3.976624559906474,
+            "demand": "Tension",
+            "dc": 2.2338265602220826,
+            "tension_mpa": 3.0826806531064737,
+            "compression_mpa": 17.064612893418925,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2338265602220826,
+            "compression_dc": 0.689479308825007,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 46.994787421112896,
+      "construction_fc_target_mpa": 26.253250605259883,
+      "max_potential_deficit_kN": 8.5445498453232,
+      "service": {
+        "dc": 0.6315707165042408,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.118352582052596,
+          "dc": 0.6315707165042408
+        }
+      },
+      "status": "SCREEN EXCEEDS",
+      "reasons": [
+        "Strength target exceeds specified final strength",
+        "Additional tensile-zone steel needed at existing grade"
+      ],
+      "changes": 2
+    },
+    {
+      "a_m": 2.5,
+      "a_ratio": 0.1,
+      "delta_m": -0.25,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4742850839902006,
+          "conditional_dc": 0.9030396925799751,
+          "required_fc_mpa": 29.711768733440728,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 406.260277268668,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4145134159064767,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9766245599064742,
+            "demand": "Tension",
+            "dc": 2.4742850839902006,
+            "tension_mpa": 3.4145134159064767,
+            "compression_mpa": 19.312649676736473,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4742850839902006,
+            "compression_dc": 0.8941041517007627,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.130520063150445,
+          "conditional_dc": 1.1425457372453764,
+          "required_fc_mpa": 46.99478742111291,
+          "potential_deficit_kN": 8.5445498453232,
+          "additional_area_mm2": 43.81820433499077,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 550.0922914711317,
+          "control": {
+            "x": 23.488,
+            "fiber": "top",
+            "stress": 4.320117687147614,
+            "gravity": 0.12446438885695274,
+            "prestress": 4.195653298290662,
+            "demand": "Tension",
+            "dc": 3.130520063150445,
+            "tension_mpa": 4.320117687147614,
+            "compression_mpa": 21.43461688395083,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.130520063150445,
+            "compression_dc": 0.992343374256983,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2338265602220826,
+          "conditional_dc": 0.7292082051506814,
+          "required_fc_mpa": 26.253250605259883,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 35,
+          "max_tension_force_kN": 349.07307440823615,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.0826806531064737,
+            "gravity": -0.8939439068,
+            "prestress": 3.976624559906474,
+            "demand": "Tension",
+            "dc": 2.2338265602220826,
+            "tension_mpa": 3.0826806531064737,
+            "compression_mpa": 17.064612893418925,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2338265602220826,
+            "compression_dc": 0.689479308825007,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 46.99478742111291,
+      "construction_fc_target_mpa": 26.253250605259883,
+      "max_potential_deficit_kN": 8.5445498453232,
+      "service": {
+        "dc": 0.6315707165042408,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.118352582052596,
+          "dc": 0.6315707165042408
+        }
+      },
+      "status": "SCREEN EXCEEDS",
+      "reasons": [
+        "Strength target exceeds specified final strength",
+        "Additional tensile-zone steel needed at existing grade"
+      ],
+      "changes": 2
+    },
+    {
+      "a_m": 1.5,
+      "a_ratio": 0.06,
+      "delta_m": -0.5,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.5288194343374033,
+          "conditional_dc": 0.922943091461226,
+          "required_fc_mpa": 30.665662202736183,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 413.66505992418286,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4897708193856163,
+            "gravity": -0.5621111439999974,
+            "prestress": 4.051881963385614,
+            "demand": "Tension",
+            "dc": 2.5288194343374033,
+            "tension_mpa": 3.4897708193856163,
+            "compression_mpa": 19.429933779555213,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.5288194343374033,
+            "compression_dc": 0.8995339712757044,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.1330954857564515,
+          "conditional_dc": 1.1434856890938678,
+          "required_fc_mpa": 47.0721427618492,
+          "potential_deficit_kN": 8.886756552298902,
+          "additional_area_mm2": 45.57311052460976,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 550.4344981781074,
+          "control": {
+            "x": 23.5,
+            "fiber": "top",
+            "stress": 4.3236717703439025,
+            "gravity": 0.12127500000000307,
+            "prestress": 4.202396770343899,
+            "demand": "Tension",
+            "dc": 3.1330954857564515,
+            "tension_mpa": 4.3236717703439025,
+            "compression_mpa": 20.570597611270703,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.1330954857564515,
+            "compression_dc": 0.9523424820032733,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2883609105692853,
+          "conditional_dc": 0.7470103463033897,
+          "required_fc_mpa": 26.548195834241916,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 39,
+          "max_tension_force_kN": 356.6004844970362,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.1579380565856137,
+            "gravity": -0.8939439068,
+            "prestress": 4.051881963385614,
+            "demand": "Tension",
+            "dc": 2.2883609105692853,
+            "tension_mpa": 3.1579380565856137,
+            "compression_mpa": 17.256327292257247,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2883609105692853,
+            "compression_dc": 0.6972253451417069,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 47.0721427618492,
+      "construction_fc_target_mpa": 26.548195834241916,
+      "max_potential_deficit_kN": 8.886756552298902,
+      "service": {
+        "dc": 0.6512123658208439,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.1842326766458013,
+          "dc": 0.6512123658208439
+        }
+      },
+      "status": "SCREEN EXCEEDS",
+      "reasons": [
+        "Strength target exceeds specified final strength",
+        "Additional tensile-zone steel needed at existing grade"
+      ],
+      "changes": 1
+    },
+    {
+      "a_m": 2.0,
+      "a_ratio": 0.08,
+      "delta_m": -0.5,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.5288194343374033,
+          "conditional_dc": 0.922943091461226,
+          "required_fc_mpa": 30.665662202736183,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 413.66505992418286,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4897708193856163,
+            "gravity": -0.5621111439999974,
+            "prestress": 4.051881963385614,
+            "demand": "Tension",
+            "dc": 2.5288194343374033,
+            "tension_mpa": 3.4897708193856163,
+            "compression_mpa": 19.429933779555213,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.5288194343374033,
+            "compression_dc": 0.8995339712757044,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.1354511314423066,
+          "conditional_dc": 1.1443454289717607,
+          "required_fc_mpa": 47.14295258910828,
+          "potential_deficit_kN": 8.886756552298088,
+          "additional_area_mm2": 45.573110524605575,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 550.4344981781067,
+          "control": {
+            "x": 1.512,
+            "fiber": "top",
+            "stress": 4.326922561390383,
+            "gravity": 0.12446438885695132,
+            "prestress": 4.202458172533431,
+            "demand": "Tension",
+            "dc": 3.1354511314423066,
+            "tension_mpa": 4.326922561390383,
+            "compression_mpa": 21.06711350416107,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.1354511314423066,
+            "compression_dc": 0.9753293288963459,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2883609105692853,
+          "conditional_dc": 0.7470103463033897,
+          "required_fc_mpa": 26.548195834241916,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 39,
+          "max_tension_force_kN": 356.6004844970362,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.1579380565856137,
+            "gravity": -0.8939439068,
+            "prestress": 4.051881963385614,
+            "demand": "Tension",
+            "dc": 2.2883609105692853,
+            "tension_mpa": 3.1579380565856137,
+            "compression_mpa": 17.256327292257247,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2883609105692853,
+            "compression_dc": 0.6972253451417069,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 47.14295258910828,
+      "construction_fc_target_mpa": 26.548195834241916,
+      "max_potential_deficit_kN": 8.886756552298088,
+      "service": {
+        "dc": 0.6512123658208439,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.1842326766458013,
+          "dc": 0.6512123658208439
+        }
+      },
+      "status": "SCREEN EXCEEDS",
+      "reasons": [
+        "Strength target exceeds specified final strength",
+        "Additional tensile-zone steel needed at existing grade"
+      ],
+      "changes": 2
+    },
+    {
+      "a_m": 2.5,
+      "a_ratio": 0.1,
+      "delta_m": -0.5,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.5288194343374033,
+          "conditional_dc": 0.922943091461226,
+          "required_fc_mpa": 30.665662202736183,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 413.66505992418286,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4897708193856163,
+            "gravity": -0.5621111439999974,
+            "prestress": 4.051881963385614,
+            "demand": "Tension",
+            "dc": 2.5288194343374033,
+            "tension_mpa": 3.4897708193856163,
+            "compression_mpa": 19.429933779555213,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.5288194343374033,
+            "compression_dc": 0.8995339712757044,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.1354511314423075,
+          "conditional_dc": 1.1443454289717612,
+          "required_fc_mpa": 47.1429525891083,
+          "potential_deficit_kN": 8.886756552298902,
+          "additional_area_mm2": 45.57311052460976,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 550.4344981781074,
+          "control": {
+            "x": 23.488,
+            "fiber": "top",
+            "stress": 4.326922561390384,
+            "gravity": 0.12446438885695274,
+            "prestress": 4.202458172533431,
+            "demand": "Tension",
+            "dc": 3.1354511314423075,
+            "tension_mpa": 4.326922561390384,
+            "compression_mpa": 21.56362939705144,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.1354511314423075,
+            "compression_dc": 0.9983161757894186,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2883609105692853,
+          "conditional_dc": 0.7470103463033897,
+          "required_fc_mpa": 26.548195834241916,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 39,
+          "max_tension_force_kN": 356.6004844970362,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.1579380565856137,
+            "gravity": -0.8939439068,
+            "prestress": 4.051881963385614,
+            "demand": "Tension",
+            "dc": 2.2883609105692853,
+            "tension_mpa": 3.1579380565856137,
+            "compression_mpa": 17.256327292257247,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2883609105692853,
+            "compression_dc": 0.6972253451417069,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 47.1429525891083,
+      "construction_fc_target_mpa": 26.548195834241916,
+      "max_potential_deficit_kN": 8.886756552298902,
+      "service": {
+        "dc": 0.6512123658208439,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.1842326766458013,
+          "dc": 0.6512123658208439
+        }
+      },
+      "status": "SCREEN EXCEEDS",
+      "reasons": [
+        "Strength target exceeds specified final strength",
+        "Additional tensile-zone steel needed at existing grade"
+      ],
+      "changes": 2
+    },
+    {
+      "a_m": 3.0,
+      "a_ratio": 0.12,
+      "delta_m": 0.0,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4716674351735355,
+          "conditional_dc": 0.9020843294336752,
+          "required_fc_mpa": 29.537673458776794,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 405.90513998633,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4109010605394787,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.4716674351735355,
+            "tension_mpa": 3.4109010605394787,
+            "compression_mpa": 19.199487748204916,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4716674351735355,
+            "compression_dc": 0.8888651735280054,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.221379580848887,
+          "conditional_dc": 1.1757067304798532,
+          "required_fc_mpa": 49.76230737944255,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 542.9747031100569,
+          "control": {
+            "x": 5.762,
+            "fiber": "top",
+            "stress": 4.445503821571464,
+            "gravity": -1.2260272124118985,
+            "prestress": 5.671531033983362,
+            "demand": "Tension",
+            "dc": 3.221379580848887,
+            "tension_mpa": 4.445503821571464,
+            "compression_mpa": 21.80665465545648,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.221379580848887,
+            "compression_dc": 1.0095673451600222,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2312089114054174,
+          "conditional_dc": 0.7283537023753517,
+          "required_fc_mpa": 25.96867179090537,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 35,
+          "max_tension_force_kN": 348.7118984253442,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.079068297739476,
+            "gravity": -0.8939439068,
+            "prestress": 3.9730122045394762,
+            "demand": "Tension",
+            "dc": 2.2312089114054174,
+            "tension_mpa": 3.079068297739476,
+            "compression_mpa": 16.87963666408849,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2312089114054174,
+            "compression_dc": 0.6820055217813531,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 49.76230737944255,
+      "construction_fc_target_mpa": 25.96867179090537,
+      "max_potential_deficit_kN": 0.0,
+      "service": {
+        "dc": 0.6207678093801094,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.0821185300263347,
+          "dc": 0.6207678093801094
+        }
+      },
+      "status": "SCREEN EXCEEDS",
+      "reasons": [
+        "Strength target exceeds specified final strength"
+      ],
+      "changes": 1
+    },
+    {
+      "a_m": 3.0,
+      "a_ratio": 0.12,
+      "delta_m": -0.25,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.4742850839902006,
+          "conditional_dc": 0.9030396925799751,
+          "required_fc_mpa": 29.711768733440728,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 406.260277268668,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4145134159064767,
+            "gravity": -0.5621111439999974,
+            "prestress": 3.9766245599064742,
+            "demand": "Tension",
+            "dc": 2.4742850839902006,
+            "tension_mpa": 3.4145134159064767,
+            "compression_mpa": 19.312649676736473,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.4742850839902006,
+            "compression_dc": 0.8941041517007627,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.320820089553034,
+          "conditional_dc": 1.211999527535144,
+          "required_fc_mpa": 52.88194277083485,
+          "potential_deficit_kN": 8.544549845323548,
+          "additional_area_mm2": 43.81820433499256,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 550.0922914711321,
+          "control": {
+            "x": 19.488,
+            "fiber": "top",
+            "stress": 4.582731723583187,
+            "gravity": -1.0887993104001765,
+            "prestress": 5.671531033983364,
+            "demand": "Tension",
+            "dc": 3.320820089553034,
+            "tension_mpa": 4.582731723583187,
+            "compression_mpa": 21.9311327768412,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.320820089553034,
+            "compression_dc": 1.0153302211500557,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2338265602220826,
+          "conditional_dc": 0.7292082051506814,
+          "required_fc_mpa": 26.253250605259883,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 35,
+          "max_tension_force_kN": 349.07307440823615,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.0826806531064737,
+            "gravity": -0.8939439068,
+            "prestress": 3.976624559906474,
+            "demand": "Tension",
+            "dc": 2.2338265602220826,
+            "tension_mpa": 3.0826806531064737,
+            "compression_mpa": 17.064612893418925,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2338265602220826,
+            "compression_dc": 0.689479308825007,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 52.88194277083485,
+      "construction_fc_target_mpa": 26.253250605259883,
+      "max_potential_deficit_kN": 8.544549845323548,
+      "service": {
+        "dc": 0.6315707165042408,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.118352582052596,
+          "dc": 0.6315707165042408
+        }
+      },
+      "status": "SCREEN EXCEEDS",
+      "reasons": [
+        "Strength target exceeds specified final strength",
+        "Additional tensile-zone steel needed at existing grade"
+      ],
+      "changes": 2
+    },
+    {
+      "a_m": 3.0,
+      "a_ratio": 0.12,
+      "delta_m": -0.5,
+      "baseline": false,
+      "checks": {
+        "Transfer stage": {
+          "current_dc": 2.5288194343374033,
+          "conditional_dc": 0.922943091461226,
+          "required_fc_mpa": 30.665662202736183,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 133,
+          "max_tension_force_kN": 413.66505992418286,
+          "control": {
+            "x": 24.238,
+            "fiber": "top",
+            "stress": 3.4897708193856163,
+            "gravity": -0.5621111439999974,
+            "prestress": 4.051881963385614,
+            "demand": "Tension",
+            "dc": 2.5288194343374033,
+            "tension_mpa": 3.4897708193856163,
+            "compression_mpa": 19.429933779555213,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 2.5288194343374033,
+            "compression_dc": 0.8995339712757044,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Lifting stage": {
+          "current_dc": 3.4238829393873025,
+          "conditional_dc": 1.2496143702357525,
+          "required_fc_mpa": 56.21529867478908,
+          "potential_deficit_kN": 8.886756552298088,
+          "additional_area_mm2": 45.573110524605575,
+          "unverified_tension_stations": 144,
+          "max_tension_force_kN": 550.4344981781067,
+          "control": {
+            "x": 5.262,
+            "fiber": "top",
+            "stress": 4.724958456354477,
+            "gravity": -0.9465725776288846,
+            "prestress": 5.671531033983362,
+            "demand": "Tension",
+            "dc": 3.4238829393873025,
+            "tension_mpa": 4.724958456354477,
+            "compression_mpa": 22.060145289941804,
+            "tension_limit": 1.38,
+            "compression_limit": 21.599999999999998,
+            "tension_dc": 3.4238829393873025,
+            "compression_dc": 1.021303022682491,
+            "strength_mpa": 36.0,
+            "status": "Preview FAIL"
+          }
+        },
+        "Construction stage": {
+          "current_dc": 2.2883609105692853,
+          "conditional_dc": 0.7470103463033897,
+          "required_fc_mpa": 26.548195834241916,
+          "potential_deficit_kN": 0.0,
+          "additional_area_mm2": 0.0,
+          "unverified_tension_stations": 39,
+          "max_tension_force_kN": 356.6004844970362,
+          "control": {
+            "x": 0.7619999999999999,
+            "fiber": "top",
+            "stress": 3.1579380565856137,
+            "gravity": -0.8939439068,
+            "prestress": 4.051881963385614,
+            "demand": "Tension",
+            "dc": 2.2883609105692853,
+            "tension_mpa": 3.1579380565856137,
+            "compression_mpa": 17.256327292257247,
+            "tension_limit": 1.38,
+            "compression_limit": 24.750000000000004,
+            "tension_dc": 2.2883609105692853,
+            "compression_dc": 0.6972253451417069,
+            "strength_mpa": 45.0,
+            "status": "Preview FAIL"
+          }
+        }
+      },
+      "release_lift_fc_target_mpa": 56.21529867478908,
+      "construction_fc_target_mpa": 26.548195834241916,
+      "max_potential_deficit_kN": 8.886756552298088,
+      "service": {
+        "dc": 0.6512123658208439,
+        "points": 696,
+        "control": {
+          "case": "SLS_Girder Force uploaded to app_I-girder Span 25m_Exclude prestress.xlsx / BOBJ1 / Interior Girder 3 / S1C / Combination / Bridge Object Girder Forces / Static / set 1 / a67505bc167b",
+          "x_m": 24.1125,
+          "component": "Precast beam",
+          "fiber": "Top of beam",
+          "stress_mpa": 2.1842326766458013,
+          "dc": 0.6512123658208439
+        }
+      },
+      "status": "SCREEN EXCEEDS",
+      "reasons": [
+        "Strength target exceeds specified final strength",
+        "Additional tensile-zone steel needed at existing grade"
+      ],
+      "changes": 2
+    }
+  ],
+  "stations": 146,
+  "max_grid_step_m": 0.25,
+  "excluded": [],
+  "final_fc_mpa": 45.0,
+  "note": "Bounded joint lifting-position / existing-sleeve screen. Applied stage Pe and external actions are fixed; strength targets change limits only. Conditional AASHTO 9th temporary limits require project applicability, actual stage strength and bonded auxiliary steel development. Final service uses the native staged preview with only the local Pe stress replaced, at existing source stations. Losses, ULS, D-regions, deck history, deflection, lifting stability/inserts and debonding code limits remain unverified. No scenario is approved or applied."
+}

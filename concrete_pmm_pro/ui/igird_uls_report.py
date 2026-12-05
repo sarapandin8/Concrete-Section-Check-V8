@@ -142,9 +142,12 @@ def make_package_figure(state, package, *, member, check_name, code_label, case=
             trace.showlegend = False
     fig.layout.annotations = tuple(a for a in fig.layout.annotations if a.name != 'igird_report_note')
     global_case = (member_control['row'] or {}).get('Case', 'Unavailable')
+    from concrete_pmm_pro.visualization.igird_uls_coverage108 import attach_audit, audit_caption
+    attach_audit(fig, rows, checked, check=check_name)
+    coverage_text = audit_caption((fig.layout.meta or {}).get('uls_source_coverage108'))
     add_igird_report_note(fig, [meaning,
         f"Selected case control ({selected_control['basis']}): {ratio_text(selected_control['ratio'])} @ {location}; {selected_control['failed_rows']} FAIL, {selected_control['review_rows']} REVIEW; ×: {unavailable} unavailable stations.",
-        f"All cases: {member_control['failed_rows']} FAIL, {member_control['review_rows']} REVIEW; control: {_short(global_case, 45)} [{member_control['basis']} {ratio_text(member_control['ratio'])}]. Numerical control does not clear gates."])
+        f"All cases: {member_control['failed_rows']} FAIL, {member_control['review_rows']} REVIEW; control: {_short(global_case, 45)} [{member_control['basis']} {ratio_text(member_control['ratio'])}]. Numerical control does not clear gates.", *([coverage_text] if coverage_text else [])])
     fig.update_layout(meta={**dict(fig.layout.meta or {}), 'igird_report_check': check_name,
         'igird_report_member': member, 'igird_report_case': case,
         'igird_report_view': chart_view,

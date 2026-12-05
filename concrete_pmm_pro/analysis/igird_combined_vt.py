@@ -42,13 +42,16 @@ def development_settings(state: Mapping) -> dict:
         ld = float(raw.get("development_length_mm", 0.0))
     except (TypeError, ValueError):
         ld = 0.0
-    return {
+    result = {
         "continuous_full_span_confirmed": bool(raw.get("continuous_full_span_confirmed", False)),
         "left_end_anchored_confirmed": bool(raw.get("left_end_anchored_confirmed", False)),
         "right_end_anchored_confirmed": bool(raw.get("right_end_anchored_confirmed", False)),
         "development_length_mm": ld if math.isfinite(ld) and ld >= 0 else 0.0,
         "note": str(raw.get("note") or ""),
     }
+
+    from .igird_modelsync109 import conservative_conflicts
+    return conservative_conflicts(state, result, flexure=False)
 
 
 def ordinary_development_factor(settings: Mapping, *, x_m: float, span_m: float) -> float | None:

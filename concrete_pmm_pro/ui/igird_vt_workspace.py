@@ -122,7 +122,8 @@ def utilization_envelope(frame: pd.DataFrame, components: Mapping[str, str]) -> 
     if frame is None or frame.empty:
         return pd.DataFrame()
     data = frame.copy(deep=True)
-    data["__x"] = pd.to_numeric(data["Governing x"].astype(str).str.replace(" m", "", regex=False), errors="coerce")
+    from concrete_pmm_pro.visualization.igird_uls_coverage108 import result_stations
+    data["__x"] = result_stations(data)
     output = []
     for x, group in data.loc[data["__x"].notna()].groupby("__x", sort=True):
         candidates, missing_rows = [], 0

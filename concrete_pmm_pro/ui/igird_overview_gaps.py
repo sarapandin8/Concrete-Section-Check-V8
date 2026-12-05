@@ -33,7 +33,8 @@ def missing_ratio_audit(frame, envelope, components, *, check_name, active_df,
     if frame is None or frame.empty or envelope.empty:
         return pd.DataFrame()
     data = frame.copy(deep=True)
-    data['__gap_x'] = pd.to_numeric(data['Governing x'].astype(str).str.replace(' m', '', regex=False), errors='coerce')
+    from concrete_pmm_pro.visualization.igird_uls_coverage108 import result_stations
+    data['__gap_x'] = result_stations(data)
     available = pd.Series(False, index=data.index)
     for column in components.values():
         values = pd.to_numeric(data[column], errors='coerce')

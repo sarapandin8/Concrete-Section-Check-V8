@@ -1,0 +1,11 @@
+{
+  "file": "CSP130_Deck_Review_QA.docx",
+  "sha256": "a62dd09bc0c97d9cac0c1b204c1d0d613e7f8046c74a96034f7deb279ec6d799",
+  "pages_rendered": 5,
+  "pages_visually_inspected": 5,
+  "embedded_figures": 6,
+  "editable_equations": 1,
+  "render_route": "Plotly Chromium images, LibreOffice rendering; not native Streamlit/Kaleido",
+  "blank_page_after_revision": false,
+  "source": "synthetic QA; 160 elements and 640 ULS + 640 SLS records"
+}

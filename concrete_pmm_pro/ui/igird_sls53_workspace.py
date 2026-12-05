@@ -76,6 +76,9 @@ def _details(result, case, *, stage, selected):
         st.caption('Composite Service: locked-in construction and prestress act on the precast beam; '
                    'subsequent increments use the transformed section. Imported total resultants retain '
                    'the existing source contract; no extra automatic DL/SDL is added.')
+        if 'Station model review' in case['raw']:
+            st.latex(r'P_e(x)=\sum_j n_j P_{e,j}\min(1,\max(0,d_j(x)/(60d_{b,j})))')
+            st.caption('Station-local preview: d_j is the distance to the nearer bond boundary, clipped at zero; d_b is strand diameter. Applied stage Pe is not a new loss calculation. Local A, I and centroid appear in the stored stress rows.')
         st.dataframe(pd.DataFrame(case['checks']), hide_index=True, width='stretch')
         split = case['split']
         st.dataframe(split if not split.empty else case['raw'], hide_index=True, width='stretch')
@@ -85,7 +88,7 @@ def _details(result, case, *, stage, selected):
         st.caption('Graph: '+stage+' · '+selected+' · '+result['member']+'. Source signs, stages and case identities are retained.')
         source_cols = ['Station x (m)', 'Case Name', 'Basis', 'N (kN)', 'User Mx (kN-m)',
             'Auto Mx (kN-m)', 'Mx (kN-m)', 'Pe stage (kN)', 'SLS force content',
-            'Auto load components', 'Active PS groups', 'Reference review']
+            'Auto load components', 'Active PS groups', 'Reference review', 'CSI output case', 'CSI step', 'CSI source row', 'CSI cut', 'CSI face']
         st.dataframe(case['raw'][[c for c in source_cols if c in case['raw']]], hide_index=True, width='stretch')
         st.download_button('Download stress results · CSV',
             data=(case['split'] if not case['split'].empty else case['raw']).to_csv(index=False).encode('utf-8-sig'),
@@ -94,7 +97,7 @@ def _details(result, case, *, stage, selected):
 
 def render():
     from . import analysis_page as ap, igird_print50 as printed
-    from concrete_pmm_pro.visualization.igird_sls53 import stress_figure
+    from concrete_pmm_pro.visualization.igird_sls53 import stress_figure, stress_coverage_message
     printed.install()
     st.markdown(ap._ANALYSIS_DASHBOARD_CSS, unsafe_allow_html=True)
     st.html('''<style>
@@ -204,6 +207,10 @@ def render():
         with st.container(key='sls53_plot_'+hashlib.sha256(stage.encode()).hexdigest()[:12]):
             st.plotly_chart(fig, width='stretch', key='igird_sls53_chart',
                 config={'displaylogo': False, 'scrollZoom': False, 'toImageButtonOptions': {'filename': 'SLS_stress', 'scale': 2}})
+    summary, coverage_warning = stress_coverage_message(fig)
+    st.caption(summary + f' · {len(stored["cases"])} calculated cases in this stage; graph shows selected case only.')
+    if coverage_warning:
+        st.warning(coverage_warning)
     st.caption(result['code_label']+' · '+case['limits'][component]['label'])
     for issue in case['issues']:
         st.warning(issue)
@@ -211,3 +218,7 @@ def render():
     if profile_warning:
         st.caption(profile_warning)
     _details(result, case, stage=stage, selected=selected)
+    from . import igird_auxrebar113
+    igird_auxrebar113.render(result)
+    from . import igird_strengthfirst115
+    igird_strengthfirst115.render(result)

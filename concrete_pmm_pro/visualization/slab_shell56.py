@@ -90,13 +90,16 @@ def _color_scale(maximum):
     return top, colors
 
 
-def plan_figure(result, *, view="Overall section", case=ALL_CASES):
+def plan_figure(result, *, view="Overall section", case=ALL_CASES, display_mode="Raw elements", shared_maximum=None):
     selected = element_envelope(result, view=view, case=case)
     elements = result["geometry"].elements
     if not elements:
         raise ValueError("No slab geometry to plot")
     finite = selected["Map D/C"].dropna() if not selected.empty else pd.Series(dtype=float)
     maximum = max(1.05,float(finite.max())) if len(finite) else 1.05
+    if shared_maximum is not None:
+        if not math.isfinite(shared_maximum) or shared_maximum<maximum:raise ValueError("Shared scale cannot clip source values")
+        maximum=float(shared_maximum)
     top, colors = _color_scale(maximum)
     # Binned SVG fills have a bounded trace count even for thousands of mesh
     # elements. Hover points retain exact unrounded governing values.
@@ -120,7 +123,7 @@ def plan_figure(result, *, view="Overall section", case=ALL_CASES):
                 hovers.append(f"{escape(elem)}<br>All sampled corners are excluded nodes.<br>No nominal slab D/C.")
                 values.append(math.nan)
                 continue
-            detail = f"{escape(elem)} · {escape(str(row['OutputCase']))} / {escape(str(row['StepType']))}"
+            detail = f"{escape(elem)} · {escape(str(row['OutputCase']))} / {escape(str(row['StepType']))} / {escape(str(row.get('StepNum','—')))}"
             detail += f"<br>Corner {escape(str(row['Joint']))}: X={row['X (m)']:.3f}, Y={row['Y (m)']:.3f} m"
             detail += f"<br>D/C = {row[view_column(view)]:.3f}" if pd.notna(row[view_column(view)]) else "<br>D/C unavailable: scope / source coverage requires review"
             if view in REFERENCE_VIEWS:
@@ -187,10 +190,13 @@ def plan_figure(result, *, view="Overall section", case=ALL_CASES):
     title = escape(view)+" · "+escape("all cases" if case==ALL_CASES else case)
     fig.update_layout(template="plotly_white",height=575,title={"text":title,"x":.5,"xanchor":"center"},
         margin={"l":66,"r":90,"t":58,"b":82},font={"family":"Arial, sans-serif","size":13},
-        meta={"slab_version":VERSION,"aggregation":"maximum source corner per element; connection nodes and bearing end zones excluded; no averaging"},
+        meta={"slab_version":VERSION,"shared_maximum":maximum,"aggregation":"maximum source corner per element; connection nodes and bearing end zones excluded; no averaging"},
         legend={"orientation":"h","x":.5,"xanchor":"center","y":-.15,"yanchor":"top"},
         hovermode="closest",xaxis={"title":"Global X (m)","range":[low[0]-pad[0],high[0]+pad[0]],"constrain":"domain","showgrid":False,"zeroline":False},
         yaxis={"title":"Global Y (m)","range":[low[1]-pad[1],high[1]+pad[1]],"scaleanchor":"x","scaleratio":1,
             "constrain":"domain","showgrid":False,"zeroline":False},uirevision=f"SLAB56:{view}:{case}")
+    if display_mode != "Raw elements":
+        from .slab_smooth116 import overlay
+        overlay(fig,result,selected,display_mode,maximum=maximum,colors=colors)
     printing.add_plan_references(fig, result)
     return apply_global_plot_readability(fig)

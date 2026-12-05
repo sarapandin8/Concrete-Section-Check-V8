@@ -1,0 +1,1 @@
+plots 6 isolines [4, 3, 0, 2, 4, 3] JS errors []

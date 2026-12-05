@@ -1,0 +1,43 @@
+.......................................EE
+==================================== ERRORS ====================================
+_ ERROR at setup of test_report_hides_active_table_change_even_before_bank_save _
+
+>   ???
+
+tests/test_igird_gapaudit7.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/pyvenv/lib/python3.13/site-packages/_pytest/assertion/rewrite.py:197: in exec_module
+    exec(co, module.__dict__)
+tests/test_igird_casecontrol5.py:12: in <module>
+    ???
+/opt/pyvenv/lib/python3.13/site-packages/_pytest/assertion/rewrite.py:197: in exec_module
+    exec(co, module.__dict__)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+>   ???
+E   ModuleNotFoundError: No module named 'pyarrow'
+
+tests/test_igird_arrowdisplay4.py:6: ModuleNotFoundError
+___ ERROR at setup of test_report_hides_old_version_and_stale_member_result ____
+
+>   ???
+
+tests/test_igird_gapaudit7.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/pyvenv/lib/python3.13/site-packages/_pytest/assertion/rewrite.py:197: in exec_module
+    exec(co, module.__dict__)
+tests/test_igird_casecontrol5.py:12: in <module>
+    ???
+/opt/pyvenv/lib/python3.13/site-packages/_pytest/assertion/rewrite.py:197: in exec_module
+    exec(co, module.__dict__)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+>   ???
+E   ModuleNotFoundError: No module named 'pyarrow'
+
+tests/test_igird_arrowdisplay4.py:6: ModuleNotFoundError
+=========================== short test summary info ============================
+ERROR tests/test_igird_gapaudit7.py::test_report_hides_active_table_change_even_before_bank_save - ModuleNotFoundError: No module named 'pyarrow'
+ERROR tests/test_igird_gapaudit7.py::test_report_hides_old_version_and_stale_member_result - ModuleNotFoundError: No module named 'pyarrow'
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+39 passed, 2 deselected, 2 errors in 4.86s

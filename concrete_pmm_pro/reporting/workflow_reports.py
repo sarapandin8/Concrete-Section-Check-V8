@@ -81,7 +81,7 @@ def input_snapshot(state):
     for key in state:
         name = str(key)
         if not name.startswith(('crossbeam_','girder_','beam_','building_','railway_','column_','section_','slab_','rebar_','prestress_')): continue
-        if VIEW.search(name) or DIAGNOSTIC.search(name) or any(x in name for x in ('_result','_summary','_fingerprint','_input_hash','_cache')): continue
+        if name.startswith('slab_shell55_report123_') or VIEW.search(name) or DIAGNOSTIC.search(name) or any(x in name for x in ('_result','_summary','_fingerprint','_input_hash','_cache')): continue
         keys.add(key)
     return {k:obj(state.get(k)) for k in sorted(keys) if state.get(k) is not None and not DIAGNOSTIC.search(k)}
 
@@ -93,7 +93,7 @@ def stored_sources(state):
     if workflow_key(state)=='crossbeam': keys.add(SNAPSHOT_KEY)
     for key in state:
         name = str(key)
-        if VIEW.search(name) or DIAGNOSTIC.search(name): continue
+        if name.startswith('slab_shell55_report123_') or VIEW.search(name) or DIAGNOSTIC.search(name): continue
         if name.startswith(('result_summary_beam_girder_','column_pier_','slab_shell55_','girder_deflect',
                             'girder_prestress_code_loss_','girder_prestress_refined_loss_')): keys.add(key)
         if name.startswith('crossbeam_') and ('result' in name or 'input_hash' in name): keys.add(key)

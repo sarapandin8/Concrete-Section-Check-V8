@@ -968,7 +968,7 @@ def _sync_railway_u_girder_stage_material_settings(settings_update: dict[str, An
     st.session_state[RAILWAY_U_GIRDER_STAGE_SETTINGS_KEY] = settings
 
 
-def _sync_beam_girder_span_to_existing_sources(settings: dict[str, Any]) -> None:
+def _sync_beam_girder_span_to_existing_sources(settings: dict[str, Any], *, previous_span_m: float | None = None) -> None:
     """Keep legacy span consumers synchronized with section-assembly settings."""
 
     try:
@@ -982,6 +982,30 @@ def _sync_beam_girder_span_to_existing_sources(settings: dict[str, Any]) -> None
 
     section_params = dict(st.session_state.get("section_parameters", {}) or {})
     if section_params:
+        if (st.session_state.get("section_preset_key") == "parametric_i_girder"
+                and st.session_state.get(SECTION_PARAMETERS_PRESET_KEY, "parametric_i_girder") == "parametric_i_girder"
+                and is_bridge_beam_girder_workflow(_analysis_mode_from_session_state())):
+            from concrete_pmm_pro.analysis.igird_end_sections import sync_span_coordinates
+            from concrete_pmm_pro.analysis.igird_end_sections import cut_ends
+            from concrete_pmm_pro.analysis import igird_modelsync109 as model_sync
+            old_full = False
+            if previous_span_m is not None:
+                try: old_full = cut_ends(section_params, previous_span_m) == (0., previous_span_m)
+                except (ValueError, TypeError, OverflowError): pass
+            section_params = sync_span_coordinates(section_params, previous_span_m, span_length_m)
+            resized_faces = []
+            if old_full:
+                try: new_full = cut_ends(section_params, span_length_m) == (0., span_length_m)
+                except (ValueError, TypeError, OverflowError): new_full = False
+                if new_full:
+                    section_params, resized_faces = model_sync.resize_deck(section_params, previous_span_m, span_length_m)
+            for face in resized_faces:
+                for suffix in ('end_m', 'continuous_confirmed', 'left_anchored', 'right_anchored'):
+                    st.session_state.pop('parametric_i_girder_deck_long_rebar_'+face+'_'+suffix, None)
+            model_sync.invalidate_development_on_resize(st.session_state, previous_span_m, span_length_m)
+            from concrete_pmm_pro.serviceability.igird_loss_span110 import invalidate as invalidate_loss_span
+            invalidate_loss_span(st.session_state, previous_span_m, span_length_m)
+
         section_params["girder_length_mm"] = span_length_m * 1000.0
         st.session_state["section_parameters"] = section_params
         preset_key = str(st.session_state.get("section_preset_key") or "").strip()
@@ -1225,6 +1249,7 @@ def _render_bridge_section_assembly_panel(preset: dict[str, Any], settings: Anal
         _render_railway_u_girder_assembly_panel(values)
         return
 
+    previous_span_m = float(values["span_length_m"])
     count_label, spacing_label, unit_noun = _assembly_unit_label(preset, settings)
     with st.container(border=True):
         st.markdown(
@@ -1315,7 +1340,7 @@ def _render_bridge_section_assembly_panel(preset: dict[str, Any], settings: Anal
             st.markdown(_compact_summary_card_html("Lifting basis", "Individual precast unit", "not bridge assembly", accent="green"), unsafe_allow_html=True)
         normalized = system_settings_from_mapping(values).as_metadata()
         st.session_state[BEAM_GIRDER_SYSTEM_SETTINGS_KEY] = normalized
-        _sync_beam_girder_span_to_existing_sources(normalized)
+        _sync_beam_girder_span_to_existing_sources(normalized, previous_span_m=previous_span_m)
         summary = system_settings_from_mapping(normalized)
         rows = [
             ("Assembly basis", unit_noun),
@@ -3236,6 +3261,8 @@ def _render_geometry_parameters_workspace(
                 )
 
             if _is_parametric_i_girder(preset) and is_bridge_beam_girder_workflow(_analysis_mode_from_session_state()):
+                from concrete_pmm_pro.ui.igird_modelsync109 import render as render_model_sync
+                render_model_sync(float((st.session_state.get('section_parameters') or {}).get('girder_length_mm',20000))/1000,scope='sections')
                 params.update(_render_i_girder_deck_longitudinal_rebar_inputs(preset))
 
             composite_key = f"{preset['key']}_composite_enabled"

@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 VERSION = 'IGIRDER.SLS53'
-POLICY_VERSION = 'IGIRDER.SLSIMPORT105'
+POLICY_VERSION = 'IGIRDER.STAGEVERIFY111'
 RUNTIME_KEY = '_igird_sls53_runtime'
 HANDOFF_KEY = 'result_summary_beam_girder_sls_input_signature53'
 INPUT_KEYS = (
@@ -26,7 +26,7 @@ INPUT_KEYS = (
     'beam_sls_loads_table', 'project_design_code', 'project_code_edition',
     'design_code', 'code_edition', 'section_has_prestressing_steel',
     'igird_sls_member_selection', 'igird_sls_active_member',
-    'girder_code_loss_fci_mpa',
+    'girder_code_loss_fci_mpa', 'igird_loss_span_review110', 'igird_flexure_development_settings', 'girder_prestress_loss_force_state_table',
 )
 INPUT_PREFIXES = (
     'girder_tension_limit_', 'girder_sls_diagram_limit_profile_key_',
@@ -63,6 +63,7 @@ def fingerprint(state):
     meta = state.get('project_metadata') or {}
     if isinstance(meta, Mapping):
         data['csi_reference'] = meta.get('csi_girder_force_reference')
+        data['development_metadata'] = meta.get('igird_flexure_development_settings')
     encoded = json.dumps(_plain(data), sort_keys=True, ensure_ascii=False,
                          separators=(',', ':'), allow_nan=False)
     return hashlib.sha256((VERSION + POLICY_VERSION + encoded).encode()).hexdigest()
@@ -70,6 +71,8 @@ def fingerprint(state):
 
 def handoff_is_current(state):
     """Read-only guard, also safe to call from Summary / Report without solvers."""
+    from concrete_pmm_pro.serviceability.igird_loss_span110 import issue
+    if issue(state): return False
     signature = state.get(HANDOFF_KEY)
     return signature is None or signature == fingerprint(state)
 
@@ -81,6 +84,8 @@ def clear_handoff(state):
 
 
 def current(state):
+    from concrete_pmm_pro.serviceability.igird_loss_span110 import issue
+    if issue(state): return None
     result = state.get(RUNTIME_KEY)
     return result if isinstance(result, dict) and result.get('signature') == fingerprint(state) else None
 
@@ -175,6 +180,8 @@ def calculate():
     state = ap.st.session_state
     clear_handoff(state)
     state.pop(RUNTIME_KEY, None)
+    from concrete_pmm_pro.serviceability.igird_loss_span110 import issue
+    if issue(state): raise ValueError(issue(state))
     span, specs, bases = prepare()
     if not getattr(bases, 'bases', None):
         raise ValueError('No valid section basis. Review Sections before calculating SLS.')
@@ -230,6 +237,7 @@ def calculate():
             issues = list(dict.fromkeys(text for text in
                 frame.get('Reference review', pd.Series(dtype=str)).fillna('').astype(str).str.strip()
                 if text))
+            issues.extend(str(text) for text in frame.get('Station model review', pd.Series(dtype=str)).dropna().unique() if text)
             if frame['Active PS groups'].astype(str).str.startswith('Prestress unavailable:').any():
                 issues.append('Prestress evaluation unavailable; review Prestress inputs.')
             if (state.get('section_has_prestressing_steel') and state.get('girder_strand_layout_table') is None

@@ -191,9 +191,17 @@ def test_scoped_compact_analysis_all_cases_and_graphs(real,monkeypatch):
             assert len(split['CSI source row'].unique())==len(raw)
             assert all(r['Status'] in {'REVIEW','Preview FAIL'} for r in c['checks'])
             assert c['limits']['Precast beam']['compression']==(20.25 if raw.iloc[0]['CSI output case']=='S1C' else 27.)
-            fig=stress_figure(c,stage='Service stage',component='Precast beam',span_m=span)
-            for t in [t for t in fig.data if t.name in {'Top fiber','Bottom fiber'}]:
-                assert min(t.x)==0 and max(t.x)==span and len(t.x)==len(raw)
+            from concrete_pmm_pro.visualization.igird_sls53 import stress_coverage_message
+            for component in ('Precast beam','CIP / topping'):
+                fig=stress_figure(c,stage='Service stage',component=component,span_m=span)
+                for t in [t for t in fig.data if t.name in {'Top fiber','Bottom fiber'}]:
+                    assert min(t.x)==0 and max(t.x)==span and len(t.x)==len(raw)
+                    expected=split.loc[(split['Concrete component']==component)&split['Fiber'].str.startswith(t.name.split()[0])].sort_values(['Station x (m)','CSI source row'],kind='stable')
+                    assert list(t.x)==expected['Station x (m)'].tolist()
+                    assert list(t.y)==pytest.approx(expected['Total stress (MPa)'].tolist())
+                assert fig.layout.meta['sls_plot_rows']['finite_top']==len(raw)
+                assert fig.layout.meta['sls_plot_rows']['finite_bottom']==len(raw)
+                assert not stress_coverage_message(fig)[1]
         assert results.current(state) is result
     # If loss values change, stale snapshot cannot be used. New analysis blocks.
     state['girder_strand_layout_table']=[{**STRAND,'Pe_eff_final/strand_kN':0}]

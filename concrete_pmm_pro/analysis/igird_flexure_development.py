@@ -84,7 +84,8 @@ def development_settings(state: Mapping) -> dict:
     mode = str(raw.get("debonded_service_condition", "unknown"))
     result["debonded_service_condition"] = mode if mode in ("unknown", "tension", "no_tension_confirmed") else "unknown"
     result["note"] = str(raw.get("note") or "")
-    return result
+    from .igird_modelsync109 import conservative_conflicts
+    return conservative_conflicts(state, result, flexure=True)
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,11 @@
+# SLAB.VISUALPRO128 — QA candidate
+
+ฐาน: SLAB.CODE127 (SHA256 d81b1460048bef41b1a69f4fc45e4fcc15f989b38ef4d699734cf4d2bcb68500)
+
+- Analysis / N–M Field: ตัวเลือก Show display isolines สำหรับ D/C และ Required As ทั้งสี่ชั้น โดยใช้ triangle fan เดียวกับ smooth contour, ไม่ interpolate ข้ามเขตข้อมูลขาด/ตัดออกหรือ D/C คนละฝั่ง 1.0; เส้น D/C=1 ไม่ได้อ้างว่าเป็นเส้นแบ่งเขต failure ต่อเนื่องทั่วแผ่น
+- Integrated Advisor: เก็บผล native field ของทุกทางเลือกที่คำนวณได้จาก Solver รอบเดิม ภายใน runtime เดิม (bounded trial budget); ไม่บันทึกลง Project JSON. ก่อน/หลังใช้ geometry, สเกลสีร่วมกัน, native peak และ case/step/joint ที่สอดคล้องกับ source. ไม่เรียก Solver ในการเปิดกราฟ. ต้องมี fingerprint ปัจจุบันและ coverage ครบ; ไม่มีข้อมูลไม่แสดงเป็น 0. ตารางเหล็ก uniform ทั้ง 4 mats ไม่ใช่ bar placement drawing.
+- เปรียบเทียบ N–M field / individual mat เท่านั้น ไม่ใช่ overall ULS/SLS D/C. ไม่เปลี่ยนสมการ, ข้อมูลแรง, layout ผู้ใช้, JSON schema, dependency, หรือ Report/QA behavior. เปลี่ยน version Integrated Advisor เพื่อไม่ใช้ผล runtime เก่า.
+- QA: 46 + 42 = 88 scoped non-UI tests passed (6 new), py_compile; 24 trial records equal V127; synthetic 160 elements / 640 ULS / 640 Service rows; 21 computed trial fields = 13,440 retained rows. Chromium 6 charts, zero JS errors; screenshot inspected. Bottom longitudinal field peak 1.368250 → 0.751052 for trial 3; overall ULS 0.922675, SLS 0.645763. Not actual project deck data.
+- Native Streamlit / Kaleido Word export not verified; prior dependency blockers remain. Full test suite not run. Isolines piecewise linear, not true continuous stress fields; no final code approval, no new geometry/development/fatigue/punching verification. Full reinforcement drawing and report integration of candidate maps deferred.
+
+Evidence in qa/evidence/slab_visualpro128. Reproduction: from source root run `python qa/evidence/slab_visualpro128/nonui_runner.py -q -p no:cacheprovider tests/test_slab_visualpro128.py tests/test_slab_smooth116.py tests/test_slab_visual117.py tests/test_slab_integrated122.py tests/test_slab_report123.py tests/test_slab_code127.py tests/test_slab_decision126.py` and second batch `tests/test_slab_advisor118.py tests/test_slab_optimize119.py tests/test_slab_detail120.py tests/test_slab_crack121.py tests/test_slab_release124.py` with the same runner.

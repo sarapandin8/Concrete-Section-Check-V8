@@ -1,0 +1,4 @@
+QA synthetic deck 25 x 6 m, 160 elements, 640 ULS and 640 independent Service records.
+Generated DOCX through the production report builder with a QA-only Chromium image renderer injection (Kaleido not installed). No native Streamlit session was tested.
+First render: 7 pages, table spills. Revised print layout: 5 pages. LibreOffice render_docx.py with PDF enabled; each of the five PNG pages visually inspected. All four maps fit on page 2. No table split in governing trace. Six embedded figures. Native Word equation object for service spacing, stored substitution. Final guard changes do not change document layout.
+No full design approval. No real deck shell source package used. No solver reruns during report export (tested with forbidden solver monkeypatch).

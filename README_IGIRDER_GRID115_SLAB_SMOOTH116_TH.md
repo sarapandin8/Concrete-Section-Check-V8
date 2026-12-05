@@ -1,0 +1,15 @@
+# QA candidate: IGIRDER.GRID115 + SLAB.SMOOTH116
+
+Baseline: IGIRDER.COUPLED114, SHA-256 verified. Two separately scoped milestones, combined source delivery. No deployment or stable approval.
+
+## 115 — I-girder input and fixed-Pe lifting advisor
+- Prestress → Automatic strand layout: symmetric master grid, exact first-row count, horizontal/vertical pitch, clear cover to concrete boundary. Preview and explicit Replace. Replacement creates a fully bonded starter; old sleeve selection and Pe inputs are replaced, pending loss review is stored in existing review metadata. No claim of reinforcement clash, spacing code certification, or automatic sleeve design.
+- Analysis → SLS stress: distances computed on 50 mm increments, target D/C editable (default 0.95), integer MPa ceiling, cap final f'c. No change to original applied Pe/sleeves. Near-end trials remain outside production 0.05L lower bound. Display current debonding QA and conditional shortlist, retain all trial results. Sleeve study cannot increase past 0.20L; second ld bound and full detailing still need verification. Previous suggestion +0.25m invalid on real model. Strength is a target, not an applied separate stage material input. No new loss calculation, ULS, lifting hardware, stability or project approval.
+- Actual 25m JSON: 24 lift trials per each of two members, 152 common temporary stations. Current detailing FAIL. 9/9/9/9/7 aligned grid sample only; no project replacement. D/C target .95: 0.85 m / 45 MPa, 0.70 m / 44 MPa, 0.65 m / 43 MPa, etc. Current 1.25 m would need 48 MPa for this target; user can choose .98/1.00 instead. Existing release 36 MPa and final 45 MPa. No private JSON included.
+
+## 116 — Slab display only
+- Raw elements, Smooth contour, Smooth + mesh in Top Slab plan and N–M field review. Interpolate within convex native element fans using shared vertices connected through common edges; no interpolation between opposite D/C classes, unknown/excluded/incomplete cells. Keep raw peak, source hover, scope overlays and raw design results. Raw default retained for report/QA. Raster is visual only and can be jagged on narrow or irregular geometry.
+- Four required As maps in existing N–M field review (not primary independent AASHTO directional design), common scale mm²/m, no reinterpretation of directional N–M D/C as required As. Grey unavailable, true raw governing markers. No real private slab shell package available in this task; tested existing synthetic native fixture and calculated synthetic shell-action example. Chromium rendered 4 charts, zero JavaScript errors. Streamlit runtime unavailable; no native UI or Word export validation. Synthetic QA image in evidence.
+
+## Evidence
+- 3 targeted 115 tests, 68 I-girder regressions, 48 non-UI slab tests (import-only Streamlit stub; no AppTest execution). py_compile on changed Python modules and app. No full-suite claim. No new cache persistence or dependencies. All source engineering equations in production unchanged; near-end load preview is explicit read-only.

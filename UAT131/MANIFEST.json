@@ -1,0 +1,18 @@
+{
+  "kit": "UAT131",
+  "application_release": "SLAB.RELEASE130",
+  "status": "UAT READY / NATIVE BLOCKED / NOT STABLE",
+  "baseline_file": "concrete-section-pro_SLAB-RELEASE130-QA.zip",
+  "baseline_sha256": "88a513149b65c3eba0ecdc81e04d37b4e31f49971961cf503b4cb252b2a284fd",
+  "application_source_changes": 0,
+  "baseline_entries_modified": 0,
+  "native_ui_executed": 0,
+  "native_preflight_status": "BLOCKED \u2014 dependencies",
+  "windows_launcher_executed": false,
+  "real_project_verified": false,
+  "stable_approval": false,
+  "scoped_nonui_tests_passed": 39,
+  "new_tests": 6,
+  "fixture_replay": "Production import and calculation APIs on distributed synthetic files; not independent engineering verification",
+  "fixture_expected_results": "UAT131/EXPECTED_RESULTS.json"
+}

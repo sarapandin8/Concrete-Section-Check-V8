@@ -17,6 +17,48 @@ def enabled(state: Mapping) -> bool:
     return (state.get("section_preset_key") == "parametric_i_girder" and member in (None, "beam_girder")
         and isinstance(settings, Mapping) and bool(settings.get("enabled")))
 
+def sync_span_coordinates(params: Mapping, previous_span_m: float | None, new_span_m: float) -> dict:
+    """Return inputs with proven full-span ends following a deliberate span edit.
+
+    Legacy custom 0/L is eligible only when L matches the previous authoritative
+    span, not merely because an imported row lies outside the cut ends. Unknown,
+    malformed and offset coordinates are preserved. No source forces are touched.
+    """
+    result = dict(params)
+    raw = params.get(SETTINGS_KEY)
+    if not isinstance(raw, Mapping) or not raw.get("enabled"):
+        return result
+    try:
+        new = float(new_span_m)
+        old = float(previous_span_m) if previous_span_m is not None else None
+    except (TypeError, ValueError, OverflowError):
+        return result
+    if not math.isfinite(new) or new <= 0:
+        return result
+    mode = raw.get("coordinate_mode")
+    if mode not in (None, "span", "custom"):
+        return result
+    changed_span = old is not None and math.isfinite(old) and old > 0 and old != new
+    if mode != "span":
+        if not changed_span:
+            return result
+        # Require explicit stored coordinates: do not guess a missing cut end.
+        try:
+            left, right = float(raw["left_end_x_m"]), float(raw["right_end_x_m"])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return result
+        if left != 0.0 or right != old:
+            return result
+    updated = dict(raw)
+    updated.update(coordinate_mode="span", left_end_x_m=0.0, right_end_x_m=new)
+    # Review declarations concern the prior physical member, not the resized one.
+    if changed_span or raw.get("left_end_x_m") != 0.0 or raw.get("right_end_x_m") != new:
+        for key in ("hoop_confirmed", "d_region_confirmed", "load_reference_confirmed"):
+            updated[key] = False
+    result[SETTINGS_KEY] = updated
+    return result
+
+
 def cut_ends(params: Mapping, span_m: float) -> tuple[float, float]:
     raw = params.get(SETTINGS_KEY) or {}
     if not isinstance(raw, Mapping) or not raw.get("enabled"):
@@ -32,6 +74,34 @@ def cut_ends(params: Mapping, span_m: float) -> tuple[float, float]:
     if not all(math.isfinite(v) for v in (left, right, span_m)) or not 0 <= left < right <= span_m:
         raise ValueError("Physical precast ends must satisfy 0 ≤ left x < right x ≤ Loads span.")
     return left, right
+
+def station_domain_issue(state: Mapping, rows, span_m: float, *, source: str = "ULS loads") -> str | None:
+    """Fail closed before geometry/solver dispatch; never modify source stations."""
+    if not enabled(state):
+        return None
+    guidance = ("Review Sections → Solid End Sections → More end-section options. "
+        "Use full Loads span for girder ends only if actual cut ends are 0 and L; "
+        "otherwise reconcile custom cut ends and the Loads axis. No stations were shifted or removed.")
+    try:
+        left, right = cut_ends(state.get("section_parameters") or {}, span_m)
+    except (ValueError, TypeError, KeyError, OverflowError) as exc:
+        return f"{source} BLOCKED — invalid physical end coordinates (Loads span {span_m:g} m): {exc} {guidance}"
+    invalid = []
+    for row in rows:
+        raw = row.get("Station x (m)")
+        try:
+            x = float(raw)
+            valid = not isinstance(raw, bool) and math.isfinite(x) and left - 1e-9 <= x <= right + 1e-9
+        except (ValueError, TypeError, OverflowError):
+            valid = False
+        if not valid:
+            invalid.append(raw)
+    if not invalid:
+        return None
+    examples = ", ".join(str(v) for v in invalid[:5])
+    return (f"{source} BLOCKED — {len(invalid)} station row(s) outside physical girder "
+        f"[{left:g}, {right:g}] m or invalid. Loads span: {span_m:g} m. "
+        f"Offending x (m): {examples}. {guidance}")
 
 def development_coordinates(state: Mapping, x_m: float, span_m: float) -> tuple[float, float]:
     if not enabled(state): return x_m, span_m

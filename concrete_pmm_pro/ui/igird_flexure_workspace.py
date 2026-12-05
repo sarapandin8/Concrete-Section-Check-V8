@@ -277,6 +277,8 @@ def _render_charts(state, rows, bundle, *, member, route, code_label, length, se
                     continue
                 ap._render_beam_uls_browser_plotly_figure(_focus(fig, focus, length=length),
                     interactive=True, key="flexure31_design_" + step)
+                from concrete_pmm_pro.visualization.igird_uls_coverage108 import render_audit
+                render_audit(fig)
         elif view == DEMAND:
             fig = members.make_member_flexure_figure(state, selected_rows, checked,
                 member=member, code_label=code_label, case_name=case, source_context_df=rows)
@@ -341,6 +343,13 @@ def render_workspace(active_rows, *, route, code_label):
         st.info("Import Final ULS girder loads in Loads before calculating Flexure.")
         return
     names = list(rows_by_member)
+    from .igird_station_section import station_domain_issue
+    issues = [issue for name, rows in rows_by_member.items()
+              if (issue := station_domain_issue(st.session_state, rows, source=f"Final Composite ULS — {name}"))]
+    if issues:
+        for issue in issues:
+            st.error(issue)
+        return
     length = ap._beam_uls_span_length_from_state(st.session_state, is_building=False)
     st.markdown("#### Final Composite Flexure")
     st.caption("One calculation runs section flexure and girder–deck interface shear. Review one girder and load case at a time; changes to the view do not run calculations.")

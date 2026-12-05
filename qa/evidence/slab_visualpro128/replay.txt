@@ -1,0 +1,54 @@
+Checking ULS + Service alternative 1
+Checking ULS + Service alternative 2
+Checking ULS + Service alternative 3
+Checking ULS + Service alternative 4
+Checking ULS + Service alternative 5
+Checking ULS + Service alternative 6
+Checking ULS + Service alternative 7
+Checking ULS + Service alternative 8
+Checking ULS + Service alternative 9
+Checking ULS + Service alternative 10
+Checking ULS + Service alternative 11
+Checking ULS + Service alternative 12
+Checking ULS + Service alternative 13
+Checking ULS + Service alternative 14
+Checking ULS + Service alternative 15
+Checking ULS + Service alternative 16
+Checking ULS + Service alternative 17
+Checking ULS + Service alternative 18
+Checking ULS + Service alternative 19
+Checking ULS + Service alternative 20
+Checking ULS + Service alternative 21
+Checking ULS + Service alternative 22
+Checking ULS + Service alternative 23
+Checking ULS + Service alternative 24
+Joint screening complete
+ Trial                      Alternative Top longitudinal Bottom longitudinal Top transverse Bottom transverse     kg/m²  ULS known D/C  SLS known D/C  Changed mats  Service rows  Numeric shortlist          Status                                                                            Reason
+     3    Joint target · closer spacing         DB16@150             DB16@75       DB16@150          DB16@150 52.611205       0.922675       0.645763             1           640               True REVIEW REQUIRED Within known numeric target; actual detailing and excluded mechanisms remain open
+    14    DB20 family · area seed ×1.15         DB20@175            DB20@125       DB20@200          DB20@200 58.482991       0.915239       0.583900             4           640               True REVIEW REQUIRED Within known numeric target; actual detailing and excluded mechanisms remain open
+    22  Service-driven · closer spacing         DB25@275            DB25@200       DB25@300          DB25@300 58.968081       0.895204       0.733140             4           640               True REVIEW REQUIRED Within known numeric target; actual detailing and excluded mechanisms remain open
+    23      Service-driven · larger bar         DB25@275            DB28@250       DB25@300          DB25@300 59.035900       0.899033       0.944779             4           640               True REVIEW REQUIRED Within known numeric target; actual detailing and excluded mechanisms remain open
+    11    DB16 family · area seed ×1.15         DB16@100             DB16@75       DB16@125          DB16@125 62.081222       0.895304       0.645763             4           640               True REVIEW REQUIRED Within known numeric target; actual detailing and excluded mechanisms remain open
+     4        Joint target · larger bar         DB16@150            DB20@150       DB16@150          DB16@150 48.007725       0.971465       0.683092             1           640              False  TARGET NOT MET                                               Optional utilization target not met
+    13       DB20 family · area seed ×1         DB20@200            DB20@150       DB20@225          DB20@225 50.693088       0.976996       0.692655             4           640              False  TARGET NOT MET                                               Optional utilization target not met
+    17    DB25 family · area seed ×1.15         DB25@275            DB25@225       DB25@300          DB25@300 56.827325       0.973900       0.982964             4           640              False  TARGET NOT MET                                               Optional utilization target not met
+    10       DB16 family · area seed ×1         DB16@125            DB16@100       DB16@150          DB16@150 49.454533       0.990739       0.703911             2           640              False  TARGET NOT MET                                               Optional utilization target not met
+     6 Targeted failing mats · same bar         DB16@150            DB16@100       DB16@150          DB16@150 47.350084       0.994929       0.703802             1           640              False  TARGET NOT MET                                               Optional utilization target not met
+     5        Existing spacing proposal         DB16@130            DB16@110       DB16@150          DB16@150 47.534040       1.040017       0.770211             2           640              False    Preview FAIL                                           Known ULS / Service check exceeds limit
+     1  Service-driven · closer spacing         DB16@150            DB16@125       DB16@150          DB16@150 44.193412       1.159479       0.868995             1           640              False    Preview FAIL                                           Known ULS / Service check exceeds limit
+    12    DB16 family · area seed ×0.85         DB16@150            DB16@125       DB16@175          DB16@175 41.187058       1.159479       0.868995             3           640              False    Preview FAIL                                           Known ULS / Service check exceeds limit
+     2      Service-driven · larger bar         DB16@150            DB20@200       DB16@150          DB16@150 43.897474       1.198668       1.108286             1           640              False    Preview FAIL                                           Known ULS / Service check exceeds limit
+    21       DB32 family · area seed ×1         DB32@300            DB32@300       DB32@300          DB32@300 84.177928       0.856424       1.201977             4           640              False    Preview FAIL                                           Known ULS / Service check exceeds limit
+    15    DB20 family · area seed ×0.85         DB20@225            DB20@200       DB20@275          DB20@275 41.227057       1.222057       1.233444             4           640              False    Preview FAIL                                           Known ULS / Service check exceeds limit
+    20    DB28 family · area seed ×1.15         DB28@300            DB28@275       DB28@300          DB28@300 65.913470       0.952770       1.280459             4           640              False    Preview FAIL                                           Known ULS / Service check exceeds limit
+    16       DB25 family · area seed ×1         DB25@300            DB25@250       DB25@300          DB25@300 53.947036       1.042140       1.293962             4           640              False    Preview FAIL                                           Known ULS / Service check exceeds limit
+     0                          Current         DB16@150            DB16@150       DB16@150          DB16@150 42.088964       1.368250       1.031493             0           640              False    Preview FAIL                                           Known ULS / Service check exceeds limit
+    19       DB28 family · area seed ×1         DB28@300            DB28@300       DB28@300          DB28@300 64.448726       1.029461       1.610293             4           640              False    Preview FAIL                                           Known ULS / Service check exceeds limit
+    18    DB25 family · area seed ×0.85         DB25@300            DB25@300       DB25@300          DB25@300 51.378130       1.217726       2.144353             4           640              False    Preview FAIL                                           Known ULS / Service check exceeds limit
+     7       DB12 family · area seed ×1          DB12@50             DB12@50        DB12@75           DB12@75 59.187606            NaN            NaN             4             0              False     UNAVAILABLE                                                   Minimum clear bar spacing fails
+     8    DB12 family · area seed ×1.15          DB12@50             DB12@50        DB12@50           DB12@50 71.025127            NaN            NaN             4             0              False     UNAVAILABLE                                                   Minimum clear bar spacing fails
+     9    DB12 family · area seed ×0.85          DB12@75             DB12@50        DB12@75           DB12@75 53.268845            NaN            NaN             4             0              False     UNAVAILABLE                                                   Minimum clear bar spacing fails
+eligible 5 trials 24 complete True
+trial 3 peak [(1.3682501512673033, 1.3682501512673033), (0.7510521321025643, 1.3682501512673033)]
+isoline counts [4, 3]
+figure count 6 field evidence rows 13440

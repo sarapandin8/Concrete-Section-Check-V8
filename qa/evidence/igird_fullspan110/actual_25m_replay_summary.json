@@ -1,0 +1,467 @@
+{
+  "Flexure": {
+    "source_sha256": "a84111d4ff120d5f5a905dbe2a586647cec09bb14190f2a7e1a8f5acbaab58ca",
+    "members": [
+      {
+        "member": "BOBJ1 / Interior Girder 3",
+        "runtime_seconds": 14.167824635000215,
+        "error": null,
+        "rows": 464,
+        "status": {
+          "REVIEW": 460,
+          "FAIL": 4
+        },
+        "coverage_counts": {
+          "NUMERIC": 464
+        },
+        "expected": 464,
+        "unavailable_locations": {}
+      },
+      {
+        "member": "BOBJ1 / Left Exterior Girder",
+        "runtime_seconds": 13.327107850000175,
+        "error": null,
+        "rows": 464,
+        "status": {
+          "REVIEW": 460,
+          "FAIL": 4
+        },
+        "coverage_counts": {
+          "NUMERIC": 460,
+          "UNAVAILABLE": 4
+        },
+        "expected": 464,
+        "unavailable_locations": {
+          "UNAVAILABLE": [
+            25.0
+          ]
+        }
+      }
+    ],
+    "code_basis": "109 baseline replay"
+  },
+  "Shear_baseline": {
+    "source_sha256": "a84111d4ff120d5f5a905dbe2a586647cec09bb14190f2a7e1a8f5acbaab58ca",
+    "members": [
+      {
+        "member": "BOBJ1 / Interior Girder 3",
+        "runtime_seconds": 20.425035433999255,
+        "error": null,
+        "rows": 464,
+        "status": {
+          "REVIEW": 376,
+          "LAYOUT REQUIRED": 88
+        },
+        "coverage_counts": {
+          "NUMERIC": 376,
+          "MISSING RESULT": 88
+        },
+        "expected": 464,
+        "unavailable_locations": {
+          "MISSING RESULT": [
+            20.5625,
+            21.45,
+            22.3375,
+            23.225,
+            24.1125,
+            25.0
+          ]
+        }
+      },
+      {
+        "member": "BOBJ1 / Left Exterior Girder",
+        "runtime_seconds": 15.898467512000025,
+        "error": null,
+        "rows": 464,
+        "status": {
+          "REVIEW": 376,
+          "LAYOUT REQUIRED": 88
+        },
+        "coverage_counts": {
+          "MISSING RESULT": 96,
+          "NUMERIC": 368
+        },
+        "expected": 464,
+        "unavailable_locations": {
+          "MISSING RESULT": [
+            0.0,
+            20.5625,
+            21.45,
+            22.3375,
+            23.225,
+            24.1125,
+            25.0
+          ]
+        }
+      }
+    ],
+    "code_basis": "109 baseline replay"
+  },
+  "Shear": {
+    "source_sha256": "a84111d4ff120d5f5a905dbe2a586647cec09bb14190f2a7e1a8f5acbaab58ca",
+    "members": [
+      {
+        "member": "BOBJ1 / Interior Girder 3",
+        "runtime_seconds": 11.657527463000406,
+        "error": null,
+        "rows": 464,
+        "status": {
+          "REVIEW": 376,
+          "LAYOUT REQUIRED": 88
+        },
+        "coverage_counts": {
+          "NUMERIC": 376,
+          "UNAVAILABLE": 88
+        },
+        "expected": 464,
+        "unavailable_locations": {
+          "UNAVAILABLE": [
+            20.5625,
+            21.45,
+            22.3375,
+            23.225,
+            24.1125,
+            25.0
+          ]
+        }
+      },
+      {
+        "member": "BOBJ1 / Left Exterior Girder",
+        "runtime_seconds": 11.461508872000195,
+        "error": null,
+        "rows": 464,
+        "status": {
+          "REVIEW": 376,
+          "LAYOUT REQUIRED": 88
+        },
+        "coverage_counts": {
+          "UNAVAILABLE": 96,
+          "NUMERIC": 368
+        },
+        "expected": 464,
+        "unavailable_locations": {
+          "UNAVAILABLE": [
+            0.0,
+            20.5625,
+            21.45,
+            22.3375,
+            23.225,
+            24.1125,
+            25.0
+          ]
+        }
+      }
+    ],
+    "code_basis": "110 exact-station replay"
+  },
+  "Torsion": {
+    "source_sha256": "a84111d4ff120d5f5a905dbe2a586647cec09bb14190f2a7e1a8f5acbaab58ca",
+    "members": [
+      {
+        "member": "BOBJ1 / Interior Girder 3",
+        "runtime_seconds": 22.38916427499953,
+        "error": null,
+        "rows": 464,
+        "status": {
+          "REVIEW": 354,
+          "LAYOUT REQUIRED": 71,
+          "BELOW THRESHOLD": 39
+        },
+        "coverage_counts": {
+          "SCREENED": 39,
+          "NUMERIC": 354,
+          "UNAVAILABLE": 71
+        },
+        "expected": 464,
+        "unavailable_locations": {
+          "UNAVAILABLE": [
+            20.5625,
+            21.45,
+            22.3375,
+            23.225,
+            24.1125
+          ]
+        }
+      },
+      {
+        "member": "BOBJ1 / Left Exterior Girder",
+        "runtime_seconds": 14.162036781999632,
+        "error": null,
+        "rows": 464,
+        "status": {
+          "REVIEW": 239,
+          "BELOW THRESHOLD": 147,
+          "LAYOUT REQUIRED": 72,
+          "FAIL": 6
+        },
+        "coverage_counts": {
+          "SCREENED": 147,
+          "NUMERIC": 245,
+          "UNAVAILABLE": 72
+        },
+        "expected": 464,
+        "unavailable_locations": {
+          "UNAVAILABLE": [
+            20.5625,
+            21.45,
+            22.3375,
+            23.225,
+            24.1125
+          ]
+        }
+      }
+    ],
+    "code_basis": "109 baseline replay"
+  },
+  "Shear_+_Torsion": {
+    "source_sha256": "a84111d4ff120d5f5a905dbe2a586647cec09bb14190f2a7e1a8f5acbaab58ca",
+    "members": [
+      {
+        "member": "BOBJ1 / Interior Girder 3",
+        "runtime_seconds": 21.172673383000074,
+        "error": null,
+        "rows": 464,
+        "status": {
+          "REVIEW": 329,
+          "DATA REQUIRED": 88,
+          "FAIL": 47
+        },
+        "coverage_counts": {
+          "NUMERIC": 376,
+          "UNAVAILABLE": 88
+        },
+        "expected": 464,
+        "unavailable_locations": {
+          "UNAVAILABLE": [
+            20.5625,
+            21.45,
+            22.3375,
+            23.225,
+            24.1125,
+            25.0
+          ]
+        }
+      },
+      {
+        "member": "BOBJ1 / Left Exterior Girder",
+        "runtime_seconds": 18.904343242999857,
+        "error": null,
+        "rows": 464,
+        "status": {
+          "REVIEW": 320,
+          "DATA REQUIRED": 88,
+          "FAIL": 56
+        },
+        "coverage_counts": {
+          "UNAVAILABLE": 96,
+          "NUMERIC": 368
+        },
+        "expected": 464,
+        "unavailable_locations": {
+          "UNAVAILABLE": [
+            0.0,
+            20.5625,
+            21.45,
+            22.3375,
+            23.225,
+            24.1125,
+            25.0
+          ]
+        }
+      }
+    ],
+    "code_basis": "109 baseline replay"
+  },
+  "SLS": {
+    "source_sha256": "a84111d4ff120d5f5a905dbe2a586647cec09bb14190f2a7e1a8f5acbaab58ca",
+    "members": [
+      {
+        "member": "BOBJ1 / Interior Girder 3",
+        "runtime_seconds": 0.656251710000106,
+        "error": null,
+        "stages": {
+          "Transfer stage": [
+            {
+              "raw": 29,
+              "split": 0,
+              "min_x": 0.0,
+              "max_x": 25.0
+            }
+          ],
+          "Lifting stage": [
+            {
+              "raw": 31,
+              "split": 0,
+              "min_x": 0.0,
+              "max_x": 25.0
+            }
+          ],
+          "Construction stage": [
+            {
+              "raw": 29,
+              "split": 0,
+              "min_x": 0.0,
+              "max_x": 25.0
+            }
+          ],
+          "Service stage": [
+            {
+              "raw": 58,
+              "split": 232,
+              "min_x": 0.0,
+              "max_x": 25.0
+            },
+            {
+              "raw": 58,
+              "split": 232,
+              "min_x": 0.0,
+              "max_x": 25.0
+            },
+            {
+              "raw": 58,
+              "split": 232,
+              "min_x": 0.0,
+              "max_x": 25.0
+            }
+          ]
+        },
+        "summary": [
+          {
+            "Stage": "Transfer stage",
+            "Status": "Preview FAIL",
+            "Utilization": 2.306993806784437,
+            "Station x (m)": 0.0,
+            "Actual stress (MPa)": 3.183651453362523,
+            "Limit stress (MPa)": 1.38,
+            "Controls": "Tension",
+            "Limit profile": "Temporary release — no bonded auxiliary tension reinforcement"
+          },
+          {
+            "Stage": "Lifting stage",
+            "Status": "Preview FAIL",
+            "Utilization": 2.4585430875745944,
+            "Station x (m)": 1.5,
+            "Actual stress (MPa)": 3.39278946085294,
+            "Limit stress (MPa)": 1.38,
+            "Controls": "Tension",
+            "Limit profile": "Temporary release — no bonded auxiliary tension reinforcement"
+          },
+          {
+            "Stage": "Construction stage",
+            "Status": "Preview FAIL",
+            "Utilization": 2.306993806784437,
+            "Station x (m)": 0.0,
+            "Actual stress (MPa)": 3.183651453362523,
+            "Limit stress (MPa)": 1.38,
+            "Controls": "Tension",
+            "Limit profile": "Pre-composite construction stage — no bonded auxiliary reinforcement"
+          },
+          {
+            "Stage": "Service stage",
+            "Status": "REVIEW",
+            "Utilization": 0.8911864087860727,
+            "Station x (m)": 0.0,
+            "Actual stress (MPa)": 2.9891300860043617,
+            "Limit stress (MPa)": 3.3541019662496847,
+            "Controls": "Tension",
+            "Limit profile": "Precast beam concrete: active Service-stage code limit profile selected above"
+          }
+        ]
+      },
+      {
+        "member": "BOBJ1 / Left Exterior Girder",
+        "runtime_seconds": 0.6470518320002157,
+        "error": null,
+        "stages": {
+          "Transfer stage": [
+            {
+              "raw": 29,
+              "split": 0,
+              "min_x": 0.0,
+              "max_x": 25.0
+            }
+          ],
+          "Lifting stage": [
+            {
+              "raw": 31,
+              "split": 0,
+              "min_x": 0.0,
+              "max_x": 25.0
+            }
+          ],
+          "Construction stage": [
+            {
+              "raw": 29,
+              "split": 0,
+              "min_x": 0.0,
+              "max_x": 25.0
+            }
+          ],
+          "Service stage": [
+            {
+              "raw": 58,
+              "split": 232,
+              "min_x": 0.0,
+              "max_x": 25.0
+            },
+            {
+              "raw": 58,
+              "split": 232,
+              "min_x": 0.0,
+              "max_x": 25.0
+            },
+            {
+              "raw": 58,
+              "split": 232,
+              "min_x": 0.0,
+              "max_x": 25.0
+            }
+          ]
+        },
+        "summary": [
+          {
+            "Stage": "Transfer stage",
+            "Status": "Preview FAIL",
+            "Utilization": 2.306993806784437,
+            "Station x (m)": 0.0,
+            "Actual stress (MPa)": 3.183651453362523,
+            "Limit stress (MPa)": 1.38,
+            "Controls": "Tension",
+            "Limit profile": "Temporary release — no bonded auxiliary tension reinforcement"
+          },
+          {
+            "Stage": "Lifting stage",
+            "Status": "Preview FAIL",
+            "Utilization": 2.4585430875745944,
+            "Station x (m)": 1.5,
+            "Actual stress (MPa)": 3.39278946085294,
+            "Limit stress (MPa)": 1.38,
+            "Controls": "Tension",
+            "Limit profile": "Temporary release — no bonded auxiliary tension reinforcement"
+          },
+          {
+            "Stage": "Construction stage",
+            "Status": "Preview FAIL",
+            "Utilization": 2.306993806784437,
+            "Station x (m)": 0.0,
+            "Actual stress (MPa)": 3.183651453362523,
+            "Limit stress (MPa)": 1.38,
+            "Controls": "Tension",
+            "Limit profile": "Pre-composite construction stage — no bonded auxiliary reinforcement"
+          },
+          {
+            "Stage": "Service stage",
+            "Status": "REVIEW",
+            "Utilization": 0.9588169003904908,
+            "Station x (m)": 12.94167,
+            "Actual stress (MPa)": 3.2159696508731734,
+            "Limit stress (MPa)": 3.3541019662496847,
+            "Controls": "Tension",
+            "Limit profile": "Precast beam concrete: active Service-stage code limit profile selected above"
+          }
+        ]
+      }
+    ],
+    "code_basis": "109 baseline replay"
+  }
+}

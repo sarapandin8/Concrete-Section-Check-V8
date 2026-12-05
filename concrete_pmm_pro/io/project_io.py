@@ -950,6 +950,10 @@ def _prestress_table_metadata_from_session(session_state: Any) -> list[dict[str,
 def project_from_session_state(session_state: Any) -> ProjectModel:
     from concrete_pmm_pro.analysis.igird_slab_layers import parameters as slab_layer_parameters
     metadata = dict(_get_session_value(session_state, "project_metadata", {}) or {})
+    from concrete_pmm_pro.serviceability.igird_loss_span110 import KEY as loss_span_key
+    loss_review = _get_session_value(session_state, loss_span_key, None)
+    if isinstance(loss_review, dict): metadata[loss_span_key] = dict(loss_review)
+    else: metadata.pop(loss_span_key, None)
     from concrete_pmm_pro.io import slab_project74
     shell_inputs = slab_project74.input_metadata(session_state)
     if shell_inputs is not None:
@@ -967,10 +971,10 @@ def project_from_session_state(session_state: Any) -> ProjectModel:
         metadata[AXIAL_CONVENTION_KEY] = {"input_sign": axial_convention(session_state)["input_sign"]}
     from concrete_pmm_pro.analysis.igird_flexure_development import SETTINGS_KEY as FLEXURE_DEVELOPMENT_KEY, development_settings as flexure_development_settings
     if _get_session_value(session_state, FLEXURE_DEVELOPMENT_KEY, None) is not None:
-        metadata[FLEXURE_DEVELOPMENT_KEY] = flexure_development_settings(session_state)
+        metadata[FLEXURE_DEVELOPMENT_KEY] = flexure_development_settings({FLEXURE_DEVELOPMENT_KEY: _get_session_value(session_state, FLEXURE_DEVELOPMENT_KEY, None)})
     from concrete_pmm_pro.analysis.igird_combined_vt import DEVELOPMENT_KEY, development_settings
     if _get_session_value(session_state, DEVELOPMENT_KEY, None) is not None:
-        metadata[DEVELOPMENT_KEY] = development_settings(session_state)
+        metadata[DEVELOPMENT_KEY] = development_settings({DEVELOPMENT_KEY: _get_session_value(session_state, DEVELOPMENT_KEY, None)})
     from concrete_pmm_pro.analysis.igird_shear_support import SETTINGS_KEY as SUPPORT_KEY, support_settings
     if _get_session_value(session_state, SUPPORT_KEY, None) is not None:
         metadata[SUPPORT_KEY] = support_settings(session_state)
@@ -1467,10 +1471,17 @@ def apply_project_to_session_state(project: ProjectModel, session_state: Mutable
     # Project JSON is the canonical transaction boundary. Widget keys are only
     # UI transport and must never survive from the previously open project.
     _clear_crossbeam_restore_widget_state(session_state)
+    from concrete_pmm_pro.serviceability.igird_loss_span110 import KEY as loss_span_key, clear_runtime as clear_loss_runtime
+    clear_loss_runtime(session_state)
+    session_state.pop(loss_span_key, None)
+    if isinstance(project.metadata.get(loss_span_key), dict):
+        session_state[loss_span_key] = dict(project.metadata[loss_span_key])
     # Loss-report evidence belongs to the previous live session model, not JSON.
     session_state.pop("_report_crossbeam_loss_preview104", None)
+    # Span widget must not replay the previously open project's length.
+    session_state.pop("section_assembly_span_length_m_input", None)
     for key in list(session_state):
-        if str(key).startswith(('slab_shell55_', 'girder_deflect69_', 'girder_deflect70_', 'parametric_i_girder_deck_long_rebar_', 'parametric_i_girder_shear_aggregate',
+        if str(key).startswith(('mastergrid115_', 'igird_strengthfirst115_', '_igird_strengthfirst115_', 'slab_top116_', 'slab56_smooth116_', 'slab56_fourmats116', 'igird_modelsync109_', 'igird_end18_', 'slab_shell55_', 'girder_deflect69_', 'girder_deflect70_', 'parametric_i_girder_deck_long_rebar_', 'parametric_i_girder_shear_aggregate',
             'parametric_i_girder_shear_max_aggregate', 'parametric_i_girder_shear_verified_sx', 'parametric_i_girder_shear_sx_layers')):
             session_state.pop(key,None)
 

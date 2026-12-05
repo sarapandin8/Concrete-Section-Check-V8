@@ -54,6 +54,7 @@ def render_inputs(params, geometry):
 
     raw = dict((st.session_state.get("section_parameters") or {}).get(ends.SETTINGS_KEY) or {})
     span = ap._beam_uls_span_length_from_state(st.session_state, is_building=False)
+    raw = ends.sync_span_coordinates({ends.SETTINGS_KEY: raw}, None, span).get(ends.SETTINGS_KEY, raw)
     bounds = ap._beam_uls_section_bounds(geometry)
     height = bounds[3] - bounds[1]
     defaults = {
@@ -141,6 +142,8 @@ def render_inputs(params, geometry):
                     st.caption("End coordinates use the existing Loads axis. Strand development starts at the actual cut ends; imported forces and deck-bar coordinates are preserved.")
                 qualifier = "from Loads span" if config["coordinate_mode"] == "span" else "custom coordinates"
                 st.caption(f"Girder ends: x = {config['left_end_x_m']:.3f} to {config['right_end_x_m']:.3f} m ({qualifier}). These must match the actual cut ends.")
+                if config["coordinate_mode"] == "custom" and (config["left_end_x_m"] != 0.0 or config["right_end_x_m"] != span):
+                    st.caption("Custom cut ends are preserved when span changes. If the cut ends really coincide with the full Loads span, use the automatic coordinates option above.")
                 _render_review(config)
 
             params[ends.SETTINGS_KEY] = config

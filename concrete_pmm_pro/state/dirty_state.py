@@ -79,6 +79,8 @@ INPUT_GROUP_KEYS: dict[str, tuple[str, ...]] = {
         "rebar_table",
         "beam_girder_shear_reinforcement_table",
         "beam_girder_shear_depth_settings",
+        "igird_flexure_development_settings",
+        "igird_longitudinal_development_settings",
     ),
     "Prestress": (
         "prestress_table",
@@ -87,6 +89,7 @@ INPUT_GROUP_KEYS: dict[str, tuple[str, ...]] = {
         "railway_u_girder_stage_settings",
         "girder_prestress_force_states_table",
         "girder_prestress_code_loss_settings",
+        "igird_loss_span_review110",
         "prestress_loss_settings",
         CB_LOSS_TD_INPUT_SETTINGS_KEY,
         "crossbeam_ptloss3b1_column_rows",

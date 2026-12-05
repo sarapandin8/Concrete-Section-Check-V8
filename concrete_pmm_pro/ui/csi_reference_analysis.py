@@ -44,7 +44,10 @@ def dataframe_reader(check_name):
             state = bound.arguments["state"]
             source = ref.prepare_analysis_frame(bound.arguments["active_df"])
             if check_name == "Flexure":
-                from concrete_pmm_pro.ui.igird_station_section import at_station
+                from concrete_pmm_pro.ui.igird_station_section import at_station, station_domain_issue
+                issue = station_domain_issue(state, source, source="Flexure source")
+                if issue:
+                    raise ValueError(issue)
                 values = []
                 for _, row in source.iterrows():
                     local = at_station(state, row["Station x (m)"])

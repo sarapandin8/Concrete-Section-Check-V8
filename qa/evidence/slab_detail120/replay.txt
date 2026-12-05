@@ -1,0 +1,21 @@
+Checked band 1/6
+Checked band 2/6
+Checked band 3/6
+Checked band 4/6
+Checked band 5/6
+Checked band 6/6
+Zone  From (m)  To (m)  Plan area (m²) Top longitudinal Bottom longitudinal Top transverse Bottom transverse  Steel (kg)  Max known D/C  Native rows  Support-face rows          Status
+ Z01      0.00    8.75            52.5         DB16@150            DB16@150       DB16@150          DB16@150 2209.670609       0.972589          224                  0 REVIEW REQUIRED
+ Z02      8.75   16.25            45.0         DB16@150            DB16@100       DB16@150          DB16@150 2130.753801       0.994929          192                  0 REVIEW REQUIRED
+ Z03     16.25   25.00            52.5         DB16@150            DB16@150       DB16@150          DB16@150 2209.670609       0.972589          224                  0 REVIEW REQUIRED
+{'status': 'REVIEW REQUIRED', 'bands': 6, 'trials': 16, 'band_evaluations': 96, 'baseline_mass': np.float64(6313.344596654047), 'uniform_mass': np.float64(7102.512671235802), 'zoned_mass': np.float64(6550.095019028574)}
+uniform D/C 0.9949285815238802
+                Mat  Mark  Core from (m)  Core to (m)  Start (m)  End (m)  DB (mm)  Additional spacing (mm)  Combined spacing (mm)  ld reference (mm)  Extension target (m)  Left extension (m)  Right extension (m)  Edge / anchorage review  Nominal extra kg          Status
+Bottom longitudinal S2-01           8.75        16.25        7.3     17.7     16.0                    150.0                   75.0        1446.084186                  1.45                1.45                 1.45                    False        656.587838 REVIEW REQUIRED
+          Type  From (m)  To (m) Top longitudinal Bottom longitudinal Top transverse Bottom transverse  Max known D/C  Native rows  Face rows  Within numeric target Reason
+     Core grid      0.00    8.75         DB16@150            DB16@150       DB16@150          DB16@150       0.972589          224          0                   True       
+     Core grid      8.75   16.25         DB16@150             DB16@75       DB16@150          DB16@150       0.922675          192          0                   True       
+     Core grid     16.25   25.00         DB16@150            DB16@150       DB16@150          DB16@150       0.972589          224          0                   True       
+Extension grid      7.30    8.75         DB16@150             DB16@75       DB16@150          DB16@150       0.779025           64          0                   True       
+Extension grid     16.25   17.70         DB16@150             DB16@75       DB16@150          DB16@150       0.779025           64          0                   True       
+{'status': 'REVIEW REQUIRED', 'length': 25.0, 'width': 6.0, 'base_mass': 6313.344596654048, 'extra_mass': np.float64(656.5878380520207), 'detail_mass': np.float64(6969.932434706068), 'uniform_mass': np.float64(7102.512671235802), 'theoretical_zoned_mass': np.float64(6550.095019028574), 'native_covered': 640, 'face_covered': 0}

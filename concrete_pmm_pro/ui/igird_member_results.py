@@ -42,6 +42,11 @@ def calculate_member(state, rows, *, check_name, route):
     """Use the accepted solver independently for one member's actual vectors."""
     from concrete_pmm_pro.ui import analysis_page as ap
     from .igird_composite_steel45 import RUNTIME_KEY as model_runtime
+    if check_name == 'Flexure':
+        from .igird_station_section import station_domain_issue
+        issue = station_domain_issue(state, rows, source="Final Composite ULS")
+        if issue:
+            return {'error': issue, 'messages': [issue]}
     local = deepcopy({k: v for k, v in dict(state).items() if k not in {
         CACHE_KEY, BANK_KEY, 'igird_flexure31_runtime_results',model_runtime}})
     local[model_runtime]=state.get(model_runtime,{})

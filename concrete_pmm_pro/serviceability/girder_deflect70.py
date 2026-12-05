@@ -49,6 +49,8 @@ def fingerprint(state):
 
 
 def current(state):
+    from .igird_loss_span110 import issue
+    if issue(state): return None
     result = state.get(RESULT_KEY)
     try:
         return result if isinstance(result, dict) and result.get('fingerprint') == fingerprint(state) else None

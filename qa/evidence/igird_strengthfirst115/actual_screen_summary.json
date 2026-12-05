@@ -1,0 +1,598 @@
+{
+  "actual_Left_Exterior_Girder": {
+    "stations": 152,
+    "candidates": [
+      {
+        "a_m": 0.85,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 45,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9490280702923231,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.8,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 45,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.947976191440394,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.75,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 45,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9447994408072878,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.7,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 44,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.945278379997851,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.65,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 43,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.945891827779664,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.6,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 42,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9466491394017785,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.55,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 41,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9475605147395177,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.5,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 40,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9486370958919148,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.45,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 39,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9498910787389272,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.4,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 39,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9390600253921889,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.35,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 38,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9403631991114378,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 1.5,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 51,
+          "Construction stage": 51
+        },
+        "lifting_dc_at_target": 0.9431952766587168,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.45,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 50,
+          "Construction stage": 50
+        },
+        "lifting_dc_at_target": 0.9474186925884552,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.4,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 50,
+          "Construction stage": 50
+        },
+        "lifting_dc_at_target": 0.9423173285131815,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.35,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 49,
+          "Construction stage": 49
+        },
+        "lifting_dc_at_target": 0.9467921840671549,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.3,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 49,
+          "Construction stage": 49
+        },
+        "lifting_dc_at_target": 0.9417612137563248,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.25,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 48,
+          "Construction stage": 48
+        },
+        "lifting_dc_at_target": 0.946499277767926,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.2,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 48,
+          "Construction stage": 48
+        },
+        "lifting_dc_at_target": 0.9415396234534863,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.15,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 47,
+          "Construction stage": 47
+        },
+        "lifting_dc_at_target": 0.9465535233918575,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.1,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 47,
+          "Construction stage": 47
+        },
+        "lifting_dc_at_target": 0.9416661427022098,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.05,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 46,
+          "Construction stage": 46
+        },
+        "lifting_dc_at_target": 0.9469694477997966,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.0,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 46,
+          "Construction stage": 46
+        },
+        "lifting_dc_at_target": 0.9421553360038978,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 0.95,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 46,
+          "Construction stage": 46
+        },
+        "lifting_dc_at_target": 0.9409257929748867,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 0.9,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 46,
+          "Construction stage": 46
+        },
+        "lifting_dc_at_target": 0.939759303434541,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      }
+    ],
+    "debonding_status": "FAIL",
+    "target_dc": 0.95,
+    "final_service_dc": 0.9691020444998312
+  },
+  "actual_Interior_Girder_3": {
+    "stations": 152,
+    "candidates": [
+      {
+        "a_m": 0.85,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 45,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9490280702923231,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.8,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 45,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.947976191440394,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.75,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 45,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9447994408072878,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.7,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 44,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.945278379997851,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.65,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 43,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.945891827779664,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.6,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 42,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9466491394017785,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.55,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 41,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9475605147395177,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.5,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 40,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9486370958919148,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.45,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 39,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9498910787389272,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.4,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 39,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9390600253921889,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 0.35,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 38,
+          "Construction stage": 45
+        },
+        "lifting_dc_at_target": 0.9403631991114378,
+        "status": "NEAR-END REVIEW",
+        "reasons": []
+      },
+      {
+        "a_m": 1.5,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 51,
+          "Construction stage": 51
+        },
+        "lifting_dc_at_target": 0.9431952766587168,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.45,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 50,
+          "Construction stage": 50
+        },
+        "lifting_dc_at_target": 0.9474186925884552,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.4,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 50,
+          "Construction stage": 50
+        },
+        "lifting_dc_at_target": 0.9423173285131815,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.35,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 49,
+          "Construction stage": 49
+        },
+        "lifting_dc_at_target": 0.9467921840671549,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.3,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 49,
+          "Construction stage": 49
+        },
+        "lifting_dc_at_target": 0.9417612137563248,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.25,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 48,
+          "Construction stage": 48
+        },
+        "lifting_dc_at_target": 0.946499277767926,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.2,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 48,
+          "Construction stage": 48
+        },
+        "lifting_dc_at_target": 0.9415396234534863,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.15,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 47,
+          "Construction stage": 47
+        },
+        "lifting_dc_at_target": 0.9465535233918575,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.1,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 47,
+          "Construction stage": 47
+        },
+        "lifting_dc_at_target": 0.9416661427022098,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.05,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 46,
+          "Construction stage": 46
+        },
+        "lifting_dc_at_target": 0.9469694477997966,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 1.0,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 46,
+          "Construction stage": 46
+        },
+        "lifting_dc_at_target": 0.9421553360038978,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 0.95,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 46,
+          "Construction stage": 46
+        },
+        "lifting_dc_at_target": 0.9409257929748867,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      },
+      {
+        "a_m": 0.9,
+        "rounded_targets": {
+          "Transfer stage": 36,
+          "Lifting stage": 46,
+          "Construction stage": 46
+        },
+        "lifting_dc_at_target": 0.939759303434541,
+        "status": "SCREEN EXCEEDS",
+        "reasons": [
+          "Strength target exceeds specified final f'c"
+        ]
+      }
+    ],
+    "debonding_status": "FAIL",
+    "target_dc": 0.95,
+    "final_service_dc": 0.6207678093801094
+  }
+}

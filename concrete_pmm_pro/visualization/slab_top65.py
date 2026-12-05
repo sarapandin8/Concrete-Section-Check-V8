@@ -13,9 +13,9 @@ from concrete_pmm_pro.visualization.plot_readability import apply_global_plot_re
 from concrete_pmm_pro.visualization.slab_print72 import add_profile_references
 
 
-def plan(result, adapted, view, case=ALL_CASES):
+def plan(result, adapted, view, case=ALL_CASES, *, display_mode="Raw elements"):
     version = result.get('version', VERSION)
-    fig = plan_figure(adapted, view='Overall section', case=case)
+    fig = plan_figure(adapted, view='Overall section', case=case, display_mode=display_mode)
     if view.startswith(('Shear ·', 'Flexural shear tie ·')):
         direction = 'Transverse' if view.endswith('transverse') else 'Longitudinal'
         segments = []

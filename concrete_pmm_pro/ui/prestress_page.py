@@ -2973,6 +2973,8 @@ def _render_girder_code_based_loss_estimate(
                 st.session_state["girder_strand_layout_table"] = _apply_girder_loss_force_states_to_strand_layout(strand_table, normalized)
                 st.session_state["girder_prestress_code_loss_apply_status"] = "Applied"
                 st.session_state["girder_prestress_loss_force_state_apply_status"] = "Applied"
+                from concrete_pmm_pro.serviceability.igird_loss_span110 import applied as record_span_apply
+                record_span_apply(st.session_state, normalized, method="Code-based loss")
                 st.session_state["girder_prestress_active_pe_source"] = "Refined AASHTO time-dependent loss"
                 st.session_state.pop("girder_strand_layout_editor", None)
                 st.session_state.pop("girder_prestress_loss_force_state_editor", None)
@@ -3025,6 +3027,8 @@ def _render_girder_code_based_loss_estimate(
                 st.session_state["girder_strand_layout_table"] = updated_strands
                 st.session_state["girder_prestress_code_loss_apply_status"] = "Applied"
                 st.session_state["girder_prestress_loss_force_state_apply_status"] = "Applied"
+                from concrete_pmm_pro.serviceability.igird_loss_span110 import applied as record_span_apply
+                record_span_apply(st.session_state, normalized, method="Code-based loss")
                 st.session_state["girder_prestress_active_pe_source"] = result_basis_label
                 st.session_state.pop("girder_strand_layout_editor", None)
                 st.session_state.pop("girder_prestress_loss_force_state_editor", None)
@@ -3089,6 +3093,9 @@ def _render_girder_code_based_loss_estimate(
 
 def _render_girder_force_states_losses_workspace(strand_table: pd.DataFrame, geometry: SectionGeometry | None = None) -> None:
     st.markdown("#### Prestress Force States / Losses")
+    from concrete_pmm_pro.serviceability.igird_loss_span110 import issue as loss_span_issue
+    if loss_span_issue(st.session_state):
+        st.warning(loss_span_issue(st.session_state))
     st.markdown(
         '<div class="cpmm-prestress-table-note">'
         "Define stage prestress per strand for girder SLS. Select one loss input mode at a time so the page shows only the workflow you are using. "
@@ -3207,6 +3214,8 @@ def _render_girder_force_states_losses_workspace(strand_table: pd.DataFrame, geo
         updated = _apply_girder_loss_force_states_to_strand_layout(strand_table, normalized)
         st.session_state["girder_strand_layout_table"] = updated
         st.session_state["girder_prestress_loss_force_state_apply_status"] = "Applied"
+        from concrete_pmm_pro.serviceability.igird_loss_span110 import applied as record_span_apply
+        record_span_apply(st.session_state, normalized, method=str(mode))
         st.session_state.pop("girder_strand_layout_editor", None)
         st.success("Manual / percentage force states applied to strand layout Pe columns.")
         rerun = getattr(st, "rerun", None) or getattr(st, "experimental_rerun", None)
@@ -7117,6 +7126,10 @@ def _render_girder_strand_layout_and_debonding_ui(geometry: SectionGeometry | No
     settings["span_length_m"] = float(span)
     settings["debond_model"] = str(debond_model)
     st.session_state["girder_prestress_system_settings"] = settings
+
+    if _current_or_geometry_section_preset_key(geometry) == "parametric_i_girder" and geometry is not None:
+        from .igird_mastergrid115 import render as render_master_grid
+        render_master_grid(geometry, float(span), str(debond_model))
 
     if st.button(
         "Rebuild default strand layout from current section",

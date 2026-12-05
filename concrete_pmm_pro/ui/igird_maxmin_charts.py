@@ -267,6 +267,13 @@ def make_bound_figures(state, package, *, family, member, check_name, code_label
                   'igird_maxmin_selected_control': summary_record(selected_control),
                   'igird_maxmin_assessment_scope': scope_label,
                   'igird_maxmin_member_control': summary_record(member_control)})
+        from concrete_pmm_pro.visualization.igird_uls_coverage108 import attach_audit, audit_caption
+        attach_audit(fig, rows, checked, check=check_name)
+        coverage_text = audit_caption((fig.layout.meta or {}).get('uls_source_coverage108'))
+        if coverage_text:
+            lines = list((fig.layout.meta or {}).get('igird_report_note', []))
+            fig.layout.annotations = tuple(a for a in fig.layout.annotations if a.name != 'igird_report_note')
+            add_igird_report_note(fig, [*lines, coverage_text])
         from concrete_pmm_pro.visualization.span_coverage import show_span, uls_series
         figures[step] = show_span(fig, span, select=uls_series)
     return figures
@@ -288,6 +295,8 @@ def render_bound_figures(figures, *, family, key_prefix):
         # renderer location and source bound, rather than figure content.
         ap._render_beam_uls_browser_plotly_figure(fig, interactive=True,
             key=f'{key_prefix}_plot_{family.token}_{step}')
+        from concrete_pmm_pro.visualization.igird_uls_coverage108 import render_audit
+        render_audit(fig)
         meta = dict(fig.layout.meta or {})
         controls.append({'ItemType': step, **meta['igird_maxmin_selected_control']})
         if not meta['igird_maxmin_stored_rows']:

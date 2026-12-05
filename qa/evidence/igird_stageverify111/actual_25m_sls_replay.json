@@ -1,0 +1,222 @@
+{
+  "scope": "actual saved inputs; import-only Streamlit stub, no native UI, no new loss calculation",
+  "span_m": 25,
+  "geometry_area_mm2": {
+    "solid": 900000,
+    "midspan": 520000,
+    "mid_taper": 710000
+  },
+  "precast_volume_m3": 14.235,
+  "results": [
+    {
+      "member": "BOBJ1 / Interior Girder 3",
+      "summary": [
+        {
+          "Stage": "Transfer stage",
+          "Status": "Preview FAIL",
+          "Station x (m)": 24.238,
+          "Fiber": "Top",
+          "Controls": "Tension",
+          "Actual stress (MPa)": 3.4109010605394787,
+          "Limit stress (MPa)": 1.38,
+          "Utilization": 2.4716674351735355,
+          "Limit profile": "Temporary release — no bonded auxiliary tension reinforcement",
+          "Limit profile source": "Conservative default — bonded auxiliary reinforcement not verified",
+          "Review notes": "Station-local elastic preview: solid/taper/I geometry; 60db linear transfer ramp from each physical bond start using applied stage Pe; automatic gravity integrates local girder area. Review actual bearing/lifting locations, transfer/bond details, end-zone stresses and loss history before design acceptance.",
+          "Cases checked": 1
+        },
+        {
+          "Stage": "Lifting stage",
+          "Status": "Preview FAIL",
+          "Station x (m)": 23.5,
+          "Fiber": "Top",
+          "Controls": "Tension",
+          "Actual stress (MPa)": 4.244802011497763,
+          "Limit stress (MPa)": 1.38,
+          "Utilization": 3.075943486592582,
+          "Limit profile": "Temporary release — no bonded auxiliary tension reinforcement",
+          "Limit profile source": "Conservative default — bonded auxiliary reinforcement not verified",
+          "Review notes": "Station-local elastic preview: solid/taper/I geometry; 60db linear transfer ramp from each physical bond start using applied stage Pe; automatic gravity integrates local girder area. Review actual bearing/lifting locations, transfer/bond details, end-zone stresses and loss history before design acceptance.",
+          "Cases checked": 1
+        },
+        {
+          "Stage": "Construction stage",
+          "Status": "Preview FAIL",
+          "Station x (m)": 0.762,
+          "Fiber": "Top",
+          "Controls": "Tension",
+          "Actual stress (MPa)": 3.079068297739476,
+          "Limit stress (MPa)": 1.38,
+          "Utilization": 2.2312089114054174,
+          "Limit profile": "Pre-composite construction stage — no bonded auxiliary reinforcement",
+          "Limit profile source": "Conservative default — bonded auxiliary reinforcement not verified",
+          "Review notes": "Station-local elastic preview: solid/taper/I geometry; 60db linear transfer ramp from each physical bond start using applied stage Pe; automatic gravity integrates local girder area. Review actual bearing/lifting locations, transfer/bond details, end-zone stresses and loss history before design acceptance.",
+          "Cases checked": 1
+        },
+        {
+          "Stage": "Service stage",
+          "Status": "REVIEW",
+          "Station x (m)": 24.1125,
+          "Fiber": "Top of beam",
+          "Controls": "Tension",
+          "Actual stress (MPa)": 2.0821185300263347,
+          "Limit stress (MPa)": 3.3541019662496847,
+          "Utilization": 0.6207678093801094,
+          "Limit profile": "S1C permanent: min(selected compression limit, 0.45f'c sustained preview); selected tension limit retained",
+          "Limit profile source": "S1C permanent: min(selected compression limit, 0.45f'c sustained preview); selected tension limit retained",
+          "Review notes": "Station-local elastic preview: solid/taper/I geometry; 60db linear transfer ramp from each physical bond start using applied stage Pe; automatic gravity integrates local girder area. Review actual bearing/lifting locations, transfer/bond details, end-zone stresses and loss history before design acceptance. Assumed simple-span pre-composite girder self-weight + wet deck; subtracted once from CSI total Mx. Verify against the CSI DEAD history, support locations, weight distribution and long-term redistribution before final design.",
+          "Cases checked": 3
+        }
+      ],
+      "cases": [
+        {
+          "stage": "Transfer stage",
+          "raw": 45,
+          "split": 0,
+          "min_x": 0.0,
+          "max_x": 25.0
+        },
+        {
+          "stage": "Lifting stage",
+          "raw": 45,
+          "split": 0,
+          "min_x": 0.0,
+          "max_x": 25.0
+        },
+        {
+          "stage": "Construction stage",
+          "raw": 45,
+          "split": 0,
+          "min_x": 0.0,
+          "max_x": 25.0
+        },
+        {
+          "stage": "Service stage",
+          "raw": 58,
+          "split": 232,
+          "min_x": 0.0,
+          "max_x": 25.0
+        },
+        {
+          "stage": "Service stage",
+          "raw": 58,
+          "split": 232,
+          "min_x": 0.0,
+          "max_x": 25.0
+        },
+        {
+          "stage": "Service stage",
+          "raw": 58,
+          "split": 232,
+          "min_x": 0.0,
+          "max_x": 25.0
+        }
+      ]
+    },
+    {
+      "member": "BOBJ1 / Left Exterior Girder",
+      "summary": [
+        {
+          "Stage": "Transfer stage",
+          "Status": "Preview FAIL",
+          "Station x (m)": 24.238,
+          "Fiber": "Top",
+          "Controls": "Tension",
+          "Actual stress (MPa)": 3.4109010605394787,
+          "Limit stress (MPa)": 1.38,
+          "Utilization": 2.4716674351735355,
+          "Limit profile": "Temporary release — no bonded auxiliary tension reinforcement",
+          "Limit profile source": "Conservative default — bonded auxiliary reinforcement not verified",
+          "Review notes": "Station-local elastic preview: solid/taper/I geometry; 60db linear transfer ramp from each physical bond start using applied stage Pe; automatic gravity integrates local girder area. Review actual bearing/lifting locations, transfer/bond details, end-zone stresses and loss history before design acceptance.",
+          "Cases checked": 1
+        },
+        {
+          "Stage": "Lifting stage",
+          "Status": "Preview FAIL",
+          "Station x (m)": 23.5,
+          "Fiber": "Top",
+          "Controls": "Tension",
+          "Actual stress (MPa)": 4.244802011497763,
+          "Limit stress (MPa)": 1.38,
+          "Utilization": 3.075943486592582,
+          "Limit profile": "Temporary release — no bonded auxiliary tension reinforcement",
+          "Limit profile source": "Conservative default — bonded auxiliary reinforcement not verified",
+          "Review notes": "Station-local elastic preview: solid/taper/I geometry; 60db linear transfer ramp from each physical bond start using applied stage Pe; automatic gravity integrates local girder area. Review actual bearing/lifting locations, transfer/bond details, end-zone stresses and loss history before design acceptance.",
+          "Cases checked": 1
+        },
+        {
+          "Stage": "Construction stage",
+          "Status": "Preview FAIL",
+          "Station x (m)": 0.762,
+          "Fiber": "Top",
+          "Controls": "Tension",
+          "Actual stress (MPa)": 3.079068297739476,
+          "Limit stress (MPa)": 1.38,
+          "Utilization": 2.2312089114054174,
+          "Limit profile": "Pre-composite construction stage — no bonded auxiliary reinforcement",
+          "Limit profile source": "Conservative default — bonded auxiliary reinforcement not verified",
+          "Review notes": "Station-local elastic preview: solid/taper/I geometry; 60db linear transfer ramp from each physical bond start using applied stage Pe; automatic gravity integrates local girder area. Review actual bearing/lifting locations, transfer/bond details, end-zone stresses and loss history before design acceptance.",
+          "Cases checked": 1
+        },
+        {
+          "Stage": "Service stage",
+          "Status": "REVIEW",
+          "Station x (m)": 12.94167,
+          "Fiber": "Bottom of beam",
+          "Controls": "Tension",
+          "Actual stress (MPa)": 3.250467072953473,
+          "Limit stress (MPa)": 3.3541019662496847,
+          "Utilization": 0.9691020444998312,
+          "Limit profile": "Precast beam concrete: active Service-stage code limit profile selected above",
+          "Limit profile source": "Precast beam concrete: active Service-stage code limit profile selected above",
+          "Review notes": "Station-local elastic preview: solid/taper/I geometry; 60db linear transfer ramp from each physical bond start using applied stage Pe; automatic gravity integrates local girder area. Review actual bearing/lifting locations, transfer/bond details, end-zone stresses and loss history before design acceptance. Assumed simple-span pre-composite girder self-weight + wet deck; subtracted once from CSI total Mx. Verify against the CSI DEAD history, support locations, weight distribution and long-term redistribution before final design.",
+          "Cases checked": 3
+        }
+      ],
+      "cases": [
+        {
+          "stage": "Transfer stage",
+          "raw": 45,
+          "split": 0,
+          "min_x": 0.0,
+          "max_x": 25.0
+        },
+        {
+          "stage": "Lifting stage",
+          "raw": 45,
+          "split": 0,
+          "min_x": 0.0,
+          "max_x": 25.0
+        },
+        {
+          "stage": "Construction stage",
+          "raw": 45,
+          "split": 0,
+          "min_x": 0.0,
+          "max_x": 25.0
+        },
+        {
+          "stage": "Service stage",
+          "raw": 58,
+          "split": 232,
+          "min_x": 0.0,
+          "max_x": 25.0
+        },
+        {
+          "stage": "Service stage",
+          "raw": 58,
+          "split": 232,
+          "min_x": 0.0,
+          "max_x": 25.0
+        },
+        {
+          "stage": "Service stage",
+          "raw": 58,
+          "split": 232,
+          "min_x": 0.0,
+          "max_x": 25.0
+        }
+      ]
+    }
+  ]
+}

@@ -66,7 +66,8 @@ def test_two_members_two_cases_use_stored_production_values_without_solving(stat
                 assert fig.layout.meta['review_case'] == case
                 assert fig.layout.title.text.startswith('Girder: '+member+'<br>')
                 assert fig.layout.xaxis.range == (0., 20.)
-                assert len(fig.layout.meta['igird_report_note']) == 3
+                assert len(fig.layout.meta['igird_report_note']) == 4
+                assert 'Source rows:' in fig.layout.meta['igird_report_note'][-1]
                 if check == 'Shear':
                     assert not any(str(t.name).startswith('Demand Vuy') for t in fig.data)
                     assert any(t.name == 'Vu demand' for t in fig.data)

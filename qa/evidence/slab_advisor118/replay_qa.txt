@@ -1,0 +1,58 @@
+ Trial                        Alternative Top longitudinal Bottom longitudinal Top transverse Bottom transverse  Steel kg/m²  Max known D/C  N–M field D/C                 Status  Source / component review  Native rows  Support-face rows                          Reason
+     2   Targeted failing mats · same bar         DB16@150            DB16@100       DB16@150          DB16@150    47.350084       0.994929       0.949202        REVIEW REQUIRED                       True          640                  0                                
+     3 Targeted failing mats · larger bar         DB16@150            DB20@150       DB16@150          DB16@150    48.007725       0.971465       0.935402        REVIEW REQUIRED                       True          640                  0                                
+     7         DB16 family · area seed ×1         DB16@125            DB16@100       DB16@150          DB16@150    49.454533       0.990739       0.949202        REVIEW REQUIRED                       True          640                  0                                
+    10         DB20 family · area seed ×1         DB20@200            DB20@150       DB20@225          DB20@225    50.693088       0.976996       0.945469        REVIEW REQUIRED                       True          640                  0                                
+    14      DB25 family · area seed ×1.15         DB25@275            DB25@225       DB25@300          DB25@300    56.827325       0.973900       0.948246        REVIEW REQUIRED                      False          640                  0                                
+    11      DB20 family · area seed ×1.15         DB20@175            DB20@125       DB20@200          DB20@200    58.482991       0.915239       0.828126        REVIEW REQUIRED                      False          640                  0                                
+     8      DB16 family · area seed ×1.15         DB16@100             DB16@75       DB16@125          DB16@125    62.081222       0.895304       0.804556        REVIEW REQUIRED                      False          640                  0                                
+    17      DB28 family · area seed ×1.15         DB28@300            DB28@275       DB28@300          DB28@300    65.913470       0.952770       0.951139        REVIEW REQUIRED                      False          640                  0                                
+    18         DB32 family · area seed ×1         DB32@300            DB32@300       DB32@300          DB32@300    84.177928       0.856424       0.856424        REVIEW REQUIRED                      False          640                  0                                
+    16         DB28 family · area seed ×1         DB28@300            DB28@300       DB28@300          DB28@300    64.448726       1.029461       1.029461           Preview FAIL                       True          640                  0                                
+     1          Existing spacing proposal         DB16@130            DB16@110       DB16@150          DB16@150    47.534040       1.040017       1.040017           Preview FAIL                       True          640                  0                                
+    13         DB25 family · area seed ×1         DB25@300            DB25@250       DB25@300          DB25@300    53.947036       1.042140       1.042140           Preview FAIL                       True          640                  0                                
+     9      DB16 family · area seed ×0.85         DB16@150            DB16@125       DB16@175          DB16@175    41.187058       1.159479       1.159479           Preview FAIL                       True          640                  0                                
+    15      DB25 family · area seed ×0.85         DB25@300            DB25@300       DB25@300          DB25@300    51.378130       1.217726       1.217726           Preview FAIL                       True          640                  0                                
+    12      DB20 family · area seed ×0.85         DB20@225            DB20@200       DB20@275          DB20@275    41.227057       1.222057       1.222057           Preview FAIL                       True          640                  0                                
+     0                            Current         DB16@150            DB16@150       DB16@150          DB16@150    42.088964       1.368250       1.368250           Preview FAIL                       True          640                  0                                
+     4         DB12 family · area seed ×1          DB12@50             DB12@50        DB12@75           DB12@75    59.187606            inf            NaN REJECTED / UNAVAILABLE                       True            0                  0 Minimum clear bar spacing fails
+     5      DB12 family · area seed ×1.15          DB12@50             DB12@50        DB12@50           DB12@50    71.025127            inf            NaN REJECTED / UNAVAILABLE                       True            0                  0 Minimum clear bar spacing fails
+     6      DB12 family · area seed ×0.85          DB12@75             DB12@50        DB12@75           DB12@75    53.268845            inf            NaN REJECTED / UNAVAILABLE                       True            0                  0 Minimum clear bar spacing fails
+source rows 640 elements 160 total trials 19
+numeric within limits 9
+rechecked native rows 10240
+current 42.088963977693645 1.3682501512673033
+rank1 47.35008447490535 0.9949285815238802
+Targeted failing mats · same bar {'AreaElem': 'E09-01', 'Joint': '294', 'OutputCase': 'QA synthetic', 'StepType': 'Max', 'StepNum': np.int64(0), 'X (m)': np.float64(12.5), 'Y (m)': np.float64(1.5)}                             Check Status  Max D/C         Case Step  X (m)  Y (m) AreaElem Joint  Failed nodes  Review nodes
+               Shear · transverse   PASS 0.000000 QA synthetic  Max   0.00    0.0   E00-00     0             0             0
+             Shear · longitudinal   PASS 0.000000 QA synthetic  Max   0.00    0.0   E00-00     0             0             0
+          Direct N–M · transverse   PASS 0.787497 QA synthetic  Max  12.50    0.0   E09-00   289             0             0
+        Direct N–M · longitudinal   PASS 0.778078 QA synthetic  Max  12.50    0.0   E09-00   289             0             0
+    Flexural minimum · transverse REVIEW 0.914456 QA synthetic  Max  10.00    0.0   E07-00   225             0            24
+  Flexural minimum · longitudinal REVIEW 0.994929 QA synthetic  Max  11.25    0.0   E08-00   257             0            32
+  Flexural shear tie · transverse   PASS 0.896673 QA synthetic  Max  12.50    0.0   E09-00   289             0             0
+Flexural shear tie · longitudinal   PASS 0.851593 QA synthetic  Max  12.50    0.0   E09-00   289             0             0
+              Temperature minimum   PASS 0.214323 QA synthetic  Max   0.00    0.0   E00-00     0             0             0
+                      Bar spacing   PASS 0.333333 QA synthetic  Max   0.00    0.0   E00-00     0             0             0
+Targeted failing mats · larger bar {'AreaElem': 'E09-01', 'Joint': '294', 'OutputCase': 'QA synthetic', 'StepType': 'Max', 'StepNum': np.int64(0), 'X (m)': np.float64(12.5), 'Y (m)': np.float64(1.5)}                             Check Status  Max D/C         Case Step  X (m)  Y (m) AreaElem Joint  Failed nodes  Review nodes
+               Shear · transverse   PASS 0.000000 QA synthetic  Max   0.00    0.0   E00-00     0             0             0
+             Shear · longitudinal   PASS 0.000000 QA synthetic  Max   0.00    0.0   E00-00     0             0             0
+          Direct N–M · transverse   PASS 0.787497 QA synthetic  Max  12.50    0.0   E09-00   289             0             0
+        Direct N–M · longitudinal   PASS 0.759871 QA synthetic  Max  12.50    0.0   E09-00   289             0             0
+    Flexural minimum · transverse REVIEW 0.914456 QA synthetic  Max  10.00    0.0   E07-00   225             0            24
+  Flexural minimum · longitudinal REVIEW 0.971465 QA synthetic  Max  11.25    0.0   E08-00   257             0            32
+  Flexural shear tie · transverse   PASS 0.896673 QA synthetic  Max  12.50    0.0   E09-00   289             0             0
+Flexural shear tie · longitudinal   PASS 0.817529 QA synthetic  Max  12.50    0.0   E09-00   289             0             0
+              Temperature minimum   PASS 0.214323 QA synthetic  Max   0.00    0.0   E00-00     0             0             0
+                      Bar spacing   PASS 0.333333 QA synthetic  Max   0.00    0.0   E00-00     0             0             0
+DB16 family · area seed ×1 {'AreaElem': 'E09-01', 'Joint': '294', 'OutputCase': 'QA synthetic', 'StepType': 'Max', 'StepNum': np.int64(0), 'X (m)': np.float64(12.5), 'Y (m)': np.float64(1.5)}                             Check Status  Max D/C         Case Step  X (m)  Y (m) AreaElem Joint  Failed nodes  Review nodes
+               Shear · transverse   PASS 0.000000 QA synthetic  Max   0.00    0.0   E00-00     0             0             0
+             Shear · longitudinal   PASS 0.000000 QA synthetic  Max   0.00    0.0   E00-00     0             0             0
+          Direct N–M · transverse   PASS 0.787497 QA synthetic  Max  12.50    0.0   E09-00   289             0             0
+        Direct N–M · longitudinal   PASS 0.774799 QA synthetic  Max  12.50    0.0   E09-00   289             0             0
+    Flexural minimum · transverse REVIEW 0.914456 QA synthetic  Max  10.00    0.0   E07-00   225             0            24
+  Flexural minimum · longitudinal REVIEW 0.990739 QA synthetic  Max  11.25    0.0   E08-00   257             0            32
+  Flexural shear tie · transverse   PASS 0.896673 QA synthetic  Max  12.50    0.0   E09-00   289             0             0
+Flexural shear tie · longitudinal   PASS 0.851593 QA synthetic  Max  12.50    0.0   E09-00   289             0             0
+              Temperature minimum   PASS 0.214323 QA synthetic  Max   0.00    0.0   E00-00     0             0             0
+                      Bar spacing   PASS 0.333333 QA synthetic  Max   0.00    0.0   E00-00     0             0             0

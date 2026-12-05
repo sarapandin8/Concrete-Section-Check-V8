@@ -274,8 +274,14 @@ def render():
         st.caption(f'{qualified:,} of {len(source):,} source records qualify for this N=0 reference. Unavailable reference ratios do not mean zero demand.')
         if view==MINIMUM_VIEW:
             st.caption('This is a sufficient 1.33Mu screen. Red means the stronger screen is exceeded; the lesser Mcr branch has not been evaluated, so minimum reinforcement remains REVIEW.')
+    from concrete_pmm_pro.visualization.slab_smooth116 import MODES, NOTE, steel_figures
+    display_mode=st.radio('Contour display',MODES,horizontal=True,key='slab56_smooth116_display') if not is_study else MODES[0]
     selected=element_envelope(plotted,view=view,case=case)
-    fig=study_plan(result,study,basis=basis,view=view,case=case) if is_study else plan_figure(result,view=view,case=case)
+    fig=study_plan(result,study,basis=basis,view=view,case=case) if is_study else plan_figure(result,view=view,case=case,display_mode=display_mode)
+    iso128=not is_study and display_mode!=MODES[0] and st.checkbox('Show display isolines',value=False,key='slab128_isolines')
+    if iso128:
+        from concrete_pmm_pro.visualization.slab_visualpro128 import add_isolines
+        add_isolines(fig,result,selected,[.25,.5,.75,1.,1.25,1.5,2.,3.,5.])
     # Same local horizontal-scroll pattern as the accepted SLS53 charts.
     st.html('''<style>.slab56-chart-hint{display:none}
       @media screen and (max-width:760px){
@@ -284,15 +290,31 @@ def render():
         .st-key-slab_shell56_plot [data-testid="stPlotlyChart"]{min-width:860px}
         .slab56-chart-hint{display:block;color:#64748b;font-size:12px}
       }</style><div class="slab56-chart-hint">Scroll the map horizontally to view the full deck.</div>''')
+    inspect=not is_study and st.checkbox('Inspect local section / source record',value=False,key='slab117_inspect')
+    if inspect:
+        from concrete_pmm_pro.visualization.slab_visual117 import context_token,add_pick_points
+        from concrete_pmm_pro.ui.slab_visual117 import render as render_inspector
+        token=context_token(result,view,case)
+        add_pick_points(fig,result,token)
     with st.container(key='slab_shell56_plot'):
-        st.plotly_chart(fig,width="stretch",key="slab_shell55_strength56_plan",
+        event=st.plotly_chart(fig,width="stretch",key="slab_shell55_strength56_plan" if not inspect else 'slab117_pick_'+token,
+            **({'on_select':'rerun','selection_mode':'points'} if inspect else {}),
             config={"displaylogo":False,"scrollZoom":False,
                 "toImageButtonOptions":{"format":"png","filename":"Deck_Slab_Check","width":1440,"height":575,"scale":2}})
+    if inspect:render_inspector(result,selected,case,token,event)
     if is_study:
         st.caption(('Peak study: remaining original corners; purple crosses mark omitted node/case groups. ' if basis==sensitivity.FILTERED else 'Zone study: signed mean actions after peak screening, maximum case/step per zone. Diamond marks the sampling centroid. ')+
             'D/C is a numeric screen. Grey denotes unresolved / unavailable values. Original forces remain in the study audit.')
     else:
         st.caption("Element envelope = maximum retained corner/case, with connection nodes and bearing end zones excluded. Dotted lines locate connections; shaded end strips show the bearing exclusions. D/C = 1 is the check limit. Color spacing is logarithmic; hover shows actual D/C. Grey also denotes unresolved applicability, incomplete coverage or fully excluded elements.")
+    if not is_study:
+        if display_mode != MODES[0]: st.caption(NOTE)
+        if st.checkbox('Show four required-steel maps',value=False,key='slab56_fourmats116'):
+            st.caption('Existing N–M field required As, not an independent final code design. Common mm²/m scale; grey = unavailable. '+NOTE)
+            figs=steel_figures(result,case,display_mode,isolines=iso128)
+            for pair in (('Top longitudinal','Top transverse'),('Bottom longitudinal','Bottom transverse')):
+                for col,mat in zip(st.columns(2),pair):
+                    with col: st.plotly_chart(figs[mat],width='stretch',key='slab56_four116_'+mat)
     st.caption("The all-case status above is unchanged by graph filters. Required steel includes the selected N–M field and shrinkage minimum only. Overall section maps the maximum known component; this is not a combined N–M–V resistance ratio.")
     if is_study:st.caption('Nominal reinforcement summary below: unchanged by the study view.')
     compact=result['summary'].copy()

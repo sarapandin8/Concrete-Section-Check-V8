@@ -149,7 +149,7 @@ def source_signature(state, metadata=None, include_figures=True, include_appendi
     prefixes = ('girder_prestress_', 'girder_strand_', 'girder_code_loss_',
                 'girder_tension_limit_', 'girder_sls_diagram_limit_profile_',
                 'section_assembly_', 'slab_shell55_', 'result_summary_beam_girder_sls_')
-    keys.update(k for k in state if str(k).startswith(prefixes))
+    keys.update(k for k in state if str(k).startswith(prefixes) and not str(k).startswith('slab_shell55_report123_'))
     from concrete_pmm_pro.ui import analysis_page as ap, igird_member_results as mr
     from concrete_pmm_pro.serviceability import girder_deflect70 as deform
     from concrete_pmm_pro.io.girder_deflect70 import BANK_KEY, ERROR_KEY
@@ -456,6 +456,7 @@ def build_calculation_report(state, metadata=None):
                         'External N (kN)', 'External total Mx (kN-m)', 'Pe final (kN)', 'yps eff (mm)',
                         'Locked-in Mx (kN-m)', 'Composite Mx (kN-m)', 'Locked-in pre-composite stress (MPa)',
                         'Final prestress stress (MPa)', 'Composite increment stress (MPa)', 'Total stress (MPa)', 'Basis note', 'Reference review']
+                fields += ['Section region', 'Solid fill fraction', 'SLS station basis A (mm2)', 'SLS station basis I (mm4)', 'SLS station basis yc (mm)', 'Precast A (mm2)', 'Precast I (mm4)', 'Precast yc (mm)', 'Composite A (mm2)', 'Composite I (mm4)', 'Composite yc (mm)']
                 for record in points[[c for c in fields if c in points]].to_dict('records'):
                     c8.table(stage + f' stress components at x={x} m', fields_table(record),
                         'Stored station stress decomposition; prestress counted once')

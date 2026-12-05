@@ -193,7 +193,7 @@ def apply_igird_report_layout(fig) -> None:
     lines = (fig.layout.meta or {}).get('igird_report_note')
     if lines:
         fig.update_layout(margin={'t':max(int(fig.layout.margin.t or 0),140),
-                                  'b':max(int(fig.layout.margin.b or 0),176)},
+                                  'b':max(int(fig.layout.margin.b or 0),176+18*max(0,len(lines)-3))},
                           legend={'y':-.27})
     if (fig.layout.meta or {}).get('igird_maxmin_check'):
         # Three short legend entries fit a 1100-px workspace with its sidebar.

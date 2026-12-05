@@ -5,7 +5,7 @@ import textwrap
 import pandas as pd
 import plotly.graph_objects as go
 
-from .span_coverage import show_span
+from .span_coverage import show_span, coverage_note
 
 COLORS = {'top': '#1565c0', 'bottom': '#008577', 'compression': '#c62828',
           'tension': '#c2185b', 'governing': '#263238'}
@@ -22,6 +22,7 @@ def apply_sls_layout(fig):
 def stress_figure(case_result, *, stage, component, span_m, context_label=''):
     split = case_result['split']
     data = case_result['raw']
+    raw = data
     fig = go.Figure()
     fibers = []
     if not split.empty:
@@ -34,6 +35,28 @@ def stress_figure(case_result, *, stage, component, span_m, context_label=''):
         for name, col in [('Top', 'Top total (MPa)'), ('Bottom', 'Bottom total (MPa)')]:
             points = data.sort_values('Station x (m)', kind='stable')
             fibers.append((name, points['Station x (m)'].tolist(), points[col].tolist()))
+    # Every raw row represents one expected point per material fiber. In
+    # native CSI data the Excel row is unique within a review case. Join only
+    # on that identity (never x alone: Before and After may share x).
+    if not split.empty and 'CSI source row' in raw and raw['CSI source row'].notna().all() and raw['CSI source row'].is_unique:
+        expected = raw.sort_values(['Station x (m)', 'CSI source row'], kind='stable')
+        aligned = []
+        for name in ('Top', 'Bottom'):
+            points = data.loc[data['Fiber'].astype(str).str.startswith(name)]
+            if 'CSI source row' in points and points['CSI source row'].is_unique:
+                keyed = points.set_index('CSI source row')
+                values = []
+                for _, row in expected.iterrows():
+                    key = row['CSI source row']
+                    value = float('nan')
+                    if key in keyed.index and float(keyed.loc[key, 'Station x (m)']) == float(row['Station x (m)']):
+                        value = keyed.loc[key, 'Total stress (MPa)']
+                    values.append(value)
+                aligned.append((name, expected['Station x (m)'].tolist(), values))
+            else:
+                # Ambiguous identities are not safe to map onto native rows.
+                aligned.append((name, expected['Station x (m)'].tolist(), [float('nan')]*len(expected)))
+        fibers = aligned
     for name, x, y in sorted(fibers):
         fig.add_trace(go.Scatter(x=x, y=y, name=name+' fiber', mode='lines+markers',
             line={'color': COLORS[name.lower()], 'width': 2.6, 'dash': 'solid' if name == 'Top' else 'dash'},
@@ -76,4 +99,29 @@ def stress_figure(case_result, *, stage, component, span_m, context_label=''):
                'linecolor': '#cbd5e1', 'gridcolor': '#e8edf3', 'zeroline': True,
                'zerolinecolor': '#64748b', 'zerolinewidth': 1.2, 'automargin': True})
     apply_sls_layout(fig)
-    return show_span(fig, span_m, select=lambda t: t.name if t.name in {'Top fiber', 'Bottom fiber'} else None)
+    fig = show_span(fig, span_m, select=lambda t: t.name if t.name in {'Top fiber', 'Bottom fiber'} else None)
+    def finite(value):
+        try:
+            return math.isfinite(float(value))
+        except (ValueError, TypeError):
+            return False
+    counts = {t.name: sum(finite(x) and finite(y) for x,y in zip(t.x,t.y))
+              for t in fig.data if t.name in {'Top fiber','Bottom fiber'}}
+    fig.update_layout(meta={**dict(fig.layout.meta or {}), 'sls_plot_rows': {
+        'expected_per_fiber': len(raw), 'finite_top': counts.get('Top fiber',0),
+        'finite_bottom': counts.get('Bottom fiber',0),
+        'station_coordinates': int(raw['Station x (m)'].nunique())}})
+    return fig
+
+
+def stress_coverage_message(fig):
+    audit = (fig.layout.meta or {}).get('sls_plot_rows', {})
+    if not audit:
+        return '', ''
+    expected = audit['expected_per_fiber']
+    summary = (f"Selected case: {expected} result rows · {audit['station_coordinates']} distinct station coordinates · "
+               f"Top {audit['finite_top']}/{expected} · Bottom {audit['finite_bottom']}/{expected} finite points.")
+    warning = coverage_note(fig)
+    if expected == 0 or any(audit[k] != expected for k in ('finite_top','finite_bottom')):
+        warning = ('Incomplete stress curves; no missing stress is inferred. ' + warning).strip()
+    return summary, warning

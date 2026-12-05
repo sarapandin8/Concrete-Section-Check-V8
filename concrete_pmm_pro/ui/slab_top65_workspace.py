@@ -226,6 +226,13 @@ def render(*, analysis_engine=engine):
         _mats(result)
         _code_review(result)
         _proposal(result)
+        if group == 'Reinforcement':
+            from concrete_pmm_pro.ui.slab_advisor118 import render as render_advisor
+            render_advisor(result)
+            from concrete_pmm_pro.ui.slab_optimize119 import render as render_zoning
+            render_zoning(result)
+            from concrete_pmm_pro.ui.slab_crack121 import render as render_crack
+            render_crack(result)
     if not result['required_actions'].empty:
         with st.expander('Required actions', expanded=False):
             st.dataframe(result['required_actions'], hide_index=True, width='stretch')
@@ -249,13 +256,15 @@ def render(*, analysis_engine=engine):
         case = st.selectbox('Load case', cases, key='slab_shell55_aashto62_case')
     with controls[2]:
         mode = st.selectbox('Chart', ['Plan map', 'Station D/C'], key='slab_shell55_top65_chart')
+    from concrete_pmm_pro.visualization.slab_smooth116 import MODES, NOTE
+    display_mode = st.radio('Contour display', MODES, horizontal=True, key='slab_top116_display') if mode == 'Plan map' else MODES[0]
     adapted = engine.map_adapter(result, view)
     selected = element_envelope(adapted, view='Overall section', case=case)
     try:
-        fig = plots.plan(result, adapted, view, case) if mode == 'Plan map' else plots.profile(adapted, view, case)
+        fig = plots.plan(result, adapted, view, case, display_mode=display_mode) if mode == 'Plan map' else plots.profile(adapted, view, case)
     except ValueError as exc:
         st.info(str(exc))
-        fig = plots.plan(result, adapted, view, case)
+        fig = plots.plan(result, adapted, view, case, display_mode=display_mode)
     st.html('''<style>@media screen{
       .st-key-slab_top65_plot{overflow-x:auto;max-width:100%}
       .st-key-slab_top65_plot [data-testid="stPlotlyChart"]{min-width:860px}
@@ -263,7 +272,8 @@ def render(*, analysis_engine=engine):
     with st.container(key='slab_top65_plot'):
         st.plotly_chart(fig, width='stretch', key='slab_shell55_aashto62_plan',
             config=export_config())
-    st.caption('D/C=1 is the limit. Plan = retained actual corner/case maxima per element; grey = excluded / unresolved. Station D/C = known maximum at each physical station, with gaps and separate scope markers. No smoothing or averaging. Shear/tie include matching support-face samples. Filters do not change the all-case summary.')
+    st.caption('D/C=1 is the limit. Plan = retained actual corner/case maxima per element; grey = excluded / unresolved. Station D/C = known maximum at each physical station, with gaps and separate scope markers. Raw engineering values are not averaged. Shear/tie include matching support-face samples. Filters do not change the all-case summary.')
+    if display_mode != MODES[0]: st.caption(NOTE)
     st.caption('G1, G2, … follow the imported girder connection order. Bearing CL / inside-face references use the existing confirmed project offsets; open squares mark reference intersections, not bearing footprints. Station envelopes span the slab width; girder coordinates are plan references. Use the chart camera icon for a scalable SVG print export.')
     show = result['summary'].loc[result['summary'].Check.isin(visible)].copy()
     show['Case / step'] = show.Case+' / '+show.Step

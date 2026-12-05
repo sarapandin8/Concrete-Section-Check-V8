@@ -14,6 +14,13 @@ WEB_GEOMETRY="_igird_endsection_web_geometry"
 TRACE_COLUMNS=["Section region","Solid fill fraction","Physical girder x (m)","Physical girder length (m)",
     "Section Acp mm2","Section Pcp mm","Section geometry version","End section acceptance","End section review","Section boundaries (m)"]
 
+def station_domain_issue(state, frame, *, source="ULS loads"):
+    if not ends.enabled(state):
+        return None
+    from concrete_pmm_pro.ui import analysis_page as ap
+    span = ap._beam_uls_span_length_from_state(state, is_building=False)
+    return ends.station_domain_issue(state, frame.to_dict("records"), span, source=source)
+
 def at_station(state,x_m):
     from concrete_pmm_pro.analysis.igird_slab_layers import parameters
     effective=parameters(state)
@@ -100,9 +107,9 @@ def station_figure(frame_argument):
             fig=fn(*args,**kwargs);frame=signature.bind_partial(*args,**kwargs).arguments.get(frame_argument)
             if frame is None or frame.empty or "Section region" not in frame: return fig
             regions={}
-            for _,row in frame.iterrows():
-                try: x=float(str(row.get("Governing x")).replace(" m",""))
-                except (ValueError,TypeError): continue
+            from concrete_pmm_pro.visualization.igird_uls_coverage108 import result_stations
+            for (_,row),x in zip(frame.iterrows(),result_stations(frame)):
+                if not math.isfinite(x): continue
                 regions[(str(row.get("Case")),round(x,6))]=str(row.get("Section region") or "UNAVAILABLE")
             for trace in fig.data:
                 if trace.customdata is None or trace.x is None or not trace.hovertemplate: continue
