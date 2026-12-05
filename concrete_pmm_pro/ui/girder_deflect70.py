@@ -99,7 +99,7 @@ def render(*, build_curves, span_m):
             'custom_limit_mm': custom, 'transfer_limit_mm': transfer, 'construction_limit_mm': construction}
         try:
             with st.spinner('Calculating precast stages and checking imported Service envelopes…'):
-                result = engine.calculate(st.session_state, build_curves(), span_m)
+                result = engine.calculate(st.session_state, build_curves(), span_m, allow_partial_service=True)
             st.session_state[engine.RESULT_KEY] = result
         except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
             st.session_state.pop(engine.RESULT_KEY, None)
@@ -142,6 +142,8 @@ def render(*, build_curves, span_m):
         st.plotly_chart(figure(result, stage, girder), width='stretch', key='girder_deflect70_chart')
     if service:
         st.caption('WebTop Vert is used as exported, with source signs retained and length units converted to mm. Envelope Max/Min are pointwise bounds. No app camber, LL, impact factor, bearing-chord correction or additional creep is applied.')
+        for issue in result.get('service_span_issues', []):
+            st.warning(issue)
         if not result['service_available']:
             st.warning('Service has no current imported SLS girder envelope. No generated Service curve is substituted.')
     else:

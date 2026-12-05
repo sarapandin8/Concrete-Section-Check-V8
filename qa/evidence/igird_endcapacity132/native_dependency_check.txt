@@ -1,0 +1,30 @@
+{
+  "mode": "ENDCAPACITY132 local runtime dependency check; not native acceptance",
+  "installed": {
+    "streamlit": null,
+    "starlette": "1.6.0",
+    "plotly": null,
+    "kaleido": null,
+    "python-docx": "1.2.0",
+    "pandas": "2.2.3",
+    "pyarrow": null,
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "pydantic": "2.13.4",
+    "shapely": null,
+    "osqp": null,
+    "pytest": null,
+    "openpyxl": "3.1.5"
+  },
+  "blockers": [
+    "streamlit: expected 1.61.0, installed MISSING",
+    "starlette: expected 1.3.1, installed 1.6.0",
+    "plotly: expected 5.24.1, installed MISSING",
+    "kaleido: expected 0.2.1, installed MISSING",
+    "pyarrow: MISSING",
+    "shapely: MISSING",
+    "osqp: MISSING",
+    "pytest: MISSING"
+  ]
+}
+BLOCKED: use an approved isolated Python 3.12 environment. No packages installed.

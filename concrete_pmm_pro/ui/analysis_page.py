@@ -9163,6 +9163,9 @@ def _beam_uls_igird_station_capacity_diagram_dataframe(
     span = _beam_uls_span_length_from_state(state, is_building=False)
     demands = native_csi_diagram_rows(active_df, member_length_m=span)
     demands = igird_station_section.geometry_diagram_demands(state, demands)
+    if check_name in ("Shear", "Torsion"):
+        from concrete_pmm_pro.visualization.igird_shear_span133 import zone_diagram_demands
+        demands = zone_diagram_demands(demands, _beam_uls_shear_reinforcement_dataframe_from_state(state), length=span)
     existing = {(str(row.get("Case")), _beam_uls_shear_row_x_m(row)): row.to_dict()
         for _, row in check_df.iterrows() if row.get("Station type") not in {"DIAGRAM BOUNDARY", "CRITICAL SHEAR SECTION"}}
     metric = "φVn kN" if check_name == "Shear" else "φTn kN-m"
@@ -9177,8 +9180,9 @@ def _beam_uls_igird_station_capacity_diagram_dataframe(
             demand["__Capacity diagram"] = True
             result = evaluate(state, demand, strength_route=strength_route)
         note = "Capacity diagram only; the original threshold/design decision is unchanged."
-        source_type = ("Interpolated actions at geometry change — diagram only" if source.get("__Geometry sample", False) == True else
-            "Shared physical endpoint — diagram only" if source.get("__Shared CSI endpoint") else "Original station actions — capacity diagram only")
+        source_type = ("Interpolated actions at stirrup zone edge — diagram only" if source.get("__Zone sample", False) == True else
+            "Interpolated actions at geometry change — diagram only" if source.get("__Geometry sample", False) == True else
+            "Shared physical endpoint — diagram only" if source.get("__Shared CSI endpoint", False) == True else "Original station actions — capacity diagram only")
         rows.append({**result, "Case": key[0], "Governing x": _format_beam_uls_x(key[1]),
             "Station x (m)": key[1],
             "Station type": "CAPACITY DIAGRAM", "Status": "DIAGRAM ONLY", "D/C value": float("nan"),
@@ -11730,6 +11734,7 @@ def _beam_uls_check_input_hash(
         interface_entry = interface_entry if isinstance(interface_entry, Mapping) else {}
         base = _beam_uls_hash_payload({
             "base": base, "version": igird_shear_section.RESULT_VERSION,
+            "capacity_diagram_policy": "FULLSPAN133",
             "longitudinal_development": igird_longitudinal_development_settings(state),
             "longitudinal_materials": _beam_uls_get_state_value(state, "rebar_materials", []),
             "physical_geometry": igird_shear_section.geometry_signature(state),
@@ -13414,7 +13419,7 @@ def _make_beam_uls_flexure_preview_figure(
     )
     if flexure_preview_df is None or flexure_preview_df.empty:
         fig.update_layout(title={"text": f"Flexure Check — Strength ULS<br><sup>{code_label} · demand only — φMn not ready</sup>"})
-        return show_span(fig, member_length_m, select=uls_series)
+        return show_span(fig, member_length_m, select=uls_series, strict_model_span=True)
 
     preview_df = flexure_preview_df.copy()
     from concrete_pmm_pro.visualization.igird_uls_coverage108 import result_stations, gap_rows
@@ -13432,7 +13437,7 @@ def _make_beam_uls_flexure_preview_figure(
     capacity_df = station_df[station_df["__capacity_kNm"].notna()].copy()
     if capacity_df.empty and not developed_route:
         fig.update_layout(title={"text": f"Flexure Check — Strength ULS<br><sup>{code_label} · demand only — φMn not ready</sup>"})
-        return show_span(fig, member_length_m, select=uls_series)
+        return show_span(fig, member_length_m, select=uls_series, strict_model_span=True)
 
     capacity_df = capacity_df.sort_values(["Case", "__x_m"], kind="stable")
     path_df = (gap_rows(active_df, station_df, metric="__capacity_kNm") if developed_route else station_df).sort_values(["Case", "__x_m"], kind="stable")
@@ -13510,7 +13515,7 @@ def _make_beam_uls_flexure_preview_figure(
         mark_unavailable_capacity(fig, path_df, metric="__capacity_kNm", label="φMn")
         mark_flexure_gap_segments(fig, path_df)
     fig.update_layout(title={"text": f"Flexure Check — Strength ULS<br><sup>{code_label} · demand vs φMn</sup>"})
-    return show_span(fig, member_length_m, select=uls_series)
+    return show_span(fig, member_length_m, select=uls_series, strict_model_span=True)
 
 
 @igird_station_section.station_figure("shear_check_df")
@@ -21073,6 +21078,8 @@ def _make_girder_full_length_sls_figure(df: pd.DataFrame, *, stage_label: str) -
     compression_limit, tension_limit, profile_label = _girder_sls_diagram_limit_summary(stage_label)
     x_min = float(x.min())
     x_max = float(x.max())
+    if st.session_state.get("section_preset_key") == "parametric_i_girder":
+        x_min, x_max = 0.0, _girder_sls_span_length_from_session([])
     if abs(x_max - x_min) <= 1e-9:
         x_min -= 0.5
         x_max += 0.5
@@ -21174,6 +21181,11 @@ def _make_girder_full_length_sls_figure(df: pd.DataFrame, *, stage_label: str) -
         yaxis_title="Stress (MPa) — compression negative / tension positive",
         bottom_margin=126,
     )
+    if st.session_state.get("section_preset_key") == "parametric_i_girder":
+        from concrete_pmm_pro.visualization.span_coverage import show_span
+        show_span(fig, _girder_sls_span_length_from_session([]),
+            select=lambda t: t.name if "stress" in str(t.name).lower() and "governing" not in str(t.name).lower() else None,
+            strict_model_span=True)
     return fig
 
 
@@ -22118,6 +22130,9 @@ def _make_girder_deflection_figure(curve_df: pd.DataFrame, *, stage_label: str) 
     )
     fig.update_xaxes(showgrid=True, gridcolor="rgba(0,0,0,0.14)", ticks="outside")
     fig.update_yaxes(showgrid=True, gridcolor="rgba(0,0,0,0.14)", zeroline=True, zerolinecolor="rgba(0,0,0,0.28)", ticks="outside")
+    if st.session_state.get("section_preset_key") == "parametric_i_girder":
+        from concrete_pmm_pro.visualization.span_coverage import show_span
+        show_span(fig, _girder_sls_span_length_from_session([]), strict_model_span=True)
     return fig
 
 
@@ -23371,6 +23386,8 @@ def _girder_sls_tension_limit_trace_for_graph(stage_label: str, df: pd.DataFrame
         return [0.0, 1.0], [float(tension_limit), float(tension_limit)], profile_label
     x_min = float(pd.to_numeric(df["Station x (m)"], errors="coerce").min())
     x_max = float(pd.to_numeric(df["Station x (m)"], errors="coerce").max())
+    if st.session_state.get("section_preset_key") == "parametric_i_girder":
+        x_min, x_max = 0.0, _girder_sls_span_length_from_session([])
     if abs(x_max - x_min) <= 1e-9:
         x_min -= 0.5
         x_max += 0.5

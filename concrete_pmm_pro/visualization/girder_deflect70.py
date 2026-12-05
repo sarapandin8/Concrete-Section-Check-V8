@@ -61,4 +61,4 @@ def figure(result, stage, girder=None):
     apply_sls_layout(fig)
     fig.update_layout(legend={'orientation': 'h', 'entrywidth': 230, 'itemwidth': 35, 'y': -.23, 'traceorder': 'normal'})
     names = set(data['Curve'])
-    return show_span(fig, span, select=lambda t: t.name if t.name in names else None)
+    return show_span(fig, span, select=lambda t: t.name if t.name in names else None, strict_model_span=True)

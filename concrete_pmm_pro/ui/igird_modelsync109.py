@@ -7,6 +7,8 @@ from concrete_pmm_pro.analysis import igird_modelsync109 as sync
 def render(span, *, declarations=False, scope='analysis'):
     s=st.session_state
     if s.get('section_preset_key')!='parametric_i_girder':return
+    if s.get('igird_template_zone_resize133'):
+        st.info(s['igird_template_zone_resize133'])
     report=sync.audit(s,span)
     if not report['issues'] and not declarations:return
     if report['issues']:

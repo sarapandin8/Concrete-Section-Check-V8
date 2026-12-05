@@ -107,6 +107,10 @@ def make_member_flexure_figure(state, rows, frame, *, member, code_label, case_n
             mapping[trace.name] = labels[number-1] if number <= len(labels) else ''
     if mapping:
         fig.update_layout(meta={**dict(fig.layout.meta or {}), 'member_case_legend':mapping})
+    from concrete_pmm_pro.ui.igird_flexure_workspace import zero_L_are_cut_ends
+    if state.get('section_preset_key') == 'parametric_i_girder' and zero_L_are_cut_ends(state, length=span):
+        from concrete_pmm_pro.visualization.igird_cut_zero133 import close_cut_ends
+        close_cut_ends(fig, length=span)
     return titled_figure(fig,member,case_name=case_name)
 
 

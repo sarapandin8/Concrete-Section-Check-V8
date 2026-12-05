@@ -39,7 +39,7 @@ def render_missing_capacity(frame):
     import streamlit as st
     table=missing_capacity_table(frame)
     if table.empty: return
-    st.info("The red capacity curve stops where the stored section has no available φMn. Check the blue demand separately against the original source rows. Missing resistance is not zero capacity.")
+    st.info("The calculated capacity segment stops where the stored section has no available φMn. Any dotted cut-end closure is a plotting convention only. Check the blue demand separately against the original source rows. Missing resistance is not zero capacity.")
     developed=table[table["All strand credit zero"] & table["All ordinary bar credit zero"] & table["Capacity status"].eq("NO EQUILIBRIUM")]
     if not developed.empty:
         r=developed.iloc[0]

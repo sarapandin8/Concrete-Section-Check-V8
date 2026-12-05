@@ -275,7 +275,22 @@ def make_bound_figures(state, package, *, family, member, check_name, code_label
             fig.layout.annotations = tuple(a for a in fig.layout.annotations if a.name != 'igird_report_note')
             add_igird_report_note(fig, [*lines, coverage_text])
         from concrete_pmm_pro.visualization.span_coverage import show_span, uls_series
-        figures[step] = show_span(fig, span, select=uls_series)
+        if check_name == 'Flexure':
+            from concrete_pmm_pro.ui.igird_flexure_workspace import zero_L_are_cut_ends
+            if state.get('section_preset_key') == 'parametric_i_girder' and zero_L_are_cut_ends(state, length=span):
+                from concrete_pmm_pro.visualization.igird_endcapacity132 import endpoint_review, annotate_end_review
+                annotate_end_review(fig, endpoint_review(rows, checked, length=span))
+        figures[step] = show_span(fig, span, select=uls_series, strict_model_span=True)
+        if check_name in ('Shear', 'Torsion', 'Shear + Torsion') and state.get('section_preset_key') == 'parametric_i_girder':
+            from concrete_pmm_pro.visualization.igird_shear_span133 import annotate_layout
+            annotate_layout(fig, ap._beam_uls_shear_reinforcement_dataframe_from_state(state), length=span)
+        if check_name == 'Flexure' and not utilization and state.get('section_preset_key') == 'parametric_i_girder' and zero_L_are_cut_ends(state, length=span):
+            from concrete_pmm_pro.visualization.igird_cut_zero133 import close_cut_ends, NOTE
+            close_cut_ends(fig, length=span)
+            if (fig.layout.meta or {}).get('cut_zero_plot133'):
+                lines = list((fig.layout.meta or {}).get('igird_report_note', []))
+                fig.layout.annotations = tuple(a for a in fig.layout.annotations if a.name != 'igird_report_note')
+                add_igird_report_note(fig, [lines[0] + " " + NOTE, *lines[1:]])
     return figures
 
 

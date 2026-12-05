@@ -211,7 +211,7 @@ def make_overview_figure(active_df, frame, *, check_name, code_label, span_m, in
         add_igird_report_note(fig, [
             '○ = below threshold / verified zero Tu; × = numerical check unavailable. Status markers are not D/C=0.',
             'Original case/check D/C and acceptance decisions are retained. See the station audit for omitted ratios.'])
-    return show_span(fig, span_m, select=uls_series)
+    return show_span(fig, span_m, select=uls_series, strict_model_span=True)
 
 
 def make_torsion_case_figure(active_df, frame, *, case, code_label, span_m,
@@ -259,7 +259,7 @@ def make_torsion_case_figure(active_df, frame, *, case, code_label, span_m,
     if member_name:
         from concrete_pmm_pro.ui.igird_member_results import titled_figure
         fig = titled_figure(fig,member_name,case_name=case)
-    return show_span(fig, span_m, select=uls_series)
+    return show_span(fig, span_m, select=uls_series, strict_model_span=True)
 
 
 def make_shear_case_figure(active_df, frame, *, case, code_label, span_m,
@@ -292,7 +292,7 @@ def make_shear_case_figure(active_df, frame, *, case, code_label, span_m,
     if member_name:
         from concrete_pmm_pro.ui.igird_member_results import titled_figure
         fig = titled_figure(fig, member_name, case_name=case)
-    return show_span(fig, span_m, select=uls_series)
+    return show_span(fig, span_m, select=uls_series, strict_model_span=True)
 
 
 def make_strength_all_cases_figure(active_df, frame, *, check_name, code_label,
@@ -356,7 +356,7 @@ def make_strength_all_cases_figure(active_df, frame, *, check_name, code_label,
         f"All-case control ({control['basis']}): {ratio_text(control['ratio'])} @ {location}; {control['failed_rows']} FAIL, {control['review_rows']} REVIEW.",
         'Full cases: hover / source key. ×: unavailable resistance. Thresholds are not strength.'])
     fig.update_xaxes(range=[0., span_m])
-    return show_span(fig, span_m, select=uls_series)
+    return show_span(fig, span_m, select=uls_series, strict_model_span=True)
 
 
 def render_strength_chart(active_df, frame, *, check_name, code_label, state, boundary=None, critical=None, diagram=None, key_prefix="", member_name="", selected_case=None, source_context_df=None, allow_maxmin=True, all_cases=False):
@@ -450,6 +450,9 @@ def render_strength_chart(active_df, frame, *, check_name, code_label, state, bo
     if member_name:
         from concrete_pmm_pro.ui.igird_member_results import titled_figure
         fig = titled_figure(fig, member_name,case_name='All load cases' if all_cases else selected_case)
+    from concrete_pmm_pro.visualization.igird_shear_span133 import annotate_layout
+    if st.session_state.get("section_preset_key") == "parametric_i_girder":
+        annotate_layout(fig, ap._beam_uls_shear_reinforcement_dataframe_from_state(st.session_state), length=span)
     ap._render_beam_uls_browser_plotly_figure(fig,interactive=True)
     if view == "Overview — utilization":
         if check_name == 'Torsion':
@@ -472,6 +475,9 @@ def render_combined_chart(frame, *, code_label, member_name="", selected_case=No
     if member_name:
         from concrete_pmm_pro.ui.igird_member_results import titled_figure
         fig = titled_figure(fig,member_name,case_name=selected_case)
+    from concrete_pmm_pro.visualization.igird_shear_span133 import annotate_layout
+    if st.session_state.get("section_preset_key") == "parametric_i_girder":
+        annotate_layout(fig, ap._beam_uls_shear_reinforcement_dataframe_from_state(st.session_state), length=span)
     ap._render_beam_uls_browser_plotly_figure(fig,interactive=True)
     from concrete_pmm_pro.ui.igird_overview_gaps import render_gap_audit
     render_gap_audit(fig, check_name='Shear + Torsion', key_prefix=member_name)
@@ -483,6 +489,8 @@ def render_combined_chart(frame, *, code_label, member_name="", selected_case=No
         components = ap._make_beam_uls_combined_vt_utilization_figure(frame,code_label=code_label,member_length_m=span)
         if member_name:
             components = titled_figure(components,member_name,case_name=selected_case)
+        if st.session_state.get("section_preset_key") == "parametric_i_girder":
+            annotate_layout(components, ap._beam_uls_shear_reinforcement_dataframe_from_state(st.session_state), length=span)
         ap._render_beam_uls_browser_plotly_figure(components,interactive=True)
         st.caption("Shear limit D/C uses actual |Vu| in Eq. 5.7.3.3-2. Spacing D/C = provided s / permitted smax. The additional Veff screen is a separate REVIEW item in Calculation trace, excluded from code-component D/C.")
         st.caption("The x-axis covers the physical span. Curves use stored case/station checks, with their recorded transverse zone and spacing shown on hover. Missing values retain gaps; no endpoint D/C is extrapolated.")

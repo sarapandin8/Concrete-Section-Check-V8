@@ -141,6 +141,9 @@ def _plots(state, rows, result, *, member, case, family, check_name, code_label,
         else:
             fig = vt.make_torsion_case_figure(active, frame, case=case, **kw)
     fig = titled_figure(fig, member, case_name=case)
+    if check_name in ('Shear', 'Torsion', 'Shear + Torsion'):
+        from concrete_pmm_pro.visualization.igird_shear_span133 import annotate_layout
+        annotate_layout(fig, ap._beam_uls_shear_reinforcement_dataframe_from_state(state), length=span)
     _render_plot(fig, key=key+'_chart')
 
 
@@ -196,6 +199,22 @@ def render(*, state, rows_by_member, results, controls, summary, check_name, rou
     review = sum(c['review_rows'] for c in controls.values())
     st.caption(f'All imported girders: {failed} failed rows · {review} requiring review · '
         f'{len(pending)} awaiting calculation. Review selections do not clear all-case gates.')
+    if check_name in ('Shear', 'Torsion', 'Shear + Torsion'):
+        from concrete_pmm_pro.visualization.igird_shear_span133 import gaps
+        span = ap._beam_uls_span_length_from_state(state, is_building=False)
+        missing = gaps(ap._beam_uls_shear_reinforcement_dataframe_from_state(state), span)
+        if missing:
+            st.warning("Stirrup layout incomplete: " + ", ".join(f"{a:g}–{b:g} m" for a,b in missing)
+                + ". Transverse resistance/checks may be unavailable where no active zone covers the station.")
+            from concrete_pmm_pro.analysis import igird_modelsync109 as sync
+            proposal = sync.audit(state, span)['proposal']
+            if proposal is not None:
+                with st.expander("Review full-span stirrup layout proposal", expanded=True):
+                    st.dataframe(proposal[["Zone","x_start_m","x_end_m","Spacing_mm"]],hide_index=True,use_container_width=True)
+                    st.caption("Preserves existing end-relative zone lengths and spacing. Adopt only if the actual reinforcement drawing agrees; recalculate all dependent checks.")
+                    if st.button("Adopt proposed full-span stirrup coordinates",key=key+"_adopt_133"):
+                        sync.adopt_layout(state,span,shear=True)
+                        st.rerun()
     if result is None:
         status = str(summary.loc[summary['Girder'].eq(member), 'Result state'].iloc[0])
         st.warning(status+' — Calculate to display graphs for the current inputs.')

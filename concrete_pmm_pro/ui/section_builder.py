@@ -999,6 +999,7 @@ def _sync_beam_girder_span_to_existing_sources(settings: dict[str, Any], *, prev
                 except (ValueError, TypeError, OverflowError): new_full = False
                 if new_full:
                     section_params, resized_faces = model_sync.resize_deck(section_params, previous_span_m, span_length_m)
+                    model_sync.resize_template_zones(st.session_state, previous_span_m, span_length_m)
             for face in resized_faces:
                 for suffix in ('end_m', 'continuous_confirmed', 'left_anchored', 'right_anchored'):
                     st.session_state.pop('parametric_i_girder_deck_long_rebar_'+face+'_'+suffix, None)

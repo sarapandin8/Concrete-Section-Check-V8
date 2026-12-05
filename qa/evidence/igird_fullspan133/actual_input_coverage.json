@@ -1,0 +1,107 @@
+{
+  "model_span_m": 25.0,
+  "prestress_span_m": 25.0,
+  "section_length_mm": 25000.0,
+  "source_only_not_solver_replay": true,
+  "igird_uls_member_bank": {
+    "rows": 928,
+    "raw_occurrence_groups": 32,
+    "overall_extent_m": [
+      0.0,
+      25.0
+    ],
+    "group_extents": [
+      {
+        "count": 16,
+        "extent_m": [
+          0.0,
+          24.1125
+        ],
+        "rows_per_group": 29
+      },
+      {
+        "count": 16,
+        "extent_m": [
+          0.325,
+          25.0
+        ],
+        "rows_per_group": 29
+      }
+    ]
+  },
+  "igird_sls_member_bank": {
+    "rows": 348,
+    "raw_occurrence_groups": 12,
+    "overall_extent_m": [
+      0.0,
+      25.0
+    ],
+    "group_extents": [
+      {
+        "count": 6,
+        "extent_m": [
+          0.0,
+          24.1125
+        ],
+        "rows_per_group": 29
+      },
+      {
+        "count": 6,
+        "extent_m": [
+          0.325,
+          25.0
+        ],
+        "rows_per_group": 29
+      }
+    ]
+  },
+  "stirrup_intervals_m": [
+    [
+      0.0,
+      1.5,
+      70.0
+    ],
+    [
+      1.5,
+      6.0,
+      100.0
+    ],
+    [
+      6.0,
+      14.0,
+      200.0
+    ],
+    [
+      14.0,
+      18.5,
+      100.0
+    ],
+    [
+      18.5,
+      20.0,
+      70.0
+    ]
+  ],
+  "uncovered_stirrup_interval_m": [
+    20,
+    25
+  ],
+  "imported_deflection": [
+    {
+      "girder": "Left Exterior Girder",
+      "rows": 48,
+      "extent_m": [
+        0.0,
+        20.0
+      ]
+    },
+    {
+      "girder": "Interior Girder 2",
+      "rows": 48,
+      "extent_m": [
+        0.0,
+        20.0
+      ]
+    }
+  ]
+}

@@ -66,7 +66,7 @@ def _row(stage, girder, check, demand=np.nan, station=np.nan, limit=None, branch
         'Status': status, 'Basis': basis}
 
 
-def calculate(state, source, span_m):
+def calculate(state, source, span_m, *, allow_partial_service=False):
     config = settings(state)
     limit, label, basis = criterion(config, span_m)
     curves, table, audits = [], [], []
@@ -89,6 +89,8 @@ def calculate(state, source, span_m):
     bank = validate_bank(state[BANK_KEY]) if state.get(BANK_KEY) is not None else None
     error = state.get(ERROR_KEY)
     service_audit = []
+    service_span_issues = []
+    valid_girders = []
     # Preserve the previous valid input bank on a failed replacement, but never
     # use it as the current Service result while that replacement is unresolved.
     if bank is not None and not error:
@@ -105,7 +107,13 @@ def calculate(state, source, span_m):
             data = pd.DataFrame(rows)
             extent = data['Station x (m)'].agg(['min', 'max']).to_numpy()
             if not np.allclose(extent, [0, span_m], atol=max(1e-5, span_m * 1e-6), rtol=0):
-                raise ValueError(f"{sheet['girder']}: imported Girder Distance must cover 0–{span_m:g} m; received {extent[0]:g}–{extent[1]:g} m. Check the current span and distance option.")
+                message = f"{sheet['girder']}: imported Girder Distance must cover 0–{span_m:g} m; received {extent[0]:g}–{extent[1]:g} m. Check the current span and distance option."
+                if not allow_partial_service:
+                    raise ValueError(message)
+                service_span_issues.append(message)
+                table.append(_row(STAGES[2],sheet['girder'],'Imported SLS envelope |WebTop Vert|',limit=limit,basis=message))
+                continue
+            valid_girders.append(sheet['girder'])
             curves.append(data)
             service_audit.append(data.copy())
             index = data['Deflection (mm)'].abs().idxmax()
@@ -128,7 +136,7 @@ def calculate(state, source, span_m):
         'curves': pd.concat(curves, ignore_index=True), 'summary': summary,
         'source_audit': pd.concat(audits, ignore_index=True),
         'service_audit': pd.concat(service_audit, ignore_index=True) if service_audit else pd.DataFrame(),
-        'service_available': bool(service_audit), 'girders': [s['girder'] for s in bank['girders']] if service_audit else [],
+        'service_available': bool(service_audit), 'girders': valid_girders, 'service_span_issues': service_span_issues,
         'input_source': bank if service_audit else None, 'limit_mm': limit, 'limit_label': label, 'limit_basis': basis,
         'limit_eligible': config['profile'] in {'rail_project', 'custom'},
         'status': 'Preview FAIL' if summary.Status.eq('Preview FAIL').any() else 'REVIEW REQUIRED',

@@ -1,0 +1,32 @@
+{
+  "milestone": "SLAB.RELEASE130",
+  "status": "QA CANDIDATE \u2014 NATIVE BLOCKED",
+  "baseline_file": "concrete-section-pro_SLAB-DETAILOPT129-QA.zip",
+  "baseline_sha256": "f0ee26d8b9b0b3d79c2d97fa37126da641b5491495455d625fb5c660d7849f13",
+  "production_code_changed": true,
+  "engineering_equation_changes": 0,
+  "project_json_schema_changed": false,
+  "dependencies_changed": false,
+  "tests": {
+    "deck_nonui_passed": 123,
+    "igird_nonui_passed": 46,
+    "total_scoped_nonui_passed": 169,
+    "new_test_cases": 4,
+    "native_executed": 0,
+    "native_status": "BLOCKED \u2014 dependencies",
+    "qa_elements": 160,
+    "qa_uls_records": 640,
+    "qa_service_records": 640,
+    "qa_uniform_trials": 24,
+    "qa_uniform_numeric_shortlist": 10,
+    "qa_construction_numeric_alternatives_including_zone": 11,
+    "qa_preference_match": 5,
+    "qa_report_pages": 5,
+    "qa_report_figures": 6,
+    "qa_chromium_js_errors": 0
+  },
+  "full_deck_acceptance": false,
+  "deployment": false,
+  "stable_approval": false,
+  "scope": "Report parity with construction decisions, finite zone utilization guard, scoped regression and report replay. Real Deck, native UI/export, engineering acceptance pending."
+}

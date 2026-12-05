@@ -8,8 +8,6 @@ old enable flags from dispatching its research solver.
 """
 from __future__ import annotations
 
-import math
-
 import pandas as pd
 import streamlit as st
 
@@ -17,6 +15,7 @@ from concrete_pmm_pro.io.girder_load_bank import ACTIVE_KEY, save_active
 from concrete_pmm_pro.ui import igird_member_results as members
 from concrete_pmm_pro.ui.igird_case_review import AUTO_CASE, controlling_result, ratio_text
 from concrete_pmm_pro.ui.result_table_display import result_table_for_display
+from concrete_pmm_pro.visualization.igird_endcapacity132 import assessment_frames, decision, summary_row
 
 VERSION = "IGIRDER.CLEAN39"
 CACHE_KEY = "igird_flexure31_runtime_results"
@@ -41,16 +40,6 @@ def zero_L_are_cut_ends(state, *, length):
     except (TypeError, ValueError):
         return False
     return abs(left) <= 1e-7 and abs(right - length) <= 1e-7
-
-
-def assessment_frames(frame, *, length, separate_ends=False):
-    """Review scope only. All original calculated rows remain in the bundle."""
-    if frame is None or frame.empty:
-        empty = pd.DataFrame() if frame is None else frame.copy()
-        return empty, empty.copy()
-    xs = pd.to_numeric(frame["Station x (m)"], errors="coerce")
-    ends = xs.abs().le(1e-7) | xs.sub(length).abs().le(1e-7)
-    return (frame.loc[~ends].copy() if separate_ends else frame.copy(), frame.loc[ends].copy())
 
 
 def fingerprints(state, rows, *, route):
@@ -94,46 +83,6 @@ def calculate_bundle(state, rows, *, route):
         "bvi_mm": width, "bvi_basis": basis, "lightweight_basis": lightweight,
         "density_basis_note": density_note,
         "result_version": ap._IGIRDER_INTERFACE_SHEAR_RESULT_VERSION}}
-
-
-def decision(frame):
-    """Separate unavailable resistance from actual exceedances; keep raw FAIL."""
-    if not isinstance(frame, pd.DataFrame) or frame.empty:
-        return {"status": "NOT CALCULATED", "exceeded": 0, "unavailable": 0,
-                "review": 0, "ratio": float("nan")}
-    cap = pd.to_numeric(frame.get("Capacity kN-m", pd.Series(index=frame.index, dtype=float)), errors="coerce")
-    dc = pd.to_numeric(frame.get("Utilization value", pd.Series(index=frame.index, dtype=float)), errors="coerce")
-    available = cap.map(lambda v: pd.notna(v) and math.isfinite(float(v)))
-    statuses = frame.get("Status", pd.Series("REVIEW", index=frame.index)).astype(str)
-    numerical = frame.get("Numerical status", statuses).astype(str)
-    failed = statuses.isin(["FAIL", "NO EQUILIBRIUM"]) | numerical.isin(["FAIL", "NO EQUILIBRIUM"])
-    status = "FAIL" if failed.any() else "PASS" if statuses.eq("PASS").all() else "REVIEW"
-    ratios = dc[available & dc.notna()]
-    return {"status": status, "exceeded": int((available & dc.gt(1 + 1e-9)).sum()),
-        "unavailable": int((~available).sum()), "review": int((~statuses.isin(["PASS", "FAIL"])).sum()),
-        "ratio": float(ratios.max()) if not ratios.empty else float("nan")}
-
-
-def summary_row(name, bundle, *, state_label="CURRENT", length=None, separate_ends=False):
-    section = bundle.get("section", {}) if bundle else {}
-    frame = section.get("flexure_preview_df")
-    assessed, ends = assessment_frames(frame, length=length, separate_ends=separate_ends) if length is not None else (frame, pd.DataFrame())
-    check = decision(assessed)
-    interface = bundle.get("interface", {}) if bundle else {}
-    gate = str(interface.get("interface_status", "NOT CALCULATED"))
-    if section.get("error"):
-        overall = "INCOMPLETE"
-    elif check["status"] == "FAIL" or gate == "FAIL":
-        overall = "FAIL"
-    elif check["status"] == "PASS" and gate == "PASS" and section.get("Be_strength_verified") and not (separate_ends and not ends.empty):
-        overall = "PASS"
-    else:
-        overall = "REVIEW" if bundle else state_label
-    return {"Girder": name, "Result state": state_label, "Overall": overall,
-        "Section": check["status"], "Cut ends": "SEPARATE REVIEW" if separate_ends and not ends.empty else "INCLUDED",
-        "Interface": gate, "Max available D/C": ratio_text(check["ratio"]),
-        "Strength exceeded": check["exceeded"], "Resistance unavailable": check["unavailable"],
-        "Rows requiring review": check["review"]}
 
 
 def endpoint_reference_table(frame, *, length):
@@ -265,6 +214,9 @@ def _render_charts(state, rows, bundle, *, member, route, code_label, length, se
                 interactive=True, key="flexure31_source_" + step)
     else:
         st.caption("Design Mux and φMn use the same strength-section centroid. Transport includes axial-force eccentricity; CSI source M3 can be zero while design Mux is nonzero.")
+        if view == DEMAND and zero_L_are_cut_ends(state, length=length):
+            from concrete_pmm_pro.visualization.igird_cut_zero133 import NOTE
+            st.caption(NOTE)
         if family:
             figures = mm.make_bound_figures(state, {"rows": rows, "result": bundle["section"],
                 "control_frame": assessment, "scope_label": "Span scope; cut ends separate" if separate_ends else "All LCs"},
@@ -284,12 +236,18 @@ def _render_charts(state, rows, bundle, *, member, route, code_label, length, se
                 member=member, code_label=code_label, case_name=case, source_context_df=rows)
             if separate_ends:
                 fig.data = tuple(t for t in fig.data if str(t.name) != "Governing flexure check")
+            if zero_L_are_cut_ends(state, length=length):
+                from concrete_pmm_pro.visualization.igird_endcapacity132 import endpoint_review, annotate_end_review
+                annotate_end_review(fig, endpoint_review(selected_rows, checked, length=length))
             ap._render_beam_uls_browser_plotly_figure(_focus(fig, focus, length=length), interactive=True, key="flexure31_design")
         else:
             from .igird_vt_workspace import make_overview_figure
             fig = make_overview_figure(selected_rows, checked, check_name="Flexure", code_label=code_label,
                 span_m=length)
             members.titled_figure(fig, member, case_name=case)
+            if zero_L_are_cut_ends(state, length=length):
+                from concrete_pmm_pro.visualization.igird_endcapacity132 import endpoint_review, annotate_end_review
+                annotate_end_review(fig, endpoint_review(selected_rows, checked, length=length))
             ap._render_beam_uls_browser_plotly_figure(_focus(fig, focus, length=length), interactive=True, key="flexure31_utilization")
         if checked.empty:
             st.warning("No calculated stations for this selection.")
@@ -300,7 +258,7 @@ def _render_charts(state, rows, bundle, *, member, route, code_label, length, se
                 from .igird_flexure_gap_review import render_missing_capacity
                 render_missing_capacity(checked)
         if separate_ends:
-            st.caption("Curves retain original stored end values and gaps. The control marker and span summary exclude exact 0/L cut ends; those sections remain a separate review, not PASS.")
+            st.caption("Original stored end values and gaps remain in the check tables. The control marker and span summary exclude exact 0/L cut ends; original failed cut checks retain overall FAIL. End-region acceptance remains open.")
     return checked
 
 
@@ -381,14 +339,14 @@ def render_workspace(active_rows, *, route, code_label):
         end_scope = st.selectbox("Section assessment", [WHOLE, SEPARATE], key=scope_key,
             index=[WHOLE, SEPARATE].index(st.session_state[scope_key]),
             disabled=not can_separate,
-            help="Only exact physical Loads endpoints 0/L can be separated. All loads and calculated rows stay unchanged; anchorage/end-region review remains open and overall PASS is withheld.")
+            help="Only exact physical Loads endpoints 0/L can be separated. All loads and calculated rows stay unchanged; anchorage/end-region review remains open; original cut FAIL is preserved and overall PASS is withheld.")
     separate_ends = end_scope == SEPARATE
     if separate_ends or policy:
         metadata[POLICY_KEY] = {"end_treatment": "separate_review" if separate_ends else "include",
-            "basis": "Physical cut ends 0/L reported separately from sectional span flexure; no end-region strength certification or force correction."}
+            "basis": "Physical cut ends 0/L reported separately from sectional span flexure; no end-region strength certification, failure waiver or force correction."}
         st.session_state["project_metadata"] = metadata
     if separate_ends:
-        st.info(f"Span D/C excludes only cut ends x=0 / {length:.3f} m. End-region / anchorage: SEPARATE REVIEW. Near-support stations remain included.")
+        st.info(f"Span D/C excludes only cut ends x=0 / {length:.3f} m. End-region / anchorage: SEPARATE REVIEW. Near-support stations remain included. Original cut failures retain overall FAIL.")
     hashes = {n: fingerprints(st.session_state, rows, route=route) for n, rows in rows_by_member.items()}
     cache = dict(st.session_state.get(CACHE_KEY, {}))
     with command_cols[1]:
@@ -413,7 +371,7 @@ def render_workspace(active_rows, *, route, code_label):
                 settings, fingerprint=joint_hash, state=st.session_state), "result": result}
         st.rerun()
     current = {n: _current_bundle(st.session_state, cache, n, hashes[n], design_member=design) for n in names}
-    summaries = [summary_row(n, current[n], length=length, separate_ends=separate_ends, state_label="CURRENT" if current[n] else
+    summaries = [summary_row(n, current[n], length=length, separate_ends=separate_ends, source=rows_by_member[n] if can_separate else None, state_label="CURRENT" if current[n] else
         "STALE" if n in cache else "NOT CALCULATED") for n in names]
     summary = pd.DataFrame(summaries)
     compact = summary[["Girder", "Overall", "Section", "Cut ends", "Interface", "Max available D/C"]].rename(
@@ -442,6 +400,19 @@ def render_workspace(active_rows, *, route, code_label):
         {"title": "Span section" if separate_ends else "Section flexure", "value": status["Section"], "detail": f"{status['Strength exceeded']} strength exceeded · {status['Resistance unavailable']} resistance unavailable" + (" · cut ends: SEPARATE REVIEW" if separate_ends else ""), "status": "danger" if status["Section"] == "FAIL" else "warning"},
         {"title": "Available section D/C", "value": status["Max available D/C"], "detail": "Unavailable φMn is excluded from this numerical ratio, but remains a blocking gate", "status": "info"},
         {"title": "Interface shear", "value": status["Interface"], "detail": "AASHTO 5.7.4 · included in Calculate Flexure", "status": "danger" if status["Interface"] == "FAIL" else "ready" if status["Interface"] == "PASS" else "warning"}], columns=4)
+    if can_separate:
+        from concrete_pmm_pro.visualization.igird_endcapacity132 import endpoint_review
+        full_review = endpoint_review(rows_by_member[name], frame, length=length)
+        span_only, _ = assessment_frames(frame, length=length, separate_ends=True)
+        interior = decision(span_only)
+        st.markdown("##### Physical cut-end review · all load cases")
+        st.caption(f"Span-only section: {interior['status']} · available D/C {ratio_text(interior['ratio'])}. "
+            f"Exact cuts x=0 / {length:g} m are listed independently; original whole-member status remains {decision(frame)['status']}.")
+        st.dataframe(result_table_for_display(full_review), hide_index=True, use_container_width=True)
+        if full_review["End-region status"].str.startswith(("FAIL", "BLOCKED")).any():
+            st.warning("Cut resistance/end-region acceptance unresolved. Inspect actual anchorage, force reference and development under Full-span reinforcement / development review above. No interior capacity is assigned to a cut.")
+        else:
+            st.caption("Finite cut sections do not establish end-region acceptance. No separate end-region strength calculation is added.")
     checked = _render_charts(st.session_state, rows_by_member[name], bundle, member=name,
         route=route, code_label=code_label, length=length, separate_ends=separate_ends)
     with st.expander("Issues / end-region review — all load cases", expanded=False):

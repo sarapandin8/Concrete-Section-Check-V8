@@ -99,7 +99,7 @@ def stress_figure(case_result, *, stage, component, span_m, context_label=''):
                'linecolor': '#cbd5e1', 'gridcolor': '#e8edf3', 'zeroline': True,
                'zerolinecolor': '#64748b', 'zerolinewidth': 1.2, 'automargin': True})
     apply_sls_layout(fig)
-    fig = show_span(fig, span_m, select=lambda t: t.name if t.name in {'Top fiber', 'Bottom fiber'} else None)
+    fig = show_span(fig, span_m, select=lambda t: t.name if t.name in {'Top fiber', 'Bottom fiber'} else None, strict_model_span=True)
     def finite(value):
         try:
             return math.isfinite(float(value))

@@ -145,6 +145,9 @@ def make_package_figure(state, package, *, member, check_name, code_label, case=
     from concrete_pmm_pro.visualization.igird_uls_coverage108 import attach_audit, audit_caption
     attach_audit(fig, rows, checked, check=check_name)
     coverage_text = audit_caption((fig.layout.meta or {}).get('uls_source_coverage108'))
+    if meta.get('cut_zero_plot133'):
+        from concrete_pmm_pro.visualization.igird_cut_zero133 import NOTE
+        meaning += ' ' + NOTE
     add_igird_report_note(fig, [meaning,
         f"Selected case control ({selected_control['basis']}): {ratio_text(selected_control['ratio'])} @ {location}; {selected_control['failed_rows']} FAIL, {selected_control['review_rows']} REVIEW; ×: {unavailable} unavailable stations.",
         f"All cases: {member_control['failed_rows']} FAIL, {member_control['review_rows']} REVIEW; control: {_short(global_case, 45)} [{member_control['basis']} {ratio_text(member_control['ratio'])}]. Numerical control does not clear gates.", *([coverage_text] if coverage_text else [])])
@@ -153,6 +156,14 @@ def make_package_figure(state, package, *, member, check_name, code_label, case=
         'igird_report_view': chart_view,
         'igird_report_selected_control': summary_record(selected_control),
         'igird_report_member_control': summary_record(member_control)})
+    if check_name in ('Shear', 'Torsion', 'Shear + Torsion') and state.get('section_preset_key') == 'parametric_i_girder':
+        from concrete_pmm_pro.visualization.igird_shear_span133 import annotate_layout
+        annotate_layout(fig, ap._beam_uls_shear_reinforcement_dataframe_from_state(state), length=span)
+    if check_name == 'Flexure':
+        from concrete_pmm_pro.ui.igird_flexure_workspace import zero_L_are_cut_ends
+        if state.get('section_preset_key') == 'parametric_i_girder' and zero_L_are_cut_ends(state, length=span):
+            from concrete_pmm_pro.visualization.igird_endcapacity132 import endpoint_review, annotate_end_review
+            annotate_end_review(fig, endpoint_review(rows, checked, length=span))
     return fig
 
 

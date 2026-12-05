@@ -212,7 +212,7 @@ def make_torsion_utilization_figure(active_df, frame, *, diagram, code_label,
         from concrete_pmm_pro.ui.igird_member_results import titled_figure
         fig = titled_figure(fig, member_name, case_name=case)
     from concrete_pmm_pro.visualization.span_coverage import show_span, uls_series
-    return show_span(fig, span_m, select=uls_series)
+    return show_span(fig, span_m, select=uls_series, strict_model_span=True)
 
 
 def render_utilization_audit(fig, *, key_prefix=''):

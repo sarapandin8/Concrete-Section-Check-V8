@@ -7,7 +7,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 import math
 import pandas as pd
-from .igird_end_sections import cut_ends
 
 FLEX = 'igird_flexure_development_settings'
 VT = 'igird_longitudinal_development_settings'
@@ -102,6 +101,7 @@ def zone_proposal(frame, old, new):
     return result
 
 def audit(state,span):
+    from .igird_end_sections import cut_ends
     p=state.get('section_parameters') or {};issues=[]; deck=[]
     try: left,right=cut_ends(p,span)
     except (ValueError,TypeError,OverflowError): return {'issues':['Invalid physical girder ends.'], 'deck':[], 'proposal':None,'deck_proposal':None}
@@ -137,6 +137,28 @@ def audit(state,span):
             candidate,changed=resize_deck(p,deck[0][2],span)
             if len(changed)==2: deck_proposal=candidate
     return {'issues':issues,'deck':deck,'proposal':proposal,'deck_proposal':deck_proposal}
+
+def resize_template_zones(state, old, new):
+    """Keep recognized template zones tied to the edited model span.
+
+    Custom schedules and already inconsistent imports remain reviewable proposals.
+    Preserve all bar quantities, sizes, spacing and material. No anchorage credit.
+    """
+    frame=rows(state)
+    if not len(frame) or not all(
+        r.get('Active') is True and str(r.get('Note','')).startswith('Template zone —')
+        for r in frame.to_dict('records')):
+        return False
+    proposal=zone_proposal(frame,old,new)
+    if proposal is None:
+        return False
+    state[SHEAR]=proposal
+    state['project_metadata']={**dict(state.get('project_metadata') or {}),SHEAR:proposal.to_dict('records')}
+    key='beam_girder_shear_reinforcement_editor_revision'
+    state[key]=int(state.get(key,0) or 0)+1
+    state.pop('beam_girder_shear_reinforcement_valid',None)
+    state['igird_template_zone_resize133']=f'Template stirrup coordinates updated from {old:g} to {new:g} m; verify drawing and recalculate.'
+    return True
 
 def adopt_layout(state, span, *, deck=False, shear=False):
     """Explicit layout review action; never auto-confirm anchors or bar development."""

@@ -69,7 +69,7 @@ def test_separate_end_review_cannot_become_overall_composite_pass():
               "interface": {"interface_status": "PASS"}}
     row = fw.summary_row("G1", bundle, length=20, separate_ends=True)
     assert row["Section"] == "PASS" and row["Max available D/C"] == "0.500"
-    assert row["Overall"] == "REVIEW" and row["Cut ends"] == "SEPARATE REVIEW"
+    assert row["Overall"] == "FAIL" and row["Cut ends"] == "SEPARATE REVIEW"
     assert fw.summary_row("G1", bundle, length=20)["Overall"] == "FAIL"
 
 

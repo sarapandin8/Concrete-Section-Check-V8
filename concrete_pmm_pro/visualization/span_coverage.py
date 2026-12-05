@@ -11,7 +11,7 @@ def _finite(value):
     return number if isfinite(number) else None
 
 
-def show_span(figure, length_m, *, select=None, merge_segments=False):
+def show_span(figure, length_m, *, select=None, merge_segments=False, strict_model_span=False):
     """Audit selected physical series; reference lines must be excluded by the caller.
 
     Optional grouping is for split segments of the same quantity, never across
@@ -57,6 +57,8 @@ def show_span(figure, length_m, *, select=None, merge_segments=False):
     all_points = set().union(*axis_points.values())
     lower = min((x for x in all_points if x < -tolerance), default=0.)
     upper = max((x for x in all_points if x > length+tolerance), default=length)
+    if strict_model_span:
+        lower, upper = 0., length
     axes = {}
     for key in figure.layout:
         if not key.startswith('xaxis'):
@@ -81,7 +83,8 @@ def show_span(figure, length_m, *, select=None, merge_segments=False):
                     x=(left+right)/2, y=.95, text='No results', showarrow=False,
                     font={'size':12, 'color':'#775927'})
     figure.update_layout(meta={**dict(figure.layout.meta or {}), 'span_coverage': {
-        'model_span_m': [0., length], 'axis_ranges_m': axes, 'series': coverage}})
+        'model_span_m': [0., length], 'axis_ranges_m': axes, 'series': coverage,
+        'strict_model_span': strict_model_span}})
     return figure
 
 
@@ -90,7 +93,7 @@ def coverage_note(figure):
     meta = figure.layout.meta or {}
     if meta.get('span_unrecorded'):
         return 'Model span unavailable; the axis follows stored stations.'
-    coverage = meta.get('span_coverage', {})
+    coverage = (meta.get('cut_zero_plot133') or {}).get('original_span_coverage') or meta.get('span_coverage', {})
     groups = defaultdict(list)
     for row in coverage.get('series', []):
         if not (row['left_end_available'] and row['right_end_available']) or row['missing_station_count'] or row['outside_span_count']:
@@ -110,7 +113,7 @@ def coverage_note(figure):
         if missing:
             notes.append(f'{missing} unavailable station(s)')
         if outside:
-            notes.append(f'{outside} station(s) outside model span')
+            notes.append(f'{outside} station(s) outside model span' + (' (off-axis; retained in source audit)' if coverage.get('strict_model_span') else ''))
         messages.append(label+': '+', '.join(notes))
     if len(groups)>3:
         messages.append(f'{len(groups)-3} other coverage groups in figure audit')
@@ -121,7 +124,7 @@ def coverage_note(figure):
 
 def uls_series(trace):
     name = str(trace.name or '')
-    if name.startswith(('Demand ', 'Mux C', 'Vu ', 'Tu ', 'Vuy ', 'T ')):
+    if name.startswith(('Demand ', 'Mux ', 'Vu ', 'Tu ', 'Vuy ', 'T ')):
         return 'Demand'
     if name in {'φMn', '±φVn', '±φTn'} or name.startswith(('φMn — ', '±φVn — ', '±φTn — ')):
         return 'Resistance'
