@@ -1,0 +1,15 @@
+test_actual_saved_25m_auxiliary_evidence (test_igird_lifting_review136.LiftingReview136.test_actual_saved_25m_auxiliary_evidence) ... ok
+test_compression_signed_values (test_igird_lifting_review136.LiftingReview136.test_compression_signed_values) ... ok
+test_folding_and_scoping_contract (test_igird_lifting_review136.LiftingReview136.test_folding_and_scoping_contract) ... ok
+test_initial_view_selects_failure_but_respects_requested_stage (test_igird_lifting_review136.LiftingReview136.test_initial_view_selects_failure_but_respects_requested_stage) ... ok
+test_near_end_is_not_preferred_over_in_range (test_igird_lifting_review136.LiftingReview136.test_near_end_is_not_preferred_over_in_range) ... ok
+test_passing_graph_case_does_not_hide_other_failure (test_igird_lifting_review136.LiftingReview136.test_passing_graph_case_does_not_hide_other_failure) ... ok
+test_pdf_failure_summary (test_igird_lifting_review136.LiftingReview136.test_pdf_failure_summary) ... ok
+test_review_never_implies_exceedance_or_approval (test_igird_lifting_review136.LiftingReview136.test_review_never_implies_exceedance_or_approval) ... ok
+test_steel_deficit_and_grade_unknown (test_igird_lifting_review136.LiftingReview136.test_steel_deficit_and_grade_unknown) ... ok
+test_zero_allowable_infinite_ratio_and_missing (test_igird_lifting_review136.LiftingReview136.test_zero_allowable_infinite_ratio_and_missing) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.002s
+
+OK

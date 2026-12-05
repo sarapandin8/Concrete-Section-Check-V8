@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from . import igird_sls53_results as results
+from . import igird_lifting_review136 as lifting_review
 
 AUTO_CASE = 'Automatic — controlling case'
 
@@ -59,6 +60,34 @@ def _cards(result):
     ], columns=3)
 
 
+def _lifting_decision(stored, label):
+    """Keep the governing lifting result visible even on a non-governing graph."""
+    decision = lifting_review.lifting_decision(stored)
+    row = decision['row']
+    status = decision['status']
+    actual = _number(decision['actual'])
+    limit = _number(decision['limit'])
+    where = f"x = {_number(row.get('Station x (m)'))} m · {row.get('Fiber', 'Unknown fiber')}"
+    case_name = str(row.get('Case Name') or '')
+    context = f"{decision['demand']} · {where} · {label(case_name) if case_name in stored['cases'] else case_name}"
+    headline = f"**Lifting — {status}** · {context}"
+    values = f"Stress {actual} / limit {limit} MPa · D/C {_number(row.get('Utilization'))}"
+    if 'FAIL' in str(status):
+        excess = decision['excess']
+        if excess is not None:
+            values += f" · Exceeds limit by {excess:.3f} MPa"
+        st.error(headline + "  \n" + values)
+        st.markdown("**Next step:** Verify actual lifting-age strength against the transfer/lifting f’ci basis in Prestress / Losses, "
+                    "then evaluate lifting position (Sections → member assembly) using the design advisor below (where available). "
+                    "Review prestress layout and losses if no feasible option is found.")
+    elif status == 'REVIEW':
+        st.warning(headline + "  \n" + values + " · Resolve the source/detailing reviews before acceptance.")
+    else:
+        st.success(headline + "  \n" + values + " · Elastic stress preview only.")
+    st.caption(f"All lifting cases: {decision['cases']} · {decision['failed_checks']} governing demand checks exceeded. "
+               "Lifting hardware, end-zone and lateral stability checks remain separate.")
+
+
 def _details(result, case, *, stage, selected):
     from . import analysis_page as ap
     with st.expander('Calculation details / Equations', expanded=False):
@@ -79,6 +108,8 @@ def _details(result, case, *, stage, selected):
         if 'Station model review' in case['raw']:
             st.latex(r'P_e(x)=\sum_j n_j P_{e,j}\min(1,\max(0,d_j(x)/(60d_{b,j})))')
             st.caption('Station-local preview: d_j is the distance to the nearer bond boundary, clipped at zero; d_b is strand diameter. Applied stage Pe is not a new loss calculation. Local A, I and centroid appear in the stored stress rows.')
+        for issue in case['issues']:
+            st.caption(issue)
         st.dataframe(pd.DataFrame(case['checks']), hide_index=True, width='stretch')
         split = case['split']
         st.dataframe(split if not split.empty else case['raw'], hide_index=True, width='stretch')
@@ -149,7 +180,7 @@ def render():
     key = 'igird_sls53_stage'
     if st.session_state.get(key) not in stages:
         requested = st.session_state.get('_igird_sls23_review_stage')
-        st.session_state[key] = requested if requested in stages else 'Service stage' if 'Service stage' in stages else stages[0]
+        st.session_state[key] = lifting_review.default_stage(result, requested)
     stage = st.radio('Stage to review', stages, key=key, horizontal=True,
         format_func=lambda s: s.replace(' stage', ''))
     stored = result['stages'][stage]
@@ -172,6 +203,8 @@ def render():
                 return short + ' · ' + hashlib.sha256(c.encode()).hexdigest()[:8]
             return short
         return ap._sls_import23_case_label(c, source_rows)
+    if stage == 'Lifting stage':
+        _lifting_decision(stored, label)
     has_components = any(len(c['limits']) > 1 for c in stored['cases'].values())
     controls = st.columns([2, 1]) if has_components else None
     with controls[0] if controls else st.container():
@@ -213,12 +246,17 @@ def render():
         st.warning(coverage_warning)
     st.caption(result['code_label']+' · '+case['limits'][component]['label'])
     for issue in case['issues']:
-        st.warning(issue)
+        if stage == 'Lifting stage' and issue.startswith('Station-local elastic preview:'):
+            st.warning('Station-local elastic preview · strand transfer and local geometry included; '
+                       'verify actual lifting/bond details, end-zone stresses and losses. Full basis in Calculation details.')
+        else:
+            st.warning(issue)
     profile_warning = str(st.session_state.get(ap._girder_sls_stage_profile_warning_key(stage)) or '')
     if profile_warning:
         st.caption(profile_warning)
-    _details(result, case, stage=stage, selected=selected)
     from . import igird_auxrebar113
-    igird_auxrebar113.render(result)
-    from . import igird_strengthfirst115
-    igird_strengthfirst115.render(result)
+    igird_auxrebar113.render(result, stage=stage)
+    if stage == 'Lifting stage':
+        from . import igird_strengthfirst115
+        igird_strengthfirst115.render(result)
+    _details(result, case, stage=stage, selected=selected)

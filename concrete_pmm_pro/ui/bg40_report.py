@@ -22,7 +22,7 @@ from concrete_pmm_pro.reporting.export_runtime import (
     RELEASE, check_export_headroom, environment_snapshot,
 )
 
-ARTIFACT_KEY = '_bg40_report82_artifact'
+ARTIFACT_KEY = '_bg40_report137_artifact'
 ERROR_KEY = '_bg40_report82_error'
 LOGGER = logging.getLogger(__name__)
 if not LOGGER.handlers:
@@ -79,8 +79,10 @@ def build_complete_artifact(state, metadata, report=None, *, progress=None, comp
         checkpoint(message, fraction)
     with report_export_slot(), preparation_progress(progress):
         report = report or build_workflow_report(state, metadata)
-        docx = build_bg40_word_report(report, state, include_figures=True,
-            include_appendices=True, require_all_figures=True, progress=notify, compact=compact)
+        from concrete_pmm_pro.reporting.report_volumes137 import main_volume
+        body = main_volume(report) if compact else report
+        docx = build_bg40_word_report(body, state, include_figures=True,
+            include_appendices=not compact, require_all_figures=True, progress=notify, compact=compact)
         notify('Verifying that the stored results are still current', .86)
         signature = source_signature(state, metadata)
         if signature != report.signature:
@@ -217,11 +219,11 @@ def _render_workspace(state):
             render_standard_download(saved['docx'])
         st.caption(f"Compact Word file prepared · {len(saved['figures'])} figures embedded · BG40 R10 layout.")
         st.caption('Engineering status: ' + saved['status'])
-        with st.expander('Additional download — source evidence', expanded=False):
+        with st.expander('Appendix A — calculation records and full analysis tables', expanded=False):
             if browser_ready:
                 render_standard_download(saved['docx'])
             st.caption('Optional full source tables and audit data. The Word report is already ready.')
-            if saved.get('evidence') is None and st.button('Prepare source evidence', key='bg40_87_prepare_evidence'):
+            if saved.get('evidence') is None and st.button('Prepare Appendix A', key='bg40_87_prepare_evidence'):
                 try:
                     with st.spinner('Preparing full source evidence…'), report_export_slot():
                         evidence_report = build_workflow_report(state, metadata)
@@ -236,7 +238,7 @@ def _render_workspace(state):
                     LOGGER.exception('Source evidence export failed')
                     st.error('Source evidence could not be prepared: ' + str(exc))
             if saved.get('evidence') is not None:
-                st.download_button('Download report and source evidence (.zip)', saved['evidence'],
+                st.download_button('Download report and Appendix A (.zip)', saved['evidence'],
                     file_name='Concrete_Section_Pro_Report_Evidence_BG40.zip',
                     mime='application/zip', key='bg40_80_evidence', width='stretch', on_click='ignore')
     elif state.get(ARTIFACT_KEY):

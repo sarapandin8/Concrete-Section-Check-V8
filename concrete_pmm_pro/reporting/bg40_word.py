@@ -396,8 +396,9 @@ def _build_bg40_word_report(report, state, *, include_figures,
             if note:
                 _para(doc, note)
 
-        _para(doc, 'TABLE OF CONTENTS', role='toc')
-        for ch in report.chapters:
+        if not (compact and not include_appendices):
+            _para(doc, 'TABLE OF CONTENTS', role='toc')
+        for ch in ([] if compact and not include_appendices else report.chapters):
             p = doc.add_paragraph()
             p.style = doc.styles['Heading 2']
             link = _xml(p._p, 'w:hyperlink', w__anchor=f'bg40_chapter_{ch.number}')
@@ -447,7 +448,7 @@ def _build_bg40_word_report(report, state, *, include_figures,
                 if text and (not compact or text not in seen_notes):
                     note_lines(doc, text) if compact else _para(doc, text)
                     seen_notes.add(text)
-            if not ch.tables and not ch.calculations and ch.status not in {'NOT APPLICABLE', 'SCOPE REVIEW'}:
+            if not ch.tables and not ch.calculations and not any('Supporting tables and calculation records:' in n for n in ch.notes) and ch.status not in {'NOT APPLICABLE', 'SCOPE REVIEW'}:
                 _para(doc, 'No current stored calculation is available for this chapter. Run the corresponding Analysis check before reporting its result.')
             worksheets = getattr(ch, 'worksheets', {})
             groups = {}
@@ -681,6 +682,16 @@ def build_evidence_zip(report, docx_bytes, *, progress=None):
     with ZipFile(output, 'w', ZIP_DEFLATED) as archive:
         notify('Packaging the Word report and source snapshots', 0.)
         archive.writestr('Calculation_Report_BG40.docx', docx_bytes)
+        from .report_volumes137 import appendix_guide
+        register = []
+        for chapter in report.chapters:
+            for index, table in enumerate(chapter.tables, 1):
+                path = f'Appendix_A/tables/A{chapter.number}-{index:02d}.csv'
+                _write_csv(archive, path, table.data)
+                register.append(dict(chapter=chapter.number, title=table.title, source=table.source,
+                                     rows=len(table.data), file=path))
+        archive.writestr('Appendix_A/Appendix_A.docx', appendix_guide(report, register))
+        _write_json(archive, 'Appendix_A/Table_index.json', register, default=str)
         _write_csv(archive, 'Source_Register.csv', report.sources)
         _write_csv(archive, 'Governing_Checks.csv', report.controls)
         _write_json(archive, 'ProjectInputSnapshot.json', report.input_snapshot, source_objects=True)

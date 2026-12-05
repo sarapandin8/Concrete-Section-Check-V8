@@ -1,19 +1,7 @@
 {
-  "milestone": "FLEXURE.LABEL135",
-  "status": "QA CANDIDATE \u2014 NATIVE BLOCKED",
-  "baseline_file": "concrete-section-pro_REBAR-ROWDELETE134-QA.zip",
-  "baseline_sha256": "054205114128cac2dc6a1e42f4035f3934841f189a7563f2f951197c70739b5b",
-  "production_code_changed": true,
-  "engineering_equation_changes": 0,
-  "project_json_schema_changed": false,
-  "dependencies_changed": false,
-  "tests": {
-    "scoped_read_only_passed": 28,
-    "native_executed": 0,
-    "solver_replay_executed": 0
-  },
-  "full_end_region_acceptance": false,
-  "deployment": false,
-  "stable_approval": false,
-  "scope": "Omit physical cut-end labels on final flexure chart. Retain station audit and interior annotations."
+  "milestone": "REPORT.COMPACT137",
+  "baseline_file": "concrete-section-pro_LIFTING-UX136-QA.zip",
+  "baseline_sha256": "ad3f73f07250dbe08c050d2c6d3f47da63a134332716aef9c5a368deaedeb751",
+  "scope": "Main Word calculation report and separate indexed appendix",
+  "QA": "One chapter Word layout rendered to one A4 page; 45 archived rows checked in Appendix A. Full Streamlit project export unverified."
 }
