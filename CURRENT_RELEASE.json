@@ -1,19 +1,19 @@
 {
-  "milestone": "IGIRDER.FULLSPAN133",
+  "milestone": "FLEXURE.LABEL135",
   "status": "QA CANDIDATE \u2014 NATIVE BLOCKED",
-  "baseline_file": "concrete-section-pro_IGIRDER-ENDCAPACITY132-QA.zip",
-  "baseline_sha256": "cb75ee1bd20ef57a5098a7f68d43d3f42b87bb7f741ee6480b80c56afc172f90",
+  "baseline_file": "concrete-section-pro_REBAR-ROWDELETE134-QA.zip",
+  "baseline_sha256": "054205114128cac2dc6a1e42f4035f3934841f189a7563f2f951197c70739b5b",
   "production_code_changed": true,
   "engineering_equation_changes": 0,
   "project_json_schema_changed": false,
   "dependencies_changed": false,
   "tests": {
-    "scoped_read_only_passed": 22,
+    "scoped_read_only_passed": 28,
     "native_executed": 0,
     "solver_replay_executed": 0
   },
   "full_end_region_acceptance": false,
   "deployment": false,
   "stable_approval": false,
-  "scope": "Model-span axes, template layout resize, ULS diagram-only samples and cut zero convention, SLS deflection source mismatch isolation. No design equation or acceptance changes."
+  "scope": "Omit physical cut-end labels on final flexure chart. Retain station audit and interior annotations."
 }

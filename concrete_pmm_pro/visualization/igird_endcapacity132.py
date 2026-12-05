@@ -58,23 +58,17 @@ def endpoint_review(source, checked, *, length):
 
 
 def annotate_end_review(fig, table):
-    """Put end status above the plot, never on the numeric ordinate."""
-    from html import escape
+    """Retain cut-end review in the figure audit and keep the plot clear."""
     if table.empty:
         return fig
-    # Do not duplicate existing unavailable / control markers or imply zero.
-    fig.layout.annotations = tuple(a for a in fig.layout.annotations if a.name != "physical-cut-review132")
-    for row in table.to_dict("records"):
-        x = row["x (m)"]
-        incomplete = row["Original rows"] == 0 or row["Unavailable"] or row["Missing"] or row["Ambiguous"]
-        label = "CUT · FAIL" if row["Raw failed rows"] or row["Strength exceeded"] else "CUT · BLOCKED" if incomplete else "CUT · REVIEW"
-        hover = (f'{row["End"]} physical cut x={x:g} m<br>{escape(row["End-region status"])}'
-                 f'<br>Numeric source rows: {row["Numeric φMn"]}/{row["Original rows"]}'
-                 '<br>End-region acceptance remains open; no synthetic φMn.')
-        fig.add_annotation(name="physical-cut-review132", x=x, y=1.02, xref="x", yref="paper",
-            xanchor="left" if row["End"] == "Left" else "right", yanchor="bottom",
-            text=label, showarrow=False, font={"size": 10, "color": "#b91c1c" if label != "CUT · REVIEW" else "#775927"},
-            bgcolor="rgba(248,250,252,.95)", borderpad=3, hovertext=hover)
+    ends = table["x (m)"].tolist()
+    fig.layout.annotations = tuple(
+        item for item in fig.layout.annotations
+        if item.name != "physical-cut-review132" and not (
+            item.name == "flexure_unavailable_label"
+            and any(abs(item.x - end) <= TOL for end in ends)
+        )
+    )
     fig.update_layout(meta={**dict(fig.layout.meta or {}), "physical_cut_review132": table.to_dict("records")})
     return fig
 

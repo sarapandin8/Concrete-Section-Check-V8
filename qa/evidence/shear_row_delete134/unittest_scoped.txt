@@ -1,0 +1,33 @@
+test_end_coverage_and_whole_fail (test_igird_endcapacity132.EndReviewTests.test_end_coverage_and_whole_fail) ... ok
+test_finite_cut_capacity_does_not_certify_end_region (test_igird_endcapacity132.EndReviewTests.test_finite_cut_capacity_does_not_certify_end_region) ... ok
+test_finite_exceedance_included_even_when_status_inconsistent (test_igird_endcapacity132.EndReviewTests.test_finite_exceedance_included_even_when_status_inconsistent) ... ok
+test_missing_capacity_pass_label_is_not_pass (test_igird_endcapacity132.EndReviewTests.test_missing_capacity_pass_label_is_not_pass) ... ok
+test_missing_native_endpoint_never_passes (test_igird_endcapacity132.EndReviewTests.test_missing_native_endpoint_never_passes) ... ok
+test_plot_original_path_unchanged_and_compact_demand_coverage (test_igird_endcapacity132.EndReviewTests.test_plot_original_path_unchanged_and_compact_demand_coverage) ... ok
+test_real_json_original_end_rows_no_solver (test_igird_endcapacity132.EndReviewTests.test_real_json_original_end_rows_no_solver) ... ok
+test_rounding_and_duplicate_source_identity (test_igird_endcapacity132.EndReviewTests.test_rounding_and_duplicate_source_identity) ... ok
+test_source_gap_and_supplemental_never_close_cut (test_igird_endcapacity132.EndReviewTests.test_source_gap_and_supplemental_never_close_cut) ... ok
+test_actual_source_station_coordinates_with_illustrative_capacity (test_igird_cut_zero133.CutZeroTests.test_actual_source_station_coordinates_with_illustrative_capacity) ... ok
+test_close_asymmetric_real_end_values (test_igird_cut_zero133.CutZeroTests.test_close_asymmetric_real_end_values) ... ok
+test_distinct_occurrences_and_negative_direction (test_igird_cut_zero133.CutZeroTests.test_distinct_occurrences_and_negative_direction) ... ok
+test_do_not_bridge_missing_near_end_or_midspan (test_igird_cut_zero133.CutZeroTests.test_do_not_bridge_missing_near_end_or_midspan) ... ok
+test_no_capacity_no_closure (test_igird_cut_zero133.CutZeroTests.test_no_capacity_no_closure) ... ok
+test_zero_end_convention_does_not_clear_failure (test_igird_cut_zero133.CutZeroTests.test_zero_end_convention_does_not_clear_failure) ... ok
+test_actual_json_source_and_zone_coverage (test_igird_fullspan133.FullSpanTests.test_actual_json_source_and_zone_coverage) ... ok
+test_no_extrapolation_or_ambiguous_case (test_igird_fullspan133.FullSpanTests.test_no_extrapolation_or_ambiguous_case) ... ok
+test_resize_template_preserves_steel_and_custom_layout (test_igird_fullspan133.FullSpanTests.test_resize_template_preserves_steel_and_custom_layout) ... ok
+test_samples_bracketed_same_case_only (test_igird_fullspan133.FullSpanTests.test_samples_bracketed_same_case_only) ... ok
+test_schedule_gap_and_annotations (test_igird_fullspan133.FullSpanTests.test_schedule_gap_and_annotations) ... ok
+test_stale_service_deflection_does_not_block_calculated_stages (test_igird_fullspan133.FullSpanTests.test_stale_service_deflection_does_not_block_calculated_stages) ... ok
+test_strict_axis_preserves_outside_source (test_igird_fullspan133.FullSpanTests.test_strict_axis_preserves_outside_source) ... ok
+test_blank_extra_row_preserves_valid_zones_and_source (test_shear_row_delete134.ShearDeleteTests.test_blank_extra_row_preserves_valid_zones_and_source) ... ok
+test_delete_all_is_persisted_empty_not_template (test_shear_row_delete134.ShearDeleteTests.test_delete_all_is_persisted_empty_not_template) ... ok
+test_duplicate_zone_does_not_inherit_deleted_qualification (test_shear_row_delete134.ShearDeleteTests.test_duplicate_zone_does_not_inherit_deleted_qualification) ... ok
+test_invalid_selection_never_deletes_or_mutates (test_shear_row_delete134.ShearDeleteTests.test_invalid_selection_never_deletes_or_mutates) ... ok
+test_live_and_persistent_data_follow_same_operation (test_shear_row_delete134.ShearDeleteTests.test_live_and_persistent_data_follow_same_operation) ... ok
+test_remove_middle_keeps_diameter_override_of_survivor (test_shear_row_delete134.ShearDeleteTests.test_remove_middle_keeps_diameter_override_of_survivor) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 1.747s
+
+OK

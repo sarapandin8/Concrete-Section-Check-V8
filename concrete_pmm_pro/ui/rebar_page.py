@@ -734,11 +734,17 @@ def _sync_beam_girder_shear_reinforcement_editor_to_table(editor_key: str, rebar
     """Commit the first transverse-rebar editor edit to the provided-zone table."""
 
     fallback = _ensure_shear_reinforcement_columns(pd.DataFrame(st.session_state.get(SHEAR_REINFORCEMENT_TABLE_KEY)))
-    edited = _data_editor_payload_to_dataframe(st.session_state.get(editor_key), fallback)
-    normalized = _normalize_shear_reinforcement_table(edited, fallback, rebar_db)
-    st.session_state[SHEAR_REINFORCEMENT_TABLE_KEY] = normalized
-    _store_shear_reinforcement_metadata(normalized)
-    st.session_state["beam_girder_shear_reinforcement_editor_revision"] = int(st.session_state.get("beam_girder_shear_reinforcement_editor_revision", 0) or 0) + 1
+    from concrete_pmm_pro.ui.shear_row_delete134 import split_delete, publish_deletion
+    payload = st.session_state.get(editor_key)
+    edited = _data_editor_payload_to_dataframe(payload, fallback)
+    # Native editor deletion shifts positions. Compare each survivor against
+    # its own original row so manual diameter overrides do not get reset.
+    comparison, removed = split_delete(fallback, payload.get("deleted_rows", []) or []) if isinstance(payload, dict) else (fallback, set())
+    normalized = _normalize_shear_reinforcement_table(edited, comparison, rebar_db).reset_index(drop=True)
+    if not publish_deletion(st.session_state, normalized, removed):
+        st.session_state[SHEAR_REINFORCEMENT_TABLE_KEY] = normalized
+        _store_shear_reinforcement_metadata(normalized)
+        st.session_state["beam_girder_shear_reinforcement_editor_revision"] = int(st.session_state.get("beam_girder_shear_reinforcement_editor_revision", 0) or 0) + 1
     _clear_data_editor_widget_state(editor_key)
 
 
@@ -2926,7 +2932,7 @@ def _render_igird_torsion_layout_settings(shear_table: pd.DataFrame) -> None:
             "At/s (mm²/mm)": st.column_config.NumberColumn("At/s (mm²/mm)", format="%.4f", width="small"),
             "Note": st.column_config.TextColumn("Torsion detail note", width="large"),
         },
-        key="beam_girder_torsion_zone_definition_editor",
+        key=f"beam_girder_torsion_zone_definition_editor_{st.session_state.get('beam_girder_shear_reinforcement_editor_revision', 0)}",
     )
     _store_igird_torsion_zone_settings(editor)
     _render_igird_torsion_hoop_preview(editor, layout)
@@ -3055,6 +3061,29 @@ def _render_shear_reinforcement_layout(rebar_db: pd.DataFrame) -> None:
     normalized = _normalize_shear_reinforcement_table(edited, pd.DataFrame(previous), rebar_db)
     st.session_state[SHEAR_REINFORCEMENT_TABLE_KEY] = normalized
     _store_shear_reinforcement_metadata(normalized)
+
+    # Explicit deletion below the editor, independent of the browser's grid
+    # toolbar and keyboard shortcuts. Selection follows the current revision.
+    from concrete_pmm_pro.ui.shear_row_delete134 import row_label, split_delete, publish_deletion
+    delete_cols = st.columns([3, 1], gap="small")
+    revision = st.session_state["beam_girder_shear_reinforcement_editor_revision"]
+    with delete_cols[0]:
+        selected_rows = st.multiselect(
+            "Rows to delete", options=list(range(len(normalized))),
+            format_func=lambda index: row_label(normalized, index),
+            placeholder="Select incorrect or unwanted rows",
+            key=f"shear_reinf_delete_selection_{revision}",
+            disabled=normalized.empty,
+        )
+    with delete_cols[1]:
+        st.caption(" ")
+        if st.button("Delete selected rows", type="secondary", use_container_width=True,
+                     key=f"shear_reinf_delete_button_{revision}", disabled=not selected_rows):
+            remaining, removed = split_delete(normalized, selected_rows)
+            if publish_deletion(st.session_state, remaining, removed):
+                _clear_data_editor_widget_state(shear_editor_key)
+                st.rerun()
+    st.caption("Select row numbers above and delete. The remaining zones and their inputs are retained. Rerun Analysis after changing the provided layout.")
 
     preview_df, errors, warnings = _shear_reinforcement_preview_dataframe(normalized, rebar_db)
     st.session_state[SHEAR_REINFORCEMENT_VALID_KEY] = not errors and not warnings

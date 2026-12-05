@@ -90,11 +90,13 @@ class EndReviewTests(unittest.TestCase):
         before=[t.to_plotly_json() for t in fig.data]
         show_span(fig,25,select=uls_series)
         table=endpoint_review(source,result,length=25)
+        for x in (0., 12.5, 25.):
+            fig.add_annotation(name="flexure_unavailable_label", x=x, y=.96, text="gap")
         annotate_end_review(fig,table);annotate_end_review(fig,table)
         self.assertEqual([t.to_plotly_json() for t in fig.data],before)
         self.assertEqual(fig.layout.xaxis.range,(0.,25.))
-        self.assertEqual(len([a for a in fig.layout.annotations if a.name=="physical-cut-review132"]),2)
-        self.assertIn("CUT · FAIL",[a.text for a in fig.layout.annotations])
+        self.assertEqual(len([a for a in fig.layout.annotations if a.name=="physical-cut-review132"]),0)
+        self.assertEqual([a.x for a in fig.layout.annotations if a.name=="flexure_unavailable_label"],[12.5])
         self.assertEqual(len(fig.layout.meta["physical_cut_review132"]),2)
         self.assertIn("Resistance: x=0–24.1125 m",coverage_note(fig))
         self.assertEqual(fig.layout.meta["span_coverage"]["series"][0]["series"],"Demand")
