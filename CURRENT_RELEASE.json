@@ -1,6 +1,7 @@
 {
-  "milestone": "SLAB.EXPORTGUIDE138",
-  "baseline_file": "concrete-section-pro_REPORT-COMPACT137-QA.zip",
-  "scope": "Slab shell import guide export locations",
-  "qa": "Guide render with test double; four records"
+  "milestone": "IGIRDER.LIFTING.TRIAL139",
+  "baseline_file": "concrete-section-pro_SLAB-EXPORTGUIDE138-QA.zip",
+  "baseline_sha256": "6ba4c97d893e2a9fb18595497890c9cbdcad83f202f8b979774367138a97d438",
+  "scope": "Lifting alternative result cards and explicit production-range decision",
+  "QA": "12 targeted tests passed; archived evidence replay and UI test double passed; live Streamlit runtime unavailable."
 }

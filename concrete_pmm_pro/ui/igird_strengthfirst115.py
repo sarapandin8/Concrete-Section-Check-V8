@@ -1,7 +1,7 @@
 """Analysis-only strength-first advisor."""
 import pandas as pd
 from . import igird_sls53_results as native, igird_coupled114 as old
-from .igird_lifting_review136 import first_screen_option
+from .igird_lifting_review136 import first_screen_option, lowest_strength_in_range, lifting_trial_cards
 from concrete_pmm_pro.serviceability import igird_strengthfirst115 as advisor, igird_stageopt112 as opt
 from concrete_pmm_pro.serviceability.igird_stage111 import enabled
 KEY='_igird_strengthfirst115_runtime'
@@ -38,7 +38,7 @@ def render(result):
         c1,c2=st.columns(2)
         lo=c1.number_input('Minimum trial distance from end (m)',min_value=.01*span,max_value=a,value=max(.01*span,min(.5,a)),step=.05,format='%.2f',key='igird_strengthfirst115_minimum')
         target=c2.number_input('Target D/C (not a code limit)',min_value=.50,max_value=1.,value=.95,step=.01,key='igird_strengthfirst115_target')
-        st.caption('Trials below 0.05L are research only; no lifting hardware or stability approval.')
+        st.caption(f'Production minimum a = {0.05*span:.3f} m (0.05L). Smaller trials are research only.')
     saved=s.get(KEY)
     if not isinstance(saved,dict) or saved.get('signature')!=old.signature(s,result) or saved.get('minimum_a_m')!=lo or saved.get('target_dc')!=target:s.pop(KEY,None);saved=None
     if st.button('Evaluate lifting alternatives',key='igird_strengthfirst115_run',type='secondary'):
@@ -49,13 +49,25 @@ def render(result):
         except (ValueError,TypeError,KeyError,ArithmeticError,AttributeError) as exc:st.error(str(exc))
     if saved is None:return
     out=saved['study'];cs=out['candidates'];best=first_screen_option(cs)
+    no_in_range = best is None or best['near_end']
+    if no_in_range:
+        st.warning(f'No in-range trial meets all conditional screens at target D/C {target:.2f}. '
+                   f'Production minimum a = {0.05*span:.3f} m.')
     if best:
-        title='Near-end research only' if best['near_end'] else 'First option to investigate'
-        st.markdown(f"**{title} — a = {best['a_m']:.3f} m; lifting strength ≥ {best['rounded_targets'][opt.STAGES[1]]:g} MPa (conditional)**")
-        st.caption(f"Screened lifting D/C at target: {best['lifting_dc_at_target']:.3f} · "
-                   f"Current a = {a:.3f} m · {best['status']}")
-        if best['near_end']:st.warning('Outside the production lifting-position range; not an input recommendation.')
-    else:st.warning('No trial fits all conditional stress/strength screens at the selected utilization target.')
+        title = 'Near-end research only — NEAR-END REVIEW' if best['near_end'] else 'First option to investigate — CONDITIONAL REVIEW'
+        st.markdown(f'**{title}**')
+        ap._render_analysis_summary_strip(lifting_trial_cards(best, a, target, out['final_fc_mpa']), columns=3)
+        if best['near_end']:
+            st.caption('This trial is outside the production lifting-position range.')
+        st.caption(f"Other minimum stage strengths: transfer {best['rounded_targets'][opt.STAGES[0]]:g} MPa "
+                   f"· construction {best['rounded_targets'][opt.STAGES[2]]:g} MPa.")
+    if no_in_range:
+        closest = lowest_strength_in_range(cs)
+        if closest:
+            st.markdown('**In-range trial requiring the lowest lifting strength — SCREEN EXCEEDS**')
+            ap._render_analysis_summary_strip(
+                lifting_trial_cards(closest, a, target, out['final_fc_mpa'], at_cap=True), columns=3)
+            st.caption(f"Target D/C {target:.2f} · " + ' · '.join(closest['reasons']))
     st.caption(f"{out['stations']} common stations · final strength cap {out['final_fc_mpa']:.2f} MPa · unchanged final service D/C {out['service']['dc']:.3f}. Targets are minimums, not approved strength inputs.")
     if out['debonding_status'] in ('FAIL','ERROR'):st.error('Existing strand detailing: '+out['debonding_status']+' — all alternatives remain stress-only; correct or obtain engineering approval of detailing before adoption.')
     elif out['debonding_status']=='REVIEW':st.warning('Existing strand detailing requires review.')

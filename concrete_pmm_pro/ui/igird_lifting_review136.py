@@ -80,3 +80,27 @@ def first_screen_option(candidates):
             if candidate['status'] == status:
                 return candidate
     return None
+
+
+def lowest_strength_in_range(candidates):
+    """When the target cannot be met, show a rejected trial for comparison."""
+    trials = [c for c in candidates if not c['near_end'] and c['status'] == 'SCREEN EXCEEDS']
+    return min(trials, key=lambda c: c['rounded_targets']['Lifting stage'], default=None)
+
+
+def lifting_trial_cards(candidate, current_a, target_dc, final_fc, *, at_cap=False):
+    """Display the paired distance and strength from a single evaluated trial."""
+    strength = candidate['rounded_targets']['Lifting stage']
+    dc = candidate['lifting_dc_at_cap' if at_cap else 'lifting_dc_at_target']
+    distance = candidate['a_m']
+    return [
+        {'title': 'Lifting distance from each end', 'value': f'{distance:.3f} m',
+         'detail': f'Current {current_a:.3f} m · change {distance-current_a:+.3f} m',
+         'status': 'warning' if candidate['near_end'] else 'info'},
+        {'title': "Minimum lifting f’ci", 'value': f'≥ {strength:g} MPa',
+         'detail': f'Strength cap {final_fc:g} MPa' + (' · exceeds cap' if strength > final_fc else ''),
+         'status': 'danger' if strength > final_fc else 'info'},
+        {'title': 'Conditional lifting stress D/C', 'value': f'{dc:.3f}',
+         'detail': f'At {final_fc:g} MPa (cap)' if at_cap else f'At {strength:g} MPa · target {target_dc:.2f}',
+         'status': 'warning' if dc > target_dc else 'info'},
+    ]

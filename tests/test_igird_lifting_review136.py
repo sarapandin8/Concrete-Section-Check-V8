@@ -88,6 +88,33 @@ class LiftingReview136(unittest.TestCase):
         self.assertIs(review.first_screen_option(trial[:1]),trial[0])
         self.assertIsNone(review.first_screen_option([{'status':'SCREEN EXCEEDS'}]))
 
+    def test_trial_cards_replay_actual_near_end_evidence(self):
+        evidence=json.loads((ROOT/'qa/evidence/igird_strengthfirst115/actual_screen_summary.json').read_text())
+        trials=evidence['actual_Left_Exterior_Girder']['candidates']
+        for trial in trials:
+            trial['near_end']=trial['a_m'] < 1.25
+        best=review.first_screen_option(trials)
+        self.assertEqual(best['status'],'NEAR-END REVIEW')
+        cards=review.lifting_trial_cards(best,1.5,.95,45)
+        self.assertEqual([c['value'] for c in cards],['0.850 m','≥ 45 MPa','0.949'])
+        closest=review.lowest_strength_in_range(trials)
+        self.assertEqual(closest['a_m'],1.25)
+        self.assertEqual(closest['rounded_targets']['Lifting stage'],48)
+        self.assertEqual(closest['status'],'SCREEN EXCEEDS')
+
+    def test_rejected_trial_at_cap_uses_cap_dc_not_hypothetical_dc(self):
+        trial={'a_m':1.25,'near_end':False,'status':'SCREEN EXCEEDS',
+               'rounded_targets':{'Lifting stage':48},'lifting_dc_at_target':.946,
+               'lifting_dc_at_cap':.977}
+        cards=review.lifting_trial_cards(trial,1.5,.95,45,at_cap=True)
+        self.assertEqual(cards[1]['value'],'≥ 48 MPa')
+        self.assertEqual(cards[1]['status'],'danger')
+        self.assertIn('exceeds cap',cards[1]['detail'])
+        self.assertEqual(cards[2]['value'],'0.977')
+        self.assertIn('45 MPa (cap)',cards[2]['detail'])
+        self.assertEqual(cards[2]['status'],'warning')
+        self.assertIsNone(review.lowest_strength_in_range([dict(trial,near_end=True)]))
+
     def test_folding_and_scoping_contract(self):
         ui=ROOT/'concrete_pmm_pro/ui'
         workspace=(ui/'igird_sls53_workspace.py').read_text()
