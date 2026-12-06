@@ -471,7 +471,9 @@ def beam(report,state,stale):
         # Preserve all-source unresolved gates even when the selected numerical
         # row is PASS. Explicit source block is not an interaction PASS.
         aggregate=status
-        if check=='Flexure': aggregate=_status([status,*data.get('Status',pd.Series(['REVIEW'])).tolist()])
+        if check=='Flexure':
+            from concrete_pmm_pro.visualization.igird_endcapacity132 import cut_mask
+            aggregate=_status([status,*data.loc[~cut_mask(data)].get('Status',pd.Series(['REVIEW'])).tolist()])
         chapter.status=aggregate if chapter.status=='NOT CALCULATED' else _status([chapter.status,aggregate])
         control(report,check,status,row,key,report.code,decision_reason=reason,analysis_utilization=utilization)
         if reason: chapter.notes.append(check+': '+reason)

@@ -143,7 +143,12 @@ def test_each_member_lc_has_separate_bound_figures_and_unchanged_stored_control(
                                    for trace in demands for x,y,custom in zip(trace.x,trace.y,trace.customdata)}
                         for _, row in source.iterrows():
                             info = json.loads(row.Note.split(SOURCE_TAG,1)[1])
-                            assert plotted[(row['Case Name'],info['row'],row['Station x (m)'])] == row[component]
+                            excluded = (check == 'Flexure' and 'Physical cut excluded' in stored
+                                and stored.loc[(stored['Case'] == row['Case Name']) &
+                                    (stored['Station x (m)'] == row['Station x (m)']),
+                                    'Physical cut excluded'].fillna(False).any())
+                            expected = 0.0 if excluded else row[component]
+                            assert plotted[(row['Case Name'],info['row'],row['Station x (m)'])] == expected
                     if check == 'Torsion' and view == mm.UTILIZATION_VIEW:
                         assert all(row['Case'] in family.groups[step] for row in meta['torsion_utilization_audit'])
     for member, checks in state[mr.CACHE_KEY].items():

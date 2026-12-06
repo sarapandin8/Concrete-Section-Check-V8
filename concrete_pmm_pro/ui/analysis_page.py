@@ -6496,6 +6496,13 @@ def _beam_uls_developed_igird_flexure_dataframe(
         "Debonded kappa=2.0 is used when service tension exists or is unclassified; kappa=1.6/1.0 requires the no-service-tension declaration.",
         "No beam extension is credited unless entered. Sleeve lengths are measured from the physical cut ends. Ordinary bars use conservative straight-bar development unless verified ld/anchorage is entered.",
     ]
+    # Project convention for Final Composite only: exact physical cut faces
+    # are excluded from sectional P-M assessment. Other actions stay intact.
+    from concrete_pmm_pro.ui.igird_flexure_workspace import zero_L_are_cut_ends
+    from concrete_pmm_pro.visualization.igird_endcapacity132 import CUT_FLAG, TOL
+    cut_policy = "_igird_flexure_precast_depth_mm" in state and zero_L_are_cut_ends(state, length=span)
+    if cut_policy:
+        messages.append("Physical cuts x=0/L: Flexure not applicable; displayed Mu and phiMn = 0. Original CSI forces retained; end-region, bearing and other limit-state checks are separate.")
     contexts = {}
     references = {}
     rows = []
@@ -6524,6 +6531,18 @@ def _beam_uls_developed_igird_flexure_dataframe(
             "Benchmark readiness": "Developed resistance; source/detailing/composite gates remain separate"}
         row.update({'Section basis':'FINAL COMPOSITE' if '_igird_flexure_precast_depth_mm' in state else 'PRECAST I-GIRDER',
             'Deck longitudinal included':bool(params.get('deck_long_rebar_credit_positive_mn',False)) if '_igird_flexure_precast_depth_mm' in state else False})
+        if cut_policy and math.isfinite(x) and (abs(x) <= TOL or abs(x-span) <= TOL):
+            row.update({CUT_FLAG: True, "Status": "NOT APPLICABLE",
+                "Numerical status": "NOT APPLICABLE", "Station type": "LOAD STATION",
+                "Original transported Mux kN-m": mu, "Demand kN-m": 0.0,
+                "Demand": "0.00 kN-m", "Capacity": "N/A — physical cut",
+                "Capacity kN-m": float("nan"), "φMn kN-m": float("nan"),
+                "Plot φMn kN-m": 0.0, "Utilization": "N/A",
+                "Utilization value": float("nan"), "D/C value": float("nan"),
+                "Capacity basis": "Physical cut — graphical zero, not calculated resistance",
+                "Notes": "Exact physical cut: no sectional P–M solve. Original CSI forces retained for audit and other checks."})
+            rows.append(row)
+            continue
         local_state = state
         try:
             if not all(math.isfinite(v) for v in (x, mu, nu)) or not 0 <= x <= span:
@@ -6627,7 +6646,7 @@ def _beam_uls_developed_igird_flexure_dataframe(
                 row["Ordinary bar development trace"] = exc.bar_trace
         row = igird_qualify_primary_axis_scope(row, _beam_uls_float(demand_row.get("Muy", 0.0)))
         rows.append(igird_station_section.annotate(row, local_state, check_name="Flexure"))
-    if any(not math.isfinite(_beam_uls_float(r.get("Capacity kN-m"))) for r in rows):
+    if any(not r.get(CUT_FLAG) and not math.isfinite(_beam_uls_float(r.get("Capacity kN-m"))) for r in rows):
         messages.append("Full-span strength coverage is incomplete: resolve blocked source station(s); no final flexure PASS is issued.")
         for row in rows:
             if row.get("Status") == "PASS":
@@ -13269,12 +13288,20 @@ def _make_beam_uls_demand_figure(
     governing_df: pd.DataFrame | None = None,
     member_length_m: float | None = None,
     source_context_df: pd.DataFrame | None = None,
+    zero_flexure_cuts: bool = False,
 ) -> go.Figure:
     from concrete_pmm_pro.visualization.igird_uls_chart_display import native_csi_diagram_rows
     plot_df = native_csi_diagram_rows(active_df, member_length_m=member_length_m,
         source_context_df=source_context_df)
     plot_df["Station x (m)"] = pd.to_numeric(plot_df["Station x (m)"], errors="coerce")
     plot_df[column] = pd.to_numeric(plot_df[column], errors="coerce")
+    if zero_flexure_cuts and column == "Mux" and member_length_m:
+        from concrete_pmm_pro.visualization.igird_endcapacity132 import TOL
+        cut = plot_df["Station x (m)"].abs().le(TOL) | plot_df["Station x (m)"].sub(member_length_m).abs().le(TOL)
+        plot_df.loc[cut, column] = 0.0
+        active_df = active_df.copy()
+        x = pd.to_numeric(active_df["Station x (m)"], errors="coerce")
+        active_df.loc[x.abs().le(TOL) | x.sub(member_length_m).abs().le(TOL), column] = 0.0
     plot_df = plot_df[pd.to_numeric(plot_df["Station x (m)"], errors="coerce").notna()]
     plot_df[column] = plot_df[column].map(lambda value: float(value) if pd.notna(value) and math.isfinite(float(value)) else float("nan"))
     plot_df = plot_df.sort_values(["Case Name", "Station x (m)"], kind="stable")
@@ -13409,6 +13436,8 @@ def _make_beam_uls_flexure_preview_figure(
     source_context_df: pd.DataFrame | None = None,
 ) -> go.Figure:
     from concrete_pmm_pro.visualization.span_coverage import show_span, uls_series
+    from concrete_pmm_pro.visualization.igird_endcapacity132 import cut_mask
+    excluded = cut_mask(flexure_preview_df).any()
     active_df = csi_reference_analysis.aligned_plot_source(active_df, flexure_preview_df, column="Mux")
     fig = _make_beam_uls_demand_figure(
         active_df,
@@ -13418,11 +13447,14 @@ def _make_beam_uls_flexure_preview_figure(
         governing_df=governing_df,
         member_length_m=member_length_m,
         source_context_df=source_context_df,
+        zero_flexure_cuts=bool(excluded),
     )
     if flexure_preview_df is None or flexure_preview_df.empty:
         fig.update_layout(title={"text": f"Flexure Check — Strength ULS<br><sup>{code_label} · demand only — φMn not ready</sup>"})
         return show_span(fig, member_length_m, select=uls_series, strict_model_span=True)
 
+    if excluded:
+        fig.update_layout(meta={**dict(fig.layout.meta or {}), "physical_cut_excluded144": True})
     preview_df = flexure_preview_df.copy()
     from concrete_pmm_pro.visualization.igird_uls_coverage108 import result_stations, gap_rows
     preview_df["__x_m"] = result_stations(preview_df)
@@ -13514,8 +13546,9 @@ def _make_beam_uls_flexure_preview_figure(
 
     if developed_route:
         from concrete_pmm_pro.visualization.igird_uls_chart_display import mark_unavailable_capacity, mark_flexure_gap_segments
-        mark_unavailable_capacity(fig, path_df, metric="__capacity_kNm", label="φMn")
-        mark_flexure_gap_segments(fig, path_df)
+        assessed_path = path_df.loc[~cut_mask(path_df)]
+        mark_unavailable_capacity(fig, assessed_path, metric="__capacity_kNm", label="φMn")
+        mark_flexure_gap_segments(fig, assessed_path)
     fig.update_layout(title={"text": f"Flexure Check — Strength ULS<br><sup>{code_label} · demand vs φMn</sup>"})
     return show_span(fig, member_length_m, select=uls_series, strict_model_span=True)
 
@@ -14175,7 +14208,7 @@ def _beam_uls_construction_demand_from_state(
 # Supersedes IGIRDER.ULS2P.flexure-performance-optimization and
 # IGIRDER.ULS3A.composite-flexure-audit-closeout: engineering results changed.
 _IGIRDER_CONSTRUCTION_FLEXURE_RESULT_VERSION = IGIRD_FLEXURE_DEVELOPMENT_VERSION + ".construction"
-_IGIRDER_FINAL_COMPOSITE_FLEXURE_RESULT_VERSION = IGIRD_FLEXURE_DEVELOPMENT_VERSION + ".final-composite"
+_IGIRDER_FINAL_COMPOSITE_FLEXURE_RESULT_VERSION = IGIRD_FLEXURE_DEVELOPMENT_VERSION + ".final-composite.CUT144"
 _IGIRDER_SHEAR_RESULT_VERSION = igird_shear_section.RESULT_VERSION + ".shear.chart3"
 _IGIRDER_TORSION_RESULT_VERSION = igird_shear_section.RESULT_VERSION + ".torsion.audit12"
 _IGIRDER_COMBINED_VT_RESULT_VERSION = IGIRD_CONCURRENT_VT_VERSION

@@ -159,14 +159,13 @@ fw.render_workspace(ap._active_beam_uls_demand_dataframe_from_session(st.session
             assert not app.exception, [e.message for e in app.exception]
             assert len(app.get("plotly_chart")) == 1
             assert section.call_count == interface.call_count == 2
-        app.selectbox(key="igird_flexure31_end_scope").set_value(fw.SEPARATE).run()
-        assert not app.exception
+        # CUT144 removes the view-only scope toggle: confirmed physical cuts
+        # are automatically excluded at calculation time instead.
+        assert not any(w.key == "igird_flexure31_end_scope" for w in app.selectbox)
         assert section.call_count == interface.call_count == 2
-        assert app.session_state["project_metadata"][fw.POLICY_KEY]["end_treatment"] == "separate_review"
         payload = project_to_json(project_from_session_state(app.session_state.filtered_state))
         assert fw.CACHE_KEY not in payload
         assert "beam_girder_uls_manual_calculation_cache" not in payload
-        assert "separate_review" in payload
         app.toggle(key="igird_flexure31_edit_inputs").set_value(True).run()
         assert not app.exception
         assert [b.label for b in app.button] == ["Calculate Flexure"]

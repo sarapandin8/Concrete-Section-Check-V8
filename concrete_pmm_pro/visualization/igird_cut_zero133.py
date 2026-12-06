@@ -9,7 +9,7 @@ from copy import deepcopy
 from .igird_uls_coverage108 import number
 
 TOL = 1e-8
-NOTE = "Cut ends: 0 (plot convention only); dotted red connections are graphical, not calculated φMn. Actual P–M checks and source gaps remain unchanged."
+NOTE = "Physical cut ends: 0; dotted red connections are graphical, not calculated φMn. Sectional D/C is N/A at excluded cuts. Interior gaps and original CSI actions remain unchanged."
 
 
 def close_cut_ends(fig, *, length):
@@ -74,7 +74,29 @@ def close_cut_ends(fig, *, length):
     # Visible endpoints even where the terminal connector is horizontal.
     fig.add_trace(go.Scatter(x=[0.,length],y=[0.,0.],mode="markers",name="Cut-end convention markers",
         legendgroup="cut-zero133",showlegend=False,marker={"size":7,"color":"#dc2626","symbol":"circle-open"},
-        hovertemplate="x=%{x:.4f} m<br>Plot convention = 0; actual P–M status unchanged<extra></extra>"))
+        hovertemplate="x=%{x:.4f} m<br>Physical cut: graphical zero; no sectional D/C<extra></extra>"))
+    display_coverage = deepcopy(meta.get("span_coverage"))
+    if meta.get("physical_cut_excluded144") and display_coverage:
+        # Endpoints are outside the calculated flexure domain, not missing results.
+        for row in display_coverage.get("series", []):
+            if row.get("series") != "Resistance":
+                continue
+            for idx in row.get("trace_indices", []):
+                t = fig.data[idx]
+                case = str(t.customdata[0][0]) if t.customdata is not None and len(t.customdata) else ""
+                old = next((r for r in originals if r["case"] == case), None)
+                if old is None:
+                    continue
+                absent = {e["x_m"] for e in old["ends"] if e["calculated_phiMn_kNm"] is None}
+                row["missing_station_count"] = max(0, row["missing_station_count"] - len(absent))
+                for c in connections:
+                    if c["case"] != case or not c["connected"]:
+                        continue
+                    if c["side"] == "Left":
+                        row.update(first_m=0., left_end_available=True)
+                    elif c["side"] == "Right":
+                        row.update(last_m=length, right_end_available=True)
     fig.update_layout(meta={**meta,"cut_zero_plot133":{"length_m":length,"original_ends":originals,
-        "connections":connections,"note":NOTE,"original_span_coverage":deepcopy(meta.get("span_coverage"))}})
+        "connections":connections,"note":NOTE,"original_span_coverage":deepcopy(meta.get("span_coverage")),
+        "display_span_coverage":display_coverage if meta.get("physical_cut_excluded144") else None}})
     return fig

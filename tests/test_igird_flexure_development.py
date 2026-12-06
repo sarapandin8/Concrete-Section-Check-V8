@@ -204,6 +204,12 @@ def test_supplied_model_preserves_coupled_rows_nu_and_geometry_and_caps_every_fa
         assert list(result["Station x (m)"]) == list(expected["__x"])
         assert list(result["Nu kN"]) == list(pd.to_numeric(expected["Nu"]))
         for _, row in result.iterrows():
+            if row["Numerical status"] == "NOT APPLICABLE":
+                assert stage == "final" and row["Station x (m)"] in (0, 20)
+                assert row["Physical cut excluded"]
+                assert row["Demand kN-m"] == row["Plot φMn kN-m"] == 0
+                assert math.isnan(row["φMn kN-m"]) and math.isnan(row["Utilization value"])
+                continue
             if row["Numerical status"] == "NO EQUILIBRIUM":
                 assert stage == "final" and row["Station x (m)"] == 20
                 assert math.isnan(row["φMn kN-m"])
@@ -219,9 +225,9 @@ def test_supplied_model_preserves_coupled_rows_nu_and_geometry_and_caps_every_fa
             assert result.iloc[0]["φMn kN-m"] == result.iloc[-1]["φMn kN-m"] == 0
             assert result["φMn kN-m"].tolist() == pytest.approx(result["φMn kN-m"].tolist()[::-1], rel=1e-9)
         else:
-            assert result.iloc[0]["Strand force kN"] == 0
-            assert result.iloc[0]["φ value"] == .75
-            assert result.iloc[0]["φMn kN-m"] > 0
+            assert result.iloc[0]["Physical cut excluded"]
+            assert result.iloc[-1]["Physical cut excluded"]
+            assert result.iloc[0]["Numerical status"] == "NOT APPLICABLE"
     assert state["section_geometry"].model_dump() == geometry_before
 
 

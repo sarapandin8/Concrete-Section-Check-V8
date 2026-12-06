@@ -91,7 +91,7 @@ def test_actual_project_audit_and_adoption_and_roundtrip():
     assert len(sync.conflicts(restored))==3
 
 
-def test_actual_project_end_solver_with_and_without_verified_anchorage():
+def test_actual_project_cut_scope_independent_of_anchorage_confirmation():
     s=real_state();active=ap._active_beam_uls_demand_dataframe_from_session(s)
     selected=active[(active['Station x (m)']==25.) & active['Case Name'].str.contains('/ Max /')]
     assert len(selected)==4
@@ -100,11 +100,16 @@ def test_actual_project_end_solver_with_and_without_verified_anchorage():
         _,cs,_=ap._beam_uls_final_composite_preparation(s);assert cs is not None
         f,_=ap._beam_uls_flexure_preview_dataframe(cs,selected,strength_route=route,prestress_force_stage='final',full_span_capacity=True,use_aashto_solver=True,apply_girder_development=True)
         return f
-    initial=calc();assert initial['Capacity kN-m'].isna().all(),initial[['Numerical status','Capacity kN-m']]
+    initial=calc()
     sync.adopt_layout(s,25.,deck=True,shear=True)
-    # Merely extending geometry cannot supply cut-end anchorage.
-    unconfirmed=calc();assert unconfirmed['Capacity kN-m'].isna().all()
+    unconfirmed=calc()
     sync.reconcile(s,{a:True for a,b in sync.PAIRS},'QA only / counterfactual verified anchorage')
-    final=calc();assert final['Capacity kN-m'].notna().all()
-    assert final['Status'].ne('PASS').all()  # original width/interface scope remains
-    print('25 m QA capacities:',initial['Capacity kN-m'].tolist(),unconfirmed['Capacity kN-m'].tolist(),final['Capacity kN-m'].tolist())
+    final=calc()
+    # CUT144: these rows are exact physical end faces, not a section check.
+    # Anchorage still governs nearby interior stations and other checks.
+    for result in (initial,unconfirmed,final):
+        assert result['Capacity kN-m'].isna().all()
+        assert result['Physical cut excluded'].eq(True).all()
+        assert result['Status'].eq('NOT APPLICABLE').all()
+        assert result['Demand kN-m'].eq(0).all()
+        assert result['Utilization value'].isna().all()

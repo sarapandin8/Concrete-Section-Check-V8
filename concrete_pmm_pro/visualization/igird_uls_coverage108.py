@@ -80,19 +80,21 @@ def source_audit(source, checked, *, check):
         if source_keys[(case,x)]>1 and (rid is None or any(number(v.get('Source Excel row')) is None for v in matches)):
             status='AMBIGUOUS RESULT'
         value=matches[0] if len(matches)==1 else {}
+        if status=='UNAVAILABLE' and check=='Flexure' and value.get('Physical cut excluded') is True:
+            status='EXCLUDED CUT'
         if status=='UNAVAILABLE' and check=='Torsion':
             tu=number(r.get('Tu')); threshold=number(value.get('Threshold kN-m'))
             if tu is not None and ((str(value.get('Threshold status'))=='BELOW THRESHOLD' and threshold is not None and threshold>0 and abs(tu)<=threshold+1e-9) or (str(value.get('Transverse status'))=='NO DEMAND' and abs(tu)<=1e-9)):
                 status='SCREENED'
         records.append({'case':case,'x_m':x,'excel_row':rid,'coverage':status,'stored_status':str(value.get('Status','')),'numerical_status':str(value.get('Numerical status','')),'reason':str(value.get('Notes',''))})
     counts=dict(Counter(r['coverage'] for r in records))
-    return {'check':check,'expected':len(records),'counts':counts,'issues':[r for r in records if r['coverage'] not in ('NUMERIC','SCREENED')]}
+    return {'check':check,'expected':len(records),'counts':counts,'issues':[r for r in records if r['coverage'] not in ('NUMERIC','SCREENED','EXCLUDED CUT')]}
 
 
 def audit_caption(audit):
     if not audit: return ''
     counts=audit['counts']; summary=f"Source rows: {counts.get('NUMERIC',0)}/{audit['expected']} numeric"
-    for key,label in [('SCREENED','screened'),('UNAVAILABLE','unavailable'),('MISSING RESULT','missing'),('AMBIGUOUS RESULT','ambiguous')]:
+    for key,label in [('EXCLUDED CUT','physical cuts excluded'),('SCREENED','screened'),('UNAVAILABLE','unavailable'),('MISSING RESULT','missing'),('AMBIGUOUS RESULT','ambiguous')]:
         if counts.get(key): summary+=f" · {counts[key]} {label}"
     return summary + '. Numeric coverage is not design acceptance.'
 

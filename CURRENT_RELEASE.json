@@ -1,7 +1,7 @@
 {
-  "milestone": "LOSSREPORT143",
-  "baseline_file": "concrete-section-pro_STRANDMATERIAL142-QA.zip",
-  "baseline_sha256": "1b269f1b7a73a0d2714c903ceee6c61dd247bb5daa1be1e18cee0b7875b285b5",
-  "scope": "Input-bound pretensioned I-girder loss worksheet archive, JSON roundtrip, Chapter 4 equations and essential schedules, historical/stale protection",
-  "QA": "17 targeted + 124 selected regression passed; 1 pre-existing compact-report parity failure independently reproduced on 142. No live cloud test."
+  "milestone": "PHYSICALCUT144",
+  "baseline_file": "concrete-section-pro_LOSSREPORT143-QA.zip",
+  "baseline_sha256": "94f097760cbd24e09e2aa176005b3e791e07a221e84537005932898b4118914a",
+  "scope": "Final Composite Flexure physical cut-face boundary convention: exact 0/L only, normalized Mux=0, graphical phiMn=0, no sectional D/C; immutable raw import and independent checks.",
+  "QA": "129/131 selected regressions initially passed; 2 superseded expectations updated and both passed (3-test targeted rerun). Real 25m original JSON replay: 928 rows, 32 excluded, 896 numeric; 0.667455 / 0.613838. Final plot retest: 16 passed, 3 skipped (optional fixture). No live cloud deployment testing."
 }

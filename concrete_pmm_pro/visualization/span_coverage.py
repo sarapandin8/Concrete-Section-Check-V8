@@ -93,7 +93,8 @@ def coverage_note(figure):
     meta = figure.layout.meta or {}
     if meta.get('span_unrecorded'):
         return 'Model span unavailable; the axis follows stored stations.'
-    coverage = (meta.get('cut_zero_plot133') or {}).get('original_span_coverage') or meta.get('span_coverage', {})
+    cut = meta.get('cut_zero_plot133') or {}
+    coverage = cut.get('display_span_coverage') or cut.get('original_span_coverage') or meta.get('span_coverage', {})
     groups = defaultdict(list)
     for row in coverage.get('series', []):
         if not (row['left_end_available'] and row['right_end_available']) or row['missing_station_count'] or row['outside_span_count']:

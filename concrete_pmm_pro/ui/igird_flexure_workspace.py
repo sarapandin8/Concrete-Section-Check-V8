@@ -15,9 +15,9 @@ from concrete_pmm_pro.io.girder_load_bank import ACTIVE_KEY, save_active
 from concrete_pmm_pro.ui import igird_member_results as members
 from concrete_pmm_pro.ui.igird_case_review import AUTO_CASE, controlling_result, ratio_text
 from concrete_pmm_pro.ui.result_table_display import result_table_for_display
-from concrete_pmm_pro.visualization.igird_endcapacity132 import assessment_frames, decision, summary_row
+from concrete_pmm_pro.visualization.igird_endcapacity132 import assessment_frames, decision, summary_row, cut_mask
 
-VERSION = "IGIRDER.CLEAN39"
+VERSION = "IGIRDER.CUT144"
 CACHE_KEY = "igird_flexure31_runtime_results"
 DEMAND = "Demand / capacity"
 UTILIZATION = "Utilization"
@@ -100,7 +100,7 @@ def endpoint_reference_table(frame, *, length):
             "Load case": row.get("Source OutputCase", row.get("Case", "—")),
             "Bound": row.get("Source ItemType", "—"), "Face": row.get("Source LocType", "—"),
             "CSI M3 (kN-m)": raw, "CSI P (kN)": row.get("Original CSI P kN", row.get("Source Nu kN")),
-            "Reference shift ΔM (kN-m)": target - raw, "Design Mux (kN-m)": target,
+            "Reference shift ΔM (kN-m)": row.get("Original transported Mux kN-m", target) - raw, "Design Mux (kN-m)": target,
             "Reference status": row.get("Reference status", "No CSI reference snapshot"),
             "Capacity status": row.get("Numerical status", row.get("Status")),
             "Source row": row.get("Source Excel row", "—")})
@@ -197,7 +197,7 @@ def _render_charts(state, rows, bundle, *, member, route, code_label, length, se
                 interactive=True, key="flexure31_interface")
             st.caption("Interface stress envelope is for display. Acceptance uses every original check row; dowel anchorage and zone coverage remain required.")
     elif view == SOURCE:
-        st.info("Original CSI M3 at the imported CSI origin. Design capacity is shown in Demand / capacity at the strength-section centroid. No endpoint moment is forced to zero.")
+        st.info("CSI M3 at the imported origin, with the physical cut-end zero convention in this Flexure view. Original values are available in the source audit.")
         source_groups = [(step, mm.select_cases(rows, family.groups[step], column="Case Name")) for step in steps] if family else [("Source", selected_rows)]
         for step, source in source_groups:
             if source.empty:
@@ -205,7 +205,7 @@ def _render_charts(state, rows, bundle, *, member, route, code_label, length, se
                 continue
             fig = ap._polish_igird_uls_flexure_legend(ap._make_beam_uls_demand_figure(source,
                 column="Mux", title=f"Original CSI M3 — {step}", y_label="CSI M3 (kN-m)",
-                member_length_m=length, source_context_df=rows))
+                member_length_m=length, source_context_df=rows, zero_flexure_cuts=separate_ends))
             for trace in fig.data:
                 trace.name = str(trace.name).replace("Mux", "M3")
             members.titled_figure(fig, member)
@@ -256,9 +256,9 @@ def _render_charts(state, rows, bundle, *, member, route, code_label, length, se
             if unavailable:
                 st.warning(f"{unavailable} source row(s) have unavailable φMn. Grey × and shaded segments show missing resistance, not zero capacity. Review end/reference evidence below.")
                 from .igird_flexure_gap_review import render_missing_capacity
-                render_missing_capacity(checked)
+                render_missing_capacity(checked.loc[~cut_mask(checked)])
         if separate_ends:
-            st.caption("Original stored end values and gaps remain in the check tables. The control marker and span summary exclude exact 0/L cut ends; original failed cut checks retain overall FAIL. End-region acceptance remains open.")
+            st.caption("Physical cut ends: Mux and graphical φMn = 0; sectional D/C N/A. Source actions retained for audit.")
     return checked
 
 
@@ -267,14 +267,11 @@ def render_stored_scope_review(state):
     from . import analysis_page as ap
     if state.get("section_preset_key") != "parametric_i_girder":
         return
-    policy = (state.get("project_metadata", {}) or {}).get(POLICY_KEY, {})
-    if policy.get("end_treatment") != "separate_review":
-        return
     length = ap._beam_uls_span_length_from_state(state, is_building=False)
     if not zero_L_are_cut_ends(state, length=length):
-        st.warning("Saved Flexure cut-end scope is not applicable: Loads 0/L do not coincide with physical cut ends. Whole-member checks remain in force.")
+        st.warning("Loads 0/L do not coincide with physical cut ends. Whole-member flexure remains in force.")
         return
-    st.info("Flexure scope: physical cut ends 0/L are reported separately from span section assessment. End-region / anchorage acceptance remains REVIEW. The global dashboard retains original whole-member check statuses.")
+    st.info("Flexure scope: physical cut ends 0/L are excluded from sectional checks. End-region / anchorage design remains independent.")
     from .igird_uls_report import current_check_packages
     packages = current_check_packages(state, "Flexure")
     rows = []
@@ -282,8 +279,8 @@ def render_stored_scope_review(state):
         assessed, ends = assessment_frames(package["result"]["flexure_preview_df"], length=length, separate_ends=True)
         scope = decision(assessed)
         rows.append({"Girder": name, "Span section": scope["status"],
-            "Span D/C": ratio_text(scope["ratio"]), "Cut-end rows reported separately": len(ends),
-            "End-region acceptance": "REVIEW"})
+            "Span D/C": ratio_text(scope["ratio"]), "Physical cut rows (N/A)": len(ends),
+            "End-region design": "Outside sectional scope"})
     if rows:
         st.dataframe(result_table_for_display(pd.DataFrame(rows)), hide_index=True, use_container_width=True)
 
@@ -325,28 +322,14 @@ def render_workspace(active_rows, *, route, code_label):
         settings = ap._igird_interface_shear_settings_from_state(st.session_state)
         zones = settings.get("dowel_zones", [])
         st.caption(f"Shared section and reinforcement model · {len(names)} girder(s) · {len(zones)} saved dowel zone(s). Edit composite / dowel inputs to review interface reinforcement and anchorage.")
-    metadata = dict(st.session_state.get("project_metadata", {}) or {})
-    policy = metadata.get(POLICY_KEY, {})
-    scope_key = "igird_flexure31_end_scope"
-    if scope_key not in st.session_state:
-        st.session_state[scope_key] = SEPARATE if policy.get("end_treatment") == "separate_review" else WHOLE
     can_separate = zero_L_are_cut_ends(st.session_state, length=length)
-    if not can_separate:
-        st.session_state[scope_key] = WHOLE
-        st.warning("Cut-end separation is unavailable: Loads 0/L do not coincide with physical cut ends. Bearing sections remain in the whole-member check.")
+    separate_ends = can_separate
     command_cols = st.columns([2., 1.5, 1.15])
     with command_cols[0]:
-        end_scope = st.selectbox("Section assessment", [WHOLE, SEPARATE], key=scope_key,
-            index=[WHOLE, SEPARATE].index(st.session_state[scope_key]),
-            disabled=not can_separate,
-            help="Only exact physical Loads endpoints 0/L can be separated. All loads and calculated rows stay unchanged; anchorage/end-region review remains open; original cut FAIL is preserved and overall PASS is withheld.")
-    separate_ends = end_scope == SEPARATE
-    if separate_ends or policy:
-        metadata[POLICY_KEY] = {"end_treatment": "separate_review" if separate_ends else "include",
-            "basis": "Physical cut ends 0/L reported separately from sectional span flexure; no end-region strength certification, failure waiver or force correction."}
-        st.session_state["project_metadata"] = metadata
-    if separate_ends:
-        st.info(f"Span D/C excludes only cut ends x=0 / {length:.3f} m. End-region / anchorage: SEPARATE REVIEW. Near-support stations remain included. Original cut failures retain overall FAIL.")
+        if can_separate:
+            st.caption(f"Physical cuts x=0 / {length:.3f} m: Flexure N/A; diagram Mu and φMn = 0.")
+        else:
+            st.caption("Whole-member checks: Loads endpoints are not the physical cut faces.")
     hashes = {n: fingerprints(st.session_state, rows, route=route) for n, rows in rows_by_member.items()}
     cache = dict(st.session_state.get(CACHE_KEY, {}))
     with command_cols[1]:
@@ -377,7 +360,7 @@ def render_workspace(active_rows, *, route, code_label):
     compact = summary[["Girder", "Overall", "Section", "Cut ends", "Interface", "Max available D/C"]].rename(
         columns={"Max available D/C": "Max D/C"})
     st.dataframe(result_table_for_display(compact), hide_index=True, use_container_width=True)
-    st.caption("All active load cases govern the selected section scope. Unavailable resistance and numerical exceedances are counted separately. Cut-end separation is a recorded scope choice; original solver statuses and overall end-region review remain.")
+    st.caption("All active load cases govern the selected section scope. Unavailable resistance and numerical exceedances are counted separately. Exact physical cuts are not sectional design stations. Other end-region and source checks remain independent.")
     key = "igird_flexure31_member"
     if st.session_state.get(key) not in names:
         st.session_state[key] = design if design in names else names[0]
@@ -397,28 +380,20 @@ def render_workspace(active_rows, *, route, code_label):
     status = next(row for row in summaries if row["Girder"] == name)
     ap._render_analysis_summary_strip([
         {"title": "Final Composite", "value": status["Overall"], "detail": "Section + interface + current source/detailing gates", "status": "danger" if status["Overall"] == "FAIL" else "ready" if status["Overall"] == "PASS" else "warning", "strong": True},
-        {"title": "Span section" if separate_ends else "Section flexure", "value": status["Section"], "detail": f"{status['Strength exceeded']} strength exceeded · {status['Resistance unavailable']} resistance unavailable" + (" · cut ends: SEPARATE REVIEW" if separate_ends else ""), "status": "danger" if status["Section"] == "FAIL" else "warning"},
+        {"title": "Span section" if separate_ends else "Section flexure", "value": status["Section"], "detail": f"{status['Strength exceeded']} strength exceeded · {status['Resistance unavailable']} resistance unavailable" + (" · cut ends: N/A" if separate_ends else ""), "status": "danger" if status["Section"] == "FAIL" else "warning"},
         {"title": "Available section D/C", "value": status["Max available D/C"], "detail": "Unavailable φMn is excluded from this numerical ratio, but remains a blocking gate", "status": "info"},
         {"title": "Interface shear", "value": status["Interface"], "detail": "AASHTO 5.7.4 · included in Calculate Flexure", "status": "danger" if status["Interface"] == "FAIL" else "ready" if status["Interface"] == "PASS" else "warning"}], columns=4)
     if can_separate:
-        from concrete_pmm_pro.visualization.igird_endcapacity132 import endpoint_review
-        full_review = endpoint_review(rows_by_member[name], frame, length=length)
-        span_only, _ = assessment_frames(frame, length=length, separate_ends=True)
-        interior = decision(span_only)
-        st.markdown("##### Physical cut-end review · all load cases")
-        st.caption(f"Span-only section: {interior['status']} · available D/C {ratio_text(interior['ratio'])}. "
-            f"Exact cuts x=0 / {length:g} m are listed independently; original whole-member status remains {decision(frame)['status']}.")
-        st.dataframe(result_table_for_display(full_review), hide_index=True, use_container_width=True)
-        if full_review["End-region status"].str.startswith(("FAIL", "BLOCKED")).any():
-            st.warning("Cut resistance/end-region acceptance unresolved. Inspect actual anchorage, force reference and development under Full-span reinforcement / development review above. No interior capacity is assigned to a cut.")
-        else:
-            st.caption("Finite cut sections do not establish end-region acceptance. No separate end-region strength calculation is added.")
+        with st.expander("Physical cut-end source audit", expanded=False):
+            from concrete_pmm_pro.visualization.igird_endcapacity132 import endpoint_review
+            st.dataframe(result_table_for_display(endpoint_review(rows_by_member[name], frame, length=length)), hide_index=True, use_container_width=True)
+            st.caption("No sectional P–M calculation at exact cuts. Bearing, anchorage and end-region design remain separate.")
     checked = _render_charts(st.session_state, rows_by_member[name], bundle, member=name,
         route=route, code_label=code_label, length=length, separate_ends=separate_ends)
     with st.expander("Issues / end-region review — all load cases", expanded=False):
         from .igird_flexure_development import render_failure_summary
-        render_failure_summary(frame, stage="Final Composite · " + name)
-        st.caption("End cut failures are not waived by a small moment or by a pin/roller label. Verify the actual bearing station, force origin and end-region load transfer. No blanket exclusion or endpoint zeroing is applied.")
+        render_failure_summary(frame.loc[~cut_mask(frame)], stage="Final Composite · " + name)
+        st.caption("Only exact physical cut faces are excluded; all interior and bearing sections remain checked. Original imported forces are preserved.")
     with st.expander("End moments — CSI source / design reference", expanded=False):
         supports = st.session_state.get("igird_shear_support_settings", {}) or {}
         if supports.get("locations_confirmed"):
@@ -427,7 +402,7 @@ def render_workspace(active_rows, *, route, code_label):
         st.dataframe(result_table_for_display(endpoint_reference_table(frame, length=length)), hide_index=True, use_container_width=True)
         st.caption("M_O = M_C + (C − O) × F. Design Mux may contain P × vertical eccentricity even if original CSI M3 = 0. Source P uses the CSI sign. A nonzero original M3 still requires checking CSI restraints, section location and force transfer.")
     from .igird_flexure_development import render_trace
-    render_trace(checked, stage="Final Composite · " + name)
+    render_trace(checked.loc[~cut_mask(checked)], stage="Final Composite · " + name)
     with st.expander("Stored section / interface rows and calculation notes", expanded=False):
         st.dataframe(result_table_for_display(summary), hide_index=True, use_container_width=True)
         st.dataframe(result_table_for_display(frame), hide_index=True, use_container_width=True)
