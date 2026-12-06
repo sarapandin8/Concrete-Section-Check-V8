@@ -9,6 +9,7 @@ prestress-loss, or stress-formula logic.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import Any, Iterable, Mapping
 
 
@@ -24,6 +25,14 @@ DEFAULT_BUILDING_SERVICE_LL_KN_M2 = 0.0
 DEFAULT_BUILDING_ADDITIONAL_SDL_KN_M2 = 0.0
 DEFAULT_LIFTING_POINT_RATIO = 0.20
 DEFAULT_LIFTING_IMPACT_FACTOR = 1.10
+IGIRD_PROJECT_MAX_LIFTING_M = 0.55
+IGIRD_PROJECT_LIFTING_NOTE = (
+    "Project drawing note 5: girder shall stand upright at all times; lifting points "
+    "must be no more than 0.55 m from both physical ends. Symmetric two-point vertical "
+    "stress model only; confirm actual insert positions, local end-zone capacity, rigging "
+    "and lateral stability separately."
+)
+
 
 BEAM_GIRDER_SYSTEM_SETTINGS_KEY = "beam_girder_system_settings"
 BEAM_GIRDER_SLS_AUTO_LOAD_SETTINGS_KEY = "beam_girder_sls_auto_load_settings"
@@ -42,6 +51,7 @@ class BeamGirderSystemSettings:
     use_girder_spacing_as_tributary_width: bool = False
     lifting_point_ratio: float = DEFAULT_LIFTING_POINT_RATIO
     lifting_impact_factor: float = DEFAULT_LIFTING_IMPACT_FACTOR
+    lifting_distance_m: float | None = None
 
     @property
     def effective_tributary_width_m(self) -> float:
@@ -61,6 +71,7 @@ class BeamGirderSystemSettings:
             "use_girder_spacing_as_tributary_width": self.use_girder_spacing_as_tributary_width,
             "lifting_point_ratio": self.lifting_point_ratio,
             "lifting_impact_factor": self.lifting_impact_factor,
+            **({"lifting_distance_m": self.lifting_distance_m} if self.lifting_distance_m is not None else {}),
         }
 
 
@@ -187,16 +198,53 @@ def _positive_int(value: Any, default: int) -> int:
     return numeric if numeric > 0 else default
 
 
+def project_lifting_max_m(span: float) -> float:
+    """Drawing maximum, subject also to distinct symmetric lift locations."""
+    return min(IGIRD_PROJECT_MAX_LIFTING_M, 0.45 * span)
+
+
+def project_lifting_mapping(mapping, *, i_girder: bool):
+    """Migrate legacy ratio once; keep the selected absolute distance on resize."""
+    data = dict(mapping or {})
+    if not i_girder:
+        data.pop("lifting_distance_m", None)
+        return data
+    span = _positive_float(data.get("span_length_m")) or DEFAULT_SPAN_LENGTH_M
+    if "lifting_distance_m" not in data or data["lifting_distance_m"] is None:
+        old = _positive_float(data.get("lifting_point_ratio"))
+        upper = project_lifting_max_m(span)
+        data["lifting_distance_m"] = old * span if old and old * span <= upper else upper
+    return data
+
+
+def lifting_ratio_for_span(ratio: float, span: float) -> float:
+    """Validate actual support geometry, never round/clamp an accepted position."""
+    ratio = float(ratio)
+    if not math.isfinite(ratio) or not 0 < ratio < 0.5:
+        raise ValueError("Two symmetric lifting points require 0 < a < L/2.")
+    return ratio
+
+
 def system_settings_from_mapping(mapping: Mapping[str, Any] | None) -> BeamGirderSystemSettings:
     data = dict(mapping or {})
+    span = _positive_float(data.get("span_length_m")) or DEFAULT_SPAN_LENGTH_M
+    distance = data.get("lifting_distance_m")
+    if distance is not None:
+        distance = float(distance)
+        if not math.isfinite(distance) or not 0 < distance <= project_lifting_max_m(span) + 1e-10:
+            raise ValueError("Project lifting distance must be positive and no more than 0.55 m from each end (and below L/2).")
+        ratio = distance / span
+    else:
+        ratio = min(max(_positive_float(data.get("lifting_point_ratio")) or DEFAULT_LIFTING_POINT_RATIO, 0.05), 0.45)
     return BeamGirderSystemSettings(
-        span_length_m=_positive_float(data.get("span_length_m")) or DEFAULT_SPAN_LENGTH_M,
+        span_length_m=span,
+        lifting_distance_m=distance,
         girder_spacing_m=_positive_float(data.get("girder_spacing_m")) or DEFAULT_GIRDER_SPACING_M,
         number_of_girders=_positive_int(data.get("number_of_girders"), DEFAULT_NUMBER_OF_GIRDERS),
         concrete_unit_weight_kN_m3=_positive_float(data.get("concrete_unit_weight_kN_m3")) or DEFAULT_CONCRETE_UNIT_WEIGHT_KN_M3,
         tributary_width_m=_positive_float(data.get("tributary_width_m")),
         use_girder_spacing_as_tributary_width=bool(data.get("use_girder_spacing_as_tributary_width", False)),
-        lifting_point_ratio=min(max(_positive_float(data.get("lifting_point_ratio")) or DEFAULT_LIFTING_POINT_RATIO, 0.05), 0.45),
+        lifting_point_ratio=ratio,
         lifting_impact_factor=max(_positive_float(data.get("lifting_impact_factor")) or DEFAULT_LIFTING_IMPACT_FACTOR, 1.0),
     )
 
@@ -360,7 +408,7 @@ def two_point_lifting_moment_kNm(w_kN_m: float, x_m: float, span_length_m: float
     """
 
     span = _positive_float(span_length_m) or DEFAULT_SPAN_LENGTH_M
-    ratio = min(max(_positive_float(lifting_point_ratio) or DEFAULT_LIFTING_POINT_RATIO, 0.05), 0.45)
+    ratio = lifting_ratio_for_span(lifting_point_ratio, span)
     w = max(float(w_kN_m), 0.0)
     x = min(max(float(x_m), 0.0), span)
     a = ratio * span
@@ -378,7 +426,7 @@ def two_point_lifting_shear_kN(w_kN_m: float, x_m: float, span_length_m: float, 
     """Return shear for symmetric two-point lifting under member self-weight."""
 
     span = _positive_float(span_length_m) or DEFAULT_SPAN_LENGTH_M
-    ratio = min(max(_positive_float(lifting_point_ratio) or DEFAULT_LIFTING_POINT_RATIO, 0.05), 0.45)
+    ratio = lifting_ratio_for_span(lifting_point_ratio, span)
     w = max(float(w_kN_m), 0.0)
     x = min(max(float(x_m), 0.0), span)
     a = ratio * span

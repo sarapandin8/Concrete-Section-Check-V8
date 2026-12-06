@@ -15,6 +15,14 @@ def span(state):
 def issue(state):
     if state.get('section_preset_key') != 'parametric_i_girder': return None
     record = state.get(KEY)
+    # A known mismatched code-derived Pe must be recalculated, or explicitly
+    # superseded by a reviewed manual/percentage application. A bare legacy
+    # JSON with force inputs but no solver audit is still treated as before.
+    from concrete_pmm_pro.data.girder_strand_properties import recorded_refined_material_issue
+    if not isinstance(record, Mapping) or record.get('method') not in {'Manual stage Pe', 'Percentage loss'}:
+        material_issue = recorded_refined_material_issue(state)
+        if material_issue:
+            return material_issue
     if not isinstance(record, Mapping): return None  # legacy inputs, provenance not proven
     if record.get('pending') is True or record.get('span_m') != span(state):
         return 'Prestress stage forces require review after girder span or strand layout change. Open Prestress / Losses and calculate/apply current forces before Analysis. Previous Pe values are not approved for the changed model.'

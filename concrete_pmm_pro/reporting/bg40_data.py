@@ -17,7 +17,7 @@ from .report_models import ReportMetadata
 from .source_stream import plain_view, checkpoint
 from .source_digest import source_digest
 
-VERSION = 'IGIRDER.SLSIMPORT105'
+VERSION = 'IGIRDER.STRANDMATERIAL142'
 REFERENCE = 'BG40_Final_Complete_R10.docx'
 CHAPTERS = (
     'Design Criteria Design Loads and Load Combinations',
@@ -284,6 +284,33 @@ def build_calculation_report(state, metadata=None):
     if 'deck_fc_MPa' in params:
         materials.append({'Material': 'Deck concrete', 'Parameter': 'fc_MPa', 'Value': display(params['deck_fc_MPa'])})
     c1.table('1.2 Material properties', materials, 'Active Materials and Section Builder')
+    from concrete_pmm_pro.data.girder_strand_properties import (
+        GIRDER_STRAND_SIZE_PROPERTIES, GIRDER_MATERIAL_BASIS,
+    )
+    from concrete_pmm_pro.serviceability.girder_prestress_station import active_girder_strand_rows
+    strand_rows = active_girder_strand_rows(state.get('girder_strand_layout_table'))
+    used_sizes = {str(r.get('Strand Size') or '') for r in strand_rows}
+    schedule = []
+    for label, properties in GIRDER_STRAND_SIZE_PROPERTIES.items():
+        if label not in used_sizes:
+            continue
+        schedule.append({'Diameter (mm)': properties['diameter_mm'], 'Area (mm²)': properties['area_mm2'],
+            'fpu (MPa)': properties['fpu_mpa'], 'fpy (MPa)': properties['fpy_mpa'],
+            'Ep (MPa)': properties['ep_mpa'],
+            'Nominal Pu (kN)': round(properties['area_mm2']*properties['fpu_mpa']/1000, 2)})
+    c1.table('1.2a Pretensioned girder strand properties', schedule, GIRDER_MATERIAL_BASIS)
+    if schedule:
+        c1.notes.append('The dedicated girder strand schedule is the adopted material basis used by ULS and code-based losses. Nominal Pu = Aps × fpu; fpy is the rounded application design input, not a mill certificate. Verify against specified grade/code and certified product data.')
+    for row in strand_rows:
+        label = str(row.get('Strand Size') or '')
+        props = GIRDER_STRAND_SIZE_PROPERTIES.get(label)
+        try:
+            area_matches = props is not None and abs(float(row.get('Area/Strand_mm2'))-props['area_mm2']) <= 1e-6
+        except (ValueError, TypeError):
+            area_matches = False
+        if not area_matches:
+            c1.notes.append(f"REVIEW: strand group {row.get('Group ID')} has an unrecognized size or a non-catalog area; review actual layout before using nominal strand properties.")
+
     for key in ('load_combinations_table', 'load_combination_table', 'load_combinations'):
         c1.table('1.3 Recorded load combination definitions', state.get(key), key)
     if not any('combination definitions' in t.title for t in c1.tables):
@@ -291,6 +318,9 @@ def build_calculation_report(state, metadata=None):
     c2.table('2.1 Structural system', fields_table({'Section preset': state.get('section_preset_name') or state.get('section_preset_key'),
         **(state.get('beam_girder_system_settings') or {}),
         **(state.get('girder_prestress_system_settings') or {})}), 'Section Builder and Prestress system inputs')
+    if (state.get('beam_girder_system_settings') or {}).get('lifting_distance_m') is not None:
+        from concrete_pmm_pro.serviceability.girder_sls_load_components import IGIRD_PROJECT_LIFTING_NOTE
+        c2.notes.append(IGIRD_PROJECT_LIFTING_NOTE)
     c2.notes.append('This report records the application inputs. Source FEA mesh, boundary restraints and load-combination definitions require the corresponding source-model records.')
     c2.table('2.2 Strand layout', state.get('girder_strand_layout_table'), 'Prestress strand layout inputs')
     c3.table('3.1 Section dimensions and composite inputs', fields_table(params), 'Section Builder inputs; names include source units')
@@ -320,7 +350,17 @@ def build_calculation_report(state, metadata=None):
         c4.table(label, data, str(state.get('girder_prestress_code_loss_result_basis') or 'Stored loss audit') + ' | input binding unverified')
         if not data.empty:
             raw[key] = data
+    from .igird_loss_trace141 import loss_trace, INPUT_KEY
+    loss_trace(c4, state)
+    if isinstance(state.get(INPUT_KEY), dict):
+        c4.table('4.5 Recorded calculation input snapshot', fields_table(state[INPUT_KEY].get('inputs', {})), 'At loss calculation; historical')
     c4.status = 'REVIEW' if c4.tables else 'NOT CALCULATED'
+    from concrete_pmm_pro.serviceability.igird_loss_span110 import issue as loss_review_issue
+    from concrete_pmm_pro.data.girder_strand_properties import recorded_refined_material_issue
+    if recorded_refined_material_issue(state) and loss_review_issue(state):
+        warnings.append(recorded_refined_material_issue(state))
+        controls.append({'Member': 'All girders', 'Check': 'Prestress material consistency',
+                         'Basis': 'Recorded refined loss input', 'Status': 'REVIEW'})
     c5.notes.append('The complete source vector at a row is kept together. A table of governing results never constructs a new independent Vmax–Tmax combination.')
     checkpoint('Collecting ULS input source rows', .03)
     members = report_member_inputs(state)

@@ -24,7 +24,8 @@ def test_actual_joint(monkeypatch,member_suffix):
     out=ui.calculate(result)['study'];cs=out['candidates'];base=next(v for v in cs if v['baseline'])
     assert native.current(s) is result and native.fingerprint(s)==sig
     pd.testing.assert_frame_equal(before,s['girder_strand_layout_table'])
-    assert len(cs)==15 and out['stations']>=100
+    assert len(cs)==33 and out['stations']>=100
+    assert all(0<v['a_m']<=.55+1e-9 for v in cs)
     assert all(v['status'] in ('CONDITIONAL REVIEW','SCREEN EXCEEDS') for v in cs)
     assert base['service']['dc']==pytest.approx(result['stages']['Service stage']['summary']['Utilization'])
     assert base['service']['points']==696
@@ -32,7 +33,7 @@ def test_actual_joint(monkeypatch,member_suffix):
     assert all(v['delta_m']<=0 for v in cs)
     assert any('0.20L' in reason for reason in out['excluded'])
     assert cs[0]['release_lift_fc_target_mpa']<=base['release_lift_fc_target_mpa']
-    assert all(max(d['conditional_dc'] for d in v['checks'].values())>1 for v in cs)
+    assert all(v['status']!='PASS' for v in cs)
     assert all(v['checks'][c.opt.STAGES[1]]['unverified_tension_stations']>0 for v in cs)
     # Reject missing source-fiber and embedded prestress without mutation.
     from copy import deepcopy

@@ -448,9 +448,11 @@ def _column_pier_normalize_seismic_detailing_label(value: object) -> str:
     return text
 
 _BEAM_ULS_FLEXURE_PREVIEW_MAX_ROWS = 24
-_GIRDER_STRAND_FPU_MPA_DEFAULT = 1860.0
-_GIRDER_STRAND_FPY_MPA_DEFAULT = 1670.0
-_GIRDER_STRAND_EP_MPA_DEFAULT = 195000.0
+from concrete_pmm_pro.data.girder_strand_properties import (
+    GIRDER_FPU_MPA as _GIRDER_STRAND_FPU_MPA_DEFAULT,
+    GIRDER_FPY_MPA as _GIRDER_STRAND_FPY_MPA_DEFAULT,
+    GIRDER_EP_MPA as _GIRDER_STRAND_EP_MPA_DEFAULT,
+)
 
 
 _ANALYSIS_DASHBOARD_CSS = """
@@ -18763,7 +18765,12 @@ def _beam_girder_system_settings_for_analysis():
             value = st.session_state.get(widget_key)
             if value is not None:
                 merged[setting_key] = value
-    normalized = system_settings_from_mapping(merged).as_metadata()
+    from concrete_pmm_pro.serviceability.girder_sls_load_components import project_lifting_mapping
+    project_i_girder = (st.session_state.get("section_preset_key") == "parametric_i_girder"
+                        and not is_building_beam_girder_workflow(mode_settings))
+    if project_i_girder and "section_assembly_lifting_distance_m_input" in st.session_state:
+        merged["lifting_distance_m"] = st.session_state["section_assembly_lifting_distance_m_input"]
+    normalized = system_settings_from_mapping(project_lifting_mapping(merged, i_girder=project_i_girder)).as_metadata()
     if normalized != settings:
         st.session_state[BEAM_GIRDER_SYSTEM_SETTINGS_KEY] = dict(normalized)
     return system_settings_from_mapping(normalized)
@@ -18849,6 +18856,9 @@ def _girder_sls_lifting_station_extras(span_length_m: float) -> list[float]:
     else:
         system = _beam_girder_system_settings_for_analysis()
         ratio = float(system.lifting_point_ratio)
+        if system.lifting_distance_m is not None:
+            a_m = system.lifting_distance_m
+            return [a_m, span - a_m]
     ratio = min(max(ratio or DEFAULT_LIFTING_POINT_RATIO, 0.05), 0.45)
     a_m = ratio * span
     return [a_m, span - a_m]

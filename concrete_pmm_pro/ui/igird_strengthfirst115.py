@@ -32,13 +32,20 @@ def render(result):
     if not enabled(s):return
     st.markdown('##### Evaluate lifting alternatives')
     st.caption('Compare lifting position and concrete strength without changing your model. Conditional stress screening only.')
-    span=float(result['span_m']); a=float(ap._beam_girder_system_settings_for_analysis().lifting_point_ratio)*span
+    from concrete_pmm_pro.serviceability.girder_sls_load_components import project_lifting_max_m, IGIRD_PROJECT_LIFTING_NOTE
+    span=float(result['span_m']); sys=ap._beam_girder_system_settings_for_analysis()
+    a=float(sys.lifting_point_ratio)*span
+    project=sys.lifting_distance_m is not None
+    upper=project_lifting_max_m(span) if project else a
+    lower=min(.001,upper) if project else .01*span
     st.caption(f'Current lifting a = {a:.3f} m from each end · specified final concrete strength is the screening cap.')
     with st.expander('Alternative search settings',expanded=False):
         c1,c2=st.columns(2)
-        lo=c1.number_input('Minimum trial distance from end (m)',min_value=.01*span,max_value=a,value=max(.01*span,min(.5,a)),step=.05,format='%.2f',key='igird_strengthfirst115_minimum')
+        key='igird_strengthfirst115_project_minimum' if project else 'igird_strengthfirst115_minimum'
+        if key in s and not lower <= s[key] <= upper:s.pop(key,None)
+        lo=c1.number_input('Minimum trial distance from end (m)',min_value=lower,max_value=upper,value=max(lower,min(.25 if project else .5,upper)),step=.05,format='%.3f',key=key)
         target=c2.number_input('Target D/C (not a code limit)',min_value=.50,max_value=1.,value=.95,step=.01,key='igird_strengthfirst115_target')
-        st.caption(f'Production minimum a = {0.05*span:.3f} m (0.05L). Smaller trials are research only.')
+        st.caption(IGIRD_PROJECT_LIFTING_NOTE if project else f'Production minimum a = {0.05*span:.3f} m (0.05L). Smaller trials are research only.')
     saved=s.get(KEY)
     if not isinstance(saved,dict) or saved.get('signature')!=old.signature(s,result) or saved.get('minimum_a_m')!=lo or saved.get('target_dc')!=target:s.pop(KEY,None);saved=None
     if st.button('Evaluate lifting alternatives',key='igird_strengthfirst115_run',type='secondary'):
@@ -51,10 +58,10 @@ def render(result):
     out=saved['study'];cs=out['candidates'];best=first_screen_option(cs)
     no_in_range = best is None or best['near_end']
     if no_in_range:
-        st.warning(f'No in-range trial meets all conditional screens at target D/C {target:.2f}. '
-                   f'Production minimum a = {0.05*span:.3f} m.')
+        st.warning(f'No in-range trial meets all conditional screens at target D/C {target:.2f}. ' +
+                   (f'Project maximum a = {upper:.3f} m.' if project else f'Production minimum a = {0.05*span:.3f} m.'))
     if best:
-        title = 'Near-end research only — NEAR-END REVIEW' if best['near_end'] else 'First option to investigate — CONDITIONAL REVIEW'
+        title = 'Project-range trial — CONDITIONAL REVIEW' if project else ('Near-end research only — NEAR-END REVIEW' if best['near_end'] else 'First option to investigate — CONDITIONAL REVIEW')
         st.markdown(f'**{title}**')
         ap._render_analysis_summary_strip(lifting_trial_cards(best, a, target, out['final_fc_mpa']), columns=3)
         if best['near_end']:
@@ -74,7 +81,7 @@ def render(result):
     rows=pd.DataFrame([{'a (m)':c['a_m'],'Current':c['baseline'],'Transfer target (MPa)':c['targets'][opt.STAGES[0]],'Lifting target (MPa)':c['targets'][opt.STAGES[1]],'Construction target (MPa)':c['targets'][opt.STAGES[2]],'Lifting tension (MPa)':c['checks'][opt.STAGES[1]]['control']['tension_mpa'],'Target lift strength (MPa)':c['rounded_targets'][opt.STAGES[1]],'Lifting D/C at target':c['lifting_dc_at_target'],'Lifting D/C at final fc':c['lifting_dc_at_cap'],'Status':c['status'],'Reasons':'; '.join(c['reasons'])} for c in cs])
     st.warning('Keep sleeves unchanged. Verify actual stage strengths, bonded steel, lifting hardware and stability; recalculate losses and rerun ULS/SLS before adopting any alternative. No scenario is applied.')
     with st.expander('All evaluated positions / Calculation basis',expanded=False):
-        st.caption(advisor.NOTE)
+        st.caption(out['note'])
         st.dataframe(rows,hide_index=True,width='stretch')
         st.markdown('**Current AASHTO debonding audit**')
         st.dataframe(pd.DataFrame(out['debonding_audit']),hide_index=True,width='stretch')

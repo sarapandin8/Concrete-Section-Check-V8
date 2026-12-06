@@ -96,7 +96,6 @@ def study(state,*,result,system,breakdowns,profiles,strengths,final_fc,loads):
     opt.validate_scope(state,loads)
     span=aux.positive(result['span_m']);final_fc=aux.positive(final_fc)
     a0=float(system.lifting_point_ratio)
-    if not .05<=a0<=.45:raise ValueError('Lifting ratio outside advisor scope.')
     if not any(label=='Precast unit self-weight × lifting IF' and w>0 for label,w in breakdowns[opt.STAGES[1]].component_loads_kN_m):raise ValueError('Automatic lifting self-weight unavailable.')
     base=StationModel(state,span);models={0.:base};excluded=[]
     for delta in (-.5,-.25,.25,.5):
@@ -106,7 +105,7 @@ def study(state,*,result,system,breakdowns,profiles,strengths,final_fc,loads):
     for m in models.values():
         if m is not base:
             m.geometry_at=base.geometry_at;m.basis_at=base.basis_at;m.area_integrals=base.area_integrals
-    ratios=sorted({a0,.05,.06,.08,.10,.12})
+    ratios=opt.lifting_ratios(system,span,(.05,.06,.08,.10,.12))
     n=min(400,max(100,math.ceil(span/.25)))
     grid={span*i/n for i in range(n+1)}
     for m in models.values():grid.update(m.candidates())
@@ -124,7 +123,7 @@ def study(state,*,result,system,breakdowns,profiles,strengths,final_fc,loads):
         def evaluate(s,sys):return stage_screen(m,sys,breakdowns[s],s,grid,profiles[s],aux.positive(strengths[s]),bars,state,geometry,bar_cache)
         transfer=evaluate(opt.STAGES[0],system);construction=evaluate(opt.STAGES[2],system)
         for a in ratios:
-            lift=evaluate(opt.STAGES[1],replace(system,lifting_point_ratio=a))
+            lift=evaluate(opt.STAGES[1],opt.lifting_variant(system,a,span))
             checks=dict(zip(opt.STAGES,(transfer,lift,construction)))
             req=max(transfer['required_fc_mpa'],lift['required_fc_mpa']);req_c=construction['required_fc_mpa']
             deficit=max(c['potential_deficit_kN'] for c in checks.values())

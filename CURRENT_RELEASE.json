@@ -1,7 +1,7 @@
 {
-  "milestone": "WORD.EXPORT140",
-  "baseline_file": "concrete-section-pro_LIFTING-TRIAL139-QA.zip",
-  "baseline_sha256": "342fcfaf9eef8d9a72bdac709388a67df86b0a041084706ef11a48c4dcd8cd9e",
-  "scope": "Reduce slab chart working memory during Word export",
-  "QA": "Synthetic 30000-row envelope parity and 200704-row projected envelope; no live cloud replay."
+  "milestone": "STRANDMATERIAL142",
+  "baseline_file": "concrete-section-pro_PROJECTLIFT-LOSSREPORT141-QA.zip",
+  "baseline_sha256": "de45e7cfaf4e8689a7b63d52fdd2a4d198e9ac123a81588b456d2cd8b55d993d",
+  "scope": "Dedicated pretensioned girder material source parity; refined loss UI/input; historical mismatch review; main report schedule",
+  "QA": "201 distinct selected tests passed, 1 pre-existing README marker failure; real 25m JSON and compact DOCX verified"
 }

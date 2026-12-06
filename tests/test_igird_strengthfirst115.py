@@ -29,13 +29,15 @@ def test_actual_rounded_lifting(monkeypatch,suffix):
     imp.activate_member(s,next(m for m in imp.members(s[imp.BANK_KEY]) if m.endswith(suffix)),save_previous=False)
     r=native.calculate();sig=native.fingerprint(s);before=s['girder_strand_layout_table'].copy(deep=True)
     out=ui.calculate(r,.35,.95)['study'];cs=out['candidates']
-    assert len(cs)==24 and all(abs(c['a_m']*20-round(c['a_m']*20))<1e-7 for c in cs)
+    assert len(cs)==5 and all(.35-1e-9<=c['a_m']<=.55+1e-9 for c in cs)
     assert native.current(s) is r and sig==native.fingerprint(s)
     pd.testing.assert_frame_equal(before,s['girder_strand_layout_table'])
     assert all(c['rounded_targets'][opt.STAGES[1]]>=c['targets'][opt.STAGES[1]]-1e-8 for c in cs)
     assert all(c['lifting_dc_at_target']<=.95+1e-7 for c in cs)
-    assert any(c['near_end'] for c in cs)
-    assert any(c['status']=='NEAR-END REVIEW' for c in cs)
+    assert not any(c['near_end'] for c in cs)
+    assert any(c['status']=='CONDITIONAL REVIEW' for c in cs)
+    assert cs[0]['a_m']==pytest.approx(.55)
+    assert cs[0]['rounded_targets'][opt.STAGES[1]]==41
     assert all(c['status']!='PASS' for c in cs)
     assert out['service']['points']==696
     assert out['debonding_status']=='FAIL'

@@ -9,6 +9,7 @@ from .girder_prestress_station import debonded_strand_numbers_for_row, active_gi
 from .girder_stress import run_basic_girder_service_stress
 from .girder_prestress import run_girder_prestress_stress_effect
 from .igird_loss_span110 import issue
+from .girder_sls_load_components import project_lifting_max_m
 
 STAGES = ('Transfer stage','Lifting stage','Construction stage')
 NOTE = ('Sensitivity screening only: symmetric two-point lift, automatic gravity and fixed applied stage Pe. '
@@ -76,17 +77,35 @@ def check(rows, profile, fc):
             'strength_mpa':fc,'status':'Preview FAIL' if max(td,cd)>1. else 'REVIEW'}
 
 
+def lifting_variant(system, ratio, span):
+    """Carry the absolute distance and its derived ratio together."""
+    return replace(system, lifting_point_ratio=ratio,
+                   lifting_distance_m=ratio*span if system.lifting_distance_m is not None else None)
+
+
+def lifting_ratios(system, span, legacy):
+    """All advisors respect the same project distance cap."""
+    a0=float(system.lifting_point_ratio)
+    if system.lifting_distance_m is not None:
+        upper=project_lifting_max_m(span)
+        if not 0<a0*span<=upper+1e-10:
+            raise ValueError("Current lifting point exceeds project limit.")
+        return sorted({a0,upper/span}|{i/20/span for i in range(1,math.floor((upper+1e-9)*20)+1)})
+    if not .05<=a0<=.45:
+        raise ValueError("Lifting ratio outside legacy model range.")
+    return sorted({a0}|{v for v in legacy if .05<=v<=.45})
+
+
 def study(state, *, span, system, breakdowns, profiles, strengths, final_fc, loads, native_stations=()):
     validate_scope(state,loads)
     span=float(span);base=StationModel(state,span)
     a0=float(system.lifting_point_ratio)
-    if not .05<=a0<=.45: raise ValueError('Lifting ratio outside existing 0.05–0.45 model range.')
     if not math.isfinite(final_fc) or final_fc<=0: raise ValueError('Final concrete strength unavailable.')
     if any(not math.isfinite(float(strengths[s])) or float(strengths[s])<=0 for s in STAGES): raise ValueError('Invalid stage strength.')
     if not any(label=='Precast unit self-weight × lifting IF' and w>0 for label,w in breakdowns[STAGES[1]].component_loads_kN_m):
         raise ValueError('Automatic lifting self-weight unavailable.')
     # Deliberately bounded screen near existing layout, not an unrestricted optimizer.
-    ratios=sorted({round(v,8) for v in (a0,.05,.06,.08,.10,.12,.15,.18,.20) if .05<=v<=.45})
+    ratios=lifting_ratios(system,span,(.05,.06,.08,.10,.12,.15,.18,.20))
     variants=[];excluded=[]
     for delta in (-.5,-.25,.25,.5):
         try: variants.append((delta,StationModel(sleeve_variant(state,delta),span)))
@@ -106,7 +125,7 @@ def study(state, *, span, system, breakdowns, profiles, strengths, final_fc, loa
     for r in ratios:
         if abs(r-a0)<1e-8: continue
         c=dict(baseline);s=STAGES[1]
-        c[s]=check(stresses(base,replace(system,lifting_point_ratio=r),breakdowns[s],s,grid),profiles[s],strengths[s])
+        c[s]=check(stresses(base,lifting_variant(system,r,span),breakdowns[s],s,grid),profiles[s],strengths[s])
         append('lifting',f'a/L = {r:.3f}',c,a_m=span*r)
     for delta,m in variants:
         c={s:check(stresses(m,system,breakdowns[s],s,grid),profiles[s],strengths[s]) for s in STAGES}

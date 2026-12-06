@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 VERSION = 'IGIRDER.SLS53'
-POLICY_VERSION = 'IGIRDER.STAGEVERIFY111'
+POLICY_VERSION = 'IGIRDER.PROJECTLIFT141'
 RUNTIME_KEY = '_igird_sls53_runtime'
 HANDOFF_KEY = 'result_summary_beam_girder_sls_input_signature53'
 INPUT_KEYS = (
@@ -196,6 +196,8 @@ def calculate():
     allowed_stages = {stage for _, stage, _ in specs}
     if any(row.get('Stage') not in allowed_stages for row in loads):
         raise ValueError('An active SLS row has no recognized stage. Review Loads before calculating.')
+    system = ap._beam_girder_system_settings_for_analysis()
+    project_lift = system.lifting_distance_m
     stages, summaries, all_checks = {}, [], []
     for _, stage, _ in specs:
         source = ap._beam_sls_rows_for_stage(loads, stage)
@@ -243,6 +245,11 @@ def calculate():
             if (state.get('section_has_prestressing_steel') and state.get('girder_strand_layout_table') is None
                     and not frame['SLS force content'].eq('total_with_prestress').all()):
                 issues.append('Prestress station layout is missing; review Prestress inputs.')
+            if stage == 'Lifting stage' and project_lift is not None:
+                from concrete_pmm_pro.serviceability.girder_sls_load_components import IGIRD_PROJECT_LIFTING_NOTE
+                issues.append(f'Project lifting a = {project_lift:.3f} m from each end; ' + IGIRD_PROJECT_LIFTING_NOTE)
+                if frame['SLS force content'].isin(['total_external','total_with_prestress']).any():
+                    issues.append('Imported lifting actions are not regenerated; verify the source model uses the current lifting positions.')
             if stage == 'Service stage' and frame['SLS force content'].isin(['total_external', 'total_with_prestress']).any():
                 # The source is a total external resultant, not the staged history.
                 # A computed stress can be reviewed but cannot be a verified staged PASS.
@@ -275,6 +282,8 @@ def calculate():
                     limits[component] = {'compression': c, 'x': [0., span], 'tension': [t, t], 'label': label}
             case_results[str(case)] = {'raw': frame, 'split': split_case,
                 'checks': case_checks, 'limits': limits, 'issues': issues}
+            if stage == 'Lifting stage' and project_lift is not None:
+                case_results[str(case)]['lifting_points_m'] = [project_lift, span-project_lift]
             checks.extend(case_checks)
             notes.extend(issues)
         governing = controlling(checks)

@@ -132,10 +132,13 @@ class StationModel:
         a,b=0.,self.span
         if stage=='Lifting stage':
             ratio=finite(system.lifting_point_ratio,'Lifting point ratio',positive=True)
-            if near_end_screen:
-                if not .01<=ratio<=.45: raise ValueError('Research lifting ratio outside 0.01–0.45 range.')
-            else:
-                ratio=min(max(ratio,.05),.45)
+            from .girder_sls_load_components import lifting_ratio_for_span, project_lifting_max_m
+            ratio = lifting_ratio_for_span(ratio, self.span)
+            if getattr(system, "lifting_distance_m", None) is not None:
+                if ratio*self.span > project_lifting_max_m(self.span)+1e-10:
+                    raise ValueError("Lifting point exceeds drawing note 5 maximum.")
+            elif not (.01 if near_end_screen else .05) <= ratio <= .45:
+                raise ValueError("Lifting ratio outside legacy model range.")
             a=ratio*self.span;b=self.span-a
         rb=(first-total*a)/(b-a);ra=total-rb
         m=-x*wx+qx+ra*max(0.,x-a)+rb*max(0.,x-b)

@@ -72,13 +72,18 @@ def test_actual_25m_local_geometry_gravity_and_native_sls(monkeypatch):
                     assert len(raw)==58 and len(split)==232 and raw['Auto Mx (kN-m)'].eq(0.).all()
                     assert (split['Locked-in Mx (kN-m)']+split['Composite Mx (kN-m)']).tolist()==pytest.approx(split['External total Mx (kN-m)'].tolist())
                 else:
-                    assert len(raw)==45 and .762 in raw['Station x (m)'].values
+                    assert len(raw)==(47 if stage=='Lifting stage' else 45) and .762 in raw['Station x (m)'].values
+                    if stage=='Lifting stage':
+                        a=.55
+                        assert set([a,25-a]).issubset(set(raw['Station x (m)']))
+                        expected=-.9*24.5*1.1*a*a/2
+                        assert raw.loc[raw['Station x (m)'].isin([a,25-a]),'Auto Mx (kN-m)'].tolist()==pytest.approx([expected,expected])
                     assert raw.loc[raw['Station x (m)'].eq(0.),'SLS station basis A (mm2)'].iloc[0]==900000.
                 for comp in case['limits']:
                     fig=stress_figure(case,stage=stage,component=comp,span_m=25.)
                     for trace in fig.data:
                         if trace.name in ('Top fiber','Bottom fiber'):
                             assert len(trace.x)==len(raw) and min(trace.x)==0 and max(trace.x)==25
-        assert r['stages']['Lifting stage']['summary']['Utilization']==pytest.approx(3.075943486592582)
+        assert r['stages']['Lifting stage']['summary']['Utilization']==pytest.approx(2.7707065430962405)
     key=['Girder','Case Name','Station x (m)']
     pd.testing.assert_frame_equal(before.sort_values(key).reset_index(drop=True),s[imp.BANK_KEY].sort_values(key).reset_index(drop=True));pd.testing.assert_frame_equal(strands,s['girder_strand_layout_table'])

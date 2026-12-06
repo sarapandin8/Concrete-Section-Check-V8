@@ -892,7 +892,12 @@ def _beam_girder_system_settings_metadata_from_session(session_state: Any) -> di
     settings = _get_session_value(session_state, BEAM_GIRDER_SYSTEM_SETTINGS_KEY, None)
     if not isinstance(settings, dict):
         return {}
-    return {key: _clean_table_value(value) for key, value in system_settings_from_mapping(settings).as_metadata().items() if not _is_blank(value)}
+    from concrete_pmm_pro.serviceability.girder_sls_load_components import project_lifting_mapping
+    mode = _get_session_value(session_state, "analysis_mode_settings", None)
+    is_igird = (_get_session_value(session_state, "section_preset_key", "") == "parametric_i_girder"
+                and getattr(mode, "member_type", None) != "building_beam_girder")
+    return {key: _clean_table_value(value) for key, value in system_settings_from_mapping(
+        project_lifting_mapping(settings, i_girder=is_igird)).as_metadata().items() if not _is_blank(value)}
 
 
 def _beam_girder_sls_auto_load_settings_metadata_from_session(session_state: Any) -> dict[str, Any]:
@@ -1480,6 +1485,9 @@ def apply_project_to_session_state(project: ProjectModel, session_state: Mutable
     session_state.pop("_report_crossbeam_loss_preview104", None)
     # Span widget must not replay the previously open project's length.
     session_state.pop("section_assembly_span_length_m_input", None)
+    session_state.pop("section_assembly_lifting_distance_m_input", None)
+    session_state.pop("section_assembly_lifting_ratio_input", None)
+    session_state.pop("section_assembly_lifting_impact_input", None)
     for key in list(session_state):
         if str(key).startswith(('mastergrid115_', 'igird_strengthfirst115_', '_igird_strengthfirst115_', 'slab_top116_', 'slab56_smooth116_', 'slab56_fourmats116', 'igird_modelsync109_', 'igird_end18_', 'slab_shell55_', 'girder_deflect69_', 'girder_deflect70_', 'parametric_i_girder_deck_long_rebar_', 'parametric_i_girder_shear_aggregate',
             'parametric_i_girder_shear_max_aggregate', 'parametric_i_girder_shear_verified_sx', 'parametric_i_girder_shear_sx_layers')):
@@ -1745,7 +1753,11 @@ def apply_project_to_session_state(project: ProjectModel, session_state: Mutable
         session_state["girder_prestress_code_loss_settings"] = dict(girder_prestress_code_loss_settings)
     beam_girder_system_settings = project.metadata.get(BEAM_GIRDER_SYSTEM_SETTINGS_KEY)
     if isinstance(beam_girder_system_settings, dict):
-        normalized_system = system_settings_from_mapping(beam_girder_system_settings).as_metadata()
+        from concrete_pmm_pro.serviceability.girder_sls_load_components import project_lifting_mapping
+        is_igird = (project.section_preset_key == "parametric_i_girder"
+                    and getattr(project.analysis_mode_settings, "member_type", None) != "building_beam_girder")
+        normalized_system = system_settings_from_mapping(
+            project_lifting_mapping(beam_girder_system_settings, i_girder=is_igird)).as_metadata()
         session_state[BEAM_GIRDER_SYSTEM_SETTINGS_KEY] = normalized_system
         # Keep legacy prestress-span consumers synchronized to the Setup single source.
         existing_ps_system = dict(session_state.get("girder_prestress_system_settings", {}) or {})

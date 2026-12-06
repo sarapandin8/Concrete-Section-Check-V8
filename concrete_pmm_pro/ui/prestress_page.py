@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
 from html import escape
 from math import sqrt
 from pathlib import Path
@@ -27,6 +27,11 @@ from concrete_pmm_pro.core.design_code import (
 from concrete_pmm_pro.validation.igird_debonding import igird_debonding_audit, debonding_status
 from concrete_pmm_pro.core.reinforcement_system import ordinary_rebar_enabled, prestressing_steel_enabled
 from concrete_pmm_pro.core.units import kN_to_N
+from concrete_pmm_pro.data.girder_strand_properties import (
+    GIRDER_FPY_MPA, GIRDER_FPU_MPA, GIRDER_EP_MPA,
+    GIRDER_STRAND_SIZE_PROPERTIES, GIRDER_STRAND_SIZE_OPTIONS,
+    DEFAULT_GIRDER_STRAND_SIZE, strand_size_properties, recorded_refined_material_issue,
+)
 from concrete_pmm_pro.data.prestress_tendon_products import (
     DEFAULT_STRAND_AREA_MM2,
     DEFAULT_STRAND_DIAMETER_MM,
@@ -408,33 +413,6 @@ RAILWAY_U_GIRDER_STAGE_DEFAULTS: dict[str, Any] = {
     "lifting_impact_factor": 1.10,
 }
 
-GIRDER_STRAND_SIZE_OPTIONS = [
-    "12.7 mm low-relaxation strand",
-    "15.2 mm low-relaxation strand",
-]
-
-GIRDER_STRAND_SIZE_PROPERTIES = {
-    "12.7 mm low-relaxation strand": {
-        "diameter_mm": 12.7,
-        "area_mm2": 98.7,
-        "fpu_mpa": 1860.0,
-        "fpy_mpa": 1670.0,
-        "ep_mpa": DEFAULT_STRAND_EP_MPA,
-        "recommended_edge_cl_mm": 45.0,
-        "recommended_min_spacing_mm": 50.0,
-    },
-    "15.2 mm low-relaxation strand": {
-        "diameter_mm": 15.2,
-        "area_mm2": 140.0,
-        "fpu_mpa": 1860.0,
-        "fpy_mpa": 1670.0,
-        "ep_mpa": DEFAULT_STRAND_EP_MPA,
-        "recommended_edge_cl_mm": 45.0,
-        "recommended_min_spacing_mm": 55.0,
-    },
-}
-
-DEFAULT_GIRDER_STRAND_SIZE = "12.7 mm low-relaxation strand"
 DEFAULT_GIRDER_STRAND_ROW_COUNT = 2
 DEFAULT_GIRDER_STRAND_FIRST_ROW_Y_MM = 50.0
 DEFAULT_GIRDER_STRAND_ROW_VERTICAL_SPACING_MM = 50.0
@@ -1633,7 +1611,7 @@ def _render_girder_prestress_force_state_inputs(
 
 def _default_pjack_per_strand_kn(strand_size: Any) -> float:
     props = _strand_size_properties(strand_size)
-    return 0.75 * float(props.get("fpu_mpa", DEFAULT_STRAND_FPU_MPA)) * float(props.get("area_mm2", DEFAULT_STRAND_AREA_MM2)) / 1000.0
+    return 0.75 * float(props["fpu_mpa"]) * float(props["area_mm2"]) / 1000.0
 
 
 def _safe_loss_percent(reference: float, current: float) -> float:
@@ -1924,7 +1902,7 @@ def _girder_code_loss_settings_from_session() -> dict[str, Any]:
     settings.setdefault("delta_fcdf_source", REFINED_STRESS_EFFECT_NOT_INCLUDED)
     settings.setdefault("delta_fcd_MPa", refined_defaults["delta_fcd_MPa"])
     settings.setdefault("delta_fcdf_MPa", refined_defaults["delta_fcdf_MPa"])
-    settings.setdefault("fpy_MPa", DEFAULT_STRAND_FPY_MPA)
+    settings["fpy_MPa"] = GIRDER_FPY_MPA  # derived, never an independent loss input
     settings.setdefault("fpj_ratio", DEFAULT_CODE_LOSS_FPJ_RATIO)
     settings.setdefault("loss_code_basis", GIRDER_LOSS_BASIS_USE_PROJECT)
     return settings
@@ -2205,13 +2183,13 @@ def _girder_strand_total_aps_yps_ep(strand_table: pd.DataFrame) -> tuple[float, 
         # Keep this helper tolerant of compact display rows so LOSS3B auto-
         # coefficient estimation reports REVIEW/missing data instead of
         # crashing with KeyError when a display table omits Strand Size.
-        ep = float(props.get("ep_mpa", DEFAULT_STRAND_EP_MPA) or DEFAULT_STRAND_EP_MPA)
+        ep = float(props.get("ep_mpa", GIRDER_EP_MPA) or GIRDER_EP_MPA)
         aps = max(count, 0) * max(area, 0.0)
         total_aps += aps
         weighted_y += aps * y
         weighted_ep += aps * ep
     if total_aps <= 1.0e-9:
-        return 0.0, 0.0, DEFAULT_STRAND_EP_MPA
+        return 0.0, 0.0, GIRDER_EP_MPA
     return total_aps, weighted_y / total_aps, weighted_ep / total_aps
 
 
@@ -2308,7 +2286,7 @@ def _girder_approximate_loss_groups_from_tables(
             # Code-based loss modes own the jacking stress assumption.  Derive
             # Pjack from fpj = ratio*fpu so users do not have to edit duplicate
             # Pjack values in the manual/percentage force-state table.
-            pjack = max(float(fpj_ratio), 0.0) * float(props.get("fpu_mpa", DEFAULT_STRAND_FPU_MPA) or DEFAULT_STRAND_FPU_MPA) * area / 1000.0
+            pjack = max(float(fpj_ratio), 0.0) * float(props.get("fpu_mpa", GIRDER_FPU_MPA) or GIRDER_FPU_MPA) * area / 1000.0
         groups.append(
             GirderLossStrandGroupInput(
                 group_id=group,
@@ -2316,8 +2294,8 @@ def _girder_approximate_loss_groups_from_tables(
                 area_per_strand_mm2=area,
                 y_mm_from_bottom=y_from_bottom,
                 pjack_per_strand_kN=pjack,
-                Ep_MPa=float(props.get("ep_mpa", DEFAULT_STRAND_EP_MPA) or DEFAULT_STRAND_EP_MPA),
-                fpu_MPa=float(props.get("fpu_mpa", DEFAULT_STRAND_FPU_MPA) or DEFAULT_STRAND_FPU_MPA),
+                Ep_MPa=float(props.get("ep_mpa", GIRDER_EP_MPA) or GIRDER_EP_MPA),
+                fpu_MPa=float(props.get("fpu_mpa", GIRDER_FPU_MPA) or GIRDER_FPU_MPA),
             )
         )
     return groups
@@ -2551,7 +2529,7 @@ def _build_girder_refined_aashto_loss_input(
         fc_MPa=fc,
         Eci_MPa=Eci,
         Ec_MPa=Ec,
-        fpy_MPa=float(settings.get("fpy_MPa", DEFAULT_STRAND_FPY_MPA) or DEFAULT_STRAND_FPY_MPA),
+        fpy_MPa=GIRDER_FPY_MPA,
         relaxation_class=str(settings.get("relaxation_class", "Low relaxation")),
         age_transfer_days=float(settings.get("age_transfer_days", 1.0) or 1.0),
         age_deck_days=float(settings.get("age_deck_days", 30.0) or 30.0),
@@ -2621,6 +2599,9 @@ def _render_girder_code_based_loss_estimate(
             "This estimate is not a final code-certified design."
         )
 
+    material_issue = recorded_refined_material_issue(st.session_state)
+    if material_issue:
+        st.warning(material_issue)
     settings = _girder_code_loss_settings_from_session()
     settings["method"] = str(method)
     settings, effective_loss_basis, loss_calculation_enabled = _render_girder_loss_code_basis_selector(settings, method=str(method))
@@ -2661,15 +2642,9 @@ def _render_girder_code_based_loss_estimate(
                 key="girder_code_loss_relaxation_class",
             )
         with common_cols[3]:
-            fpy = st.number_input(
-                "🟨 fpy (MPa)",
-                min_value=1.0,
-                step=10.0,
-                value=float(settings.get("fpy_MPa", DEFAULT_STRAND_FPY_MPA)),
-                format="%.1f",
-                key="girder_refined_loss_fpy_mpa",
-            )
-        settings.update({"fci_MPa": float(fci), "fpj_ratio": float(fpj_ratio), "relaxation_class": str(relaxation), "fpy_MPa": float(fpy)})
+            st.metric("fpy (MPa)", f"{GIRDER_FPY_MPA:,.0f}")
+            st.caption("From the shared girder strand material; not a second input.")
+        settings.update({"fci_MPa": float(fci), "fpj_ratio": float(fpj_ratio), "relaxation_class": str(relaxation), "fpy_MPa": GIRDER_FPY_MPA})
 
         source_previous = str(settings.get("refined_coefficient_source", REFINED_COEFFICIENT_SOURCE_AUTO))
         if source_previous not in REFINED_COEFFICIENT_SOURCE_OPTIONS:
@@ -2967,6 +2942,7 @@ def _render_girder_code_based_loss_estimate(
                 st.session_state["girder_prestress_refined_loss_interval_table"] = result.interval_dataframe()
                 st.session_state["girder_prestress_code_loss_messages"] = list(result.messages)
                 st.session_state["girder_prestress_code_loss_result_basis"] = "AASHTO LRFD refined"
+                st.session_state["girder_prestress_code_loss_result_input_snapshot"] = {"basis": "AASHTO LRFD refined", "inputs": asdict(loss_input)}
                 mapped = loss_result_dataframe_to_force_state_table(result_df_to_apply, force_table)
                 normalized = _normalize_girder_loss_force_state_table(mapped, strand_table, mode="Manual stage Pe")
                 st.session_state["girder_prestress_loss_force_state_table"] = normalized
@@ -3020,6 +2996,7 @@ def _render_girder_code_based_loss_estimate(
                 st.session_state["girder_prestress_refined_loss_interval_table"] = pd.DataFrame()
                 st.session_state["girder_prestress_code_loss_messages"] = list(result.messages)
                 st.session_state["girder_prestress_code_loss_result_basis"] = result_basis_label
+                st.session_state["girder_prestress_code_loss_result_input_snapshot"] = {"basis": result_basis_label, "inputs": asdict(loss_input)}
                 mapped = loss_result_dataframe_to_force_state_table(result_df_to_apply, force_table)
                 normalized = _normalize_girder_loss_force_state_table(mapped, strand_table, mode="Manual stage Pe")
                 st.session_state["girder_prestress_loss_force_state_table"] = normalized
@@ -3052,6 +3029,8 @@ def _render_girder_code_based_loss_estimate(
             f"Existing loss result was calculated with {stored_result_basis}. Recalculate to use {expected_result_basis}; stale results are hidden to avoid mixing loss bases."
         )
         return
+    if refined_mode and recorded_refined_material_issue(st.session_state):
+        return  # do not display a historical mismatch as a current calculation
     result_df = pd.DataFrame(result_table)
     st.dataframe(_loss_display_dataframe(result_df), use_container_width=True, hide_index=True)
     if refined_mode:
@@ -3518,10 +3497,7 @@ def _railway_u_girder_stage_summary_dataframe(settings: dict[str, Any]) -> pd.Da
 def _strand_size_properties(strand_size: str | None) -> dict[str, float]:
     """Return normalized strand properties for the girder layout table."""
 
-    label = str(strand_size or DEFAULT_GIRDER_STRAND_SIZE).strip()
-    if label not in GIRDER_STRAND_SIZE_PROPERTIES:
-        label = DEFAULT_GIRDER_STRAND_SIZE
-    return dict(GIRDER_STRAND_SIZE_PROPERTIES[label])
+    return strand_size_properties(strand_size)
 
 
 def _default_pe_transfer_per_strand_kn(strand_size: str | None) -> float:
@@ -7156,6 +7132,9 @@ def _render_girder_strand_layout_and_debonding_ui(geometry: SectionGeometry | No
         "For Railway U-Girder symmetric detailing, enter debonding on L rows; matching R rows are auto-mirrored. "
         "Area, minimum spacing, total Aps, and row debond summaries are auto-calculated."
     )
+    st.caption(f"Adopted girder strand: fpu = {GIRDER_FPU_MPA:,.0f} MPa · "
+               f"fpy = {GIRDER_FPY_MPA:,.0f} MPa · Ep = {GIRDER_EP_MPA:,.0f} MPa. "
+               "Shared by strength checks and code-based losses.")
     edited = st.data_editor(
         table,
         num_rows="dynamic",

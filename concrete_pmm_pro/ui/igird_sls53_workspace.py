@@ -240,6 +240,9 @@ def render():
         with st.container(key='sls53_plot_'+hashlib.sha256(stage.encode()).hexdigest()[:12]):
             st.plotly_chart(fig, width='stretch', key='igird_sls53_chart',
                 config={'displaylogo': False, 'scrollZoom': False, 'toImageButtonOptions': {'filename': 'SLS_stress', 'scale': 2}})
+    if stage == 'Lifting stage' and case.get('lifting_points_m'):
+        left, right = case['lifting_points_m']
+        st.caption(f'Project lifting positions: x = {left:.3f} m and {right:.3f} m · drawing limit ≤ 0.55 m from each end.')
     summary, coverage_warning = stress_coverage_message(fig)
     st.caption(summary + f' · {len(stored["cases"])} calculated cases in this stage; graph shows selected case only.')
     if coverage_warning:

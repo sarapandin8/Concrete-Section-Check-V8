@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from typing import Mapping
 
 from shapely.geometry import Point, box
+from concrete_pmm_pro.data.girder_strand_properties import GIRDER_FPU_MPA, GIRDER_FPY_MPA, GIRDER_EP_MPA
 
 from concrete_pmm_pro.analysis.prestress_stress import prestress_stress_mpa
 from concrete_pmm_pro.code_checks.aashto_lrfd import (
@@ -123,8 +124,8 @@ def strand_families(table, *, y_min_mm: float, span_m: float, stage: str, settin
         if not all(math.isfinite(v) and v > 0 for v in (area, pe, db)) or not math.isfinite(y):
             raise ValueError(f"{name}: invalid area, stage effective force, diameter, or elevation.")
         fpe = pe / area
-        if fpe >= 1670.0:
-            raise ValueError(f"{name}: effective stress must be below adopted strand proof stress 1670 MPa.")
+        if fpe >= GIRDER_FPY_MPA:
+            raise ValueError(f"{name}: effective stress must be below adopted strand proof stress {GIRDER_FPY_MPA:g} MPa.")
         selected = debonded_strand_numbers_for_row(row)
         for debonded, n in ((False, count - len(selected)), (True, len(selected))):
             if n <= 0:
@@ -135,8 +136,8 @@ def strand_families(table, *, y_min_mm: float, span_m: float, stage: str, settin
                 raise ValueError(f"{name}: sleeve lengths leave no bonded strand length.")
             label = f"{name} · {'debonded' if debonded else 'fully bonded'}"
             element = PrestressElement(x_mm=0.0, y_mm=y, area_mm2=area, count=n,
-                diameter_mm=db, fpy_mpa=1670.0, fpu_mpa=1860.0, ep_mpa=195000.0,
-                pe_eff_n=pe, initial_stress_mpa=fpe, initial_strain=fpe / 195000.0,
+                diameter_mm=db, fpy_mpa=GIRDER_FPY_MPA, fpu_mpa=GIRDER_FPU_MPA, ep_mpa=GIRDER_EP_MPA,
+                pe_eff_n=pe, initial_stress_mpa=fpe, initial_strain=fpe / GIRDER_EP_MPA,
                 bonded=True, label=label, material_name="Girder strand layout")
             families.append(StrandFamily(label, element, db, debonded, left_end + l, right_end - r))
     if not families:

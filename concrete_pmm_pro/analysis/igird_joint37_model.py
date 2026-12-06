@@ -8,6 +8,7 @@ This boundary-value experiment is NOT a recovery of CSI Beam/Slab free bodies.
 """
 from dataclasses import dataclass,replace
 import math
+from concrete_pmm_pro.data.girder_strand_properties import GIRDER_EP_MPA
 
 import numpy as np
 from scipy import sparse
@@ -212,7 +213,7 @@ def build(*,girder,slab,origin,girder_fc,slab_fc,girder_E,slab_E,hoop,bars,slab_
         for bar in table:
             area=number(bar['area_mm2']);cap=number(bar['capacity_N']);xy=(bar['x_mm'],bar['y_mm'])
             if area<=0 or cap<0:raise ValueError('Steel area and developed force are invalid.')
-            E=number(bar.get('development',{}).get('Es_MPa',195000. if bar.get('kind')=='prestress' else 200000.))
+            E=number(bar.get('development',{}).get('Es_MPa',GIRDER_EP_MPA if bar.get('kind')=='prestress' else 200000.))
             N0=0.
             # Retain the specified physical post-loss Pe even if the supplied
             # development ceiling is inconsistent. compatible_state must then

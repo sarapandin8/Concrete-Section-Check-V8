@@ -1089,7 +1089,7 @@ def _normalize_railway_u_girder_assembly_settings(values: dict[str, Any], stage_
     return normalized
 
 
-def _ensure_beam_girder_system_settings_defaults() -> dict[str, Any]:
+def _ensure_beam_girder_system_settings_defaults(*, project_i_girder: bool = False) -> dict[str, Any]:
     """Initialize section-specific Beam/Girder assembly settings.
 
     The settings remain serialized under the legacy metadata key so existing
@@ -1119,7 +1119,8 @@ def _ensure_beam_girder_system_settings_defaults() -> dict[str, Any]:
     existing.setdefault("use_girder_spacing_as_tributary_width", False)
     existing.setdefault("lifting_point_ratio", DEFAULT_LIFTING_POINT_RATIO)
     existing.setdefault("lifting_impact_factor", DEFAULT_LIFTING_IMPACT_FACTOR)
-    normalized = system_settings_from_mapping(existing).as_metadata()
+    from concrete_pmm_pro.serviceability.girder_sls_load_components import project_lifting_mapping
+    normalized = system_settings_from_mapping(project_lifting_mapping(existing, i_girder=project_i_girder)).as_metadata()
     st.session_state[BEAM_GIRDER_SYSTEM_SETTINGS_KEY] = normalized
     _sync_beam_girder_span_to_existing_sources(normalized)
     return normalized
@@ -1245,7 +1246,8 @@ def _render_railway_u_girder_assembly_panel(values: dict[str, Any]) -> None:
 def _render_bridge_section_assembly_panel(preset: dict[str, Any], settings: AnalysisModeSettings) -> None:
     """Render bridge-domain section assembly inputs in Section Builder."""
 
-    values = _ensure_beam_girder_system_settings_defaults()
+    project_i_girder = _is_parametric_i_girder(preset)
+    values = _ensure_beam_girder_system_settings_defaults(project_i_girder=project_i_girder)
     if _is_railway_u_girder_preset(preset):
         _render_railway_u_girder_assembly_panel(values)
         return
@@ -1315,16 +1317,27 @@ def _render_bridge_section_assembly_panel(preset: dict[str, Any], settings: Anal
         )
         lift_cols = st.columns(4)
         with lift_cols[0]:
-            values["lifting_point_ratio"] = st.number_input(
-                "Lifting a/L",
-                min_value=0.05,
-                max_value=0.45,
-                step=0.01,
-                value=float(values.get("lifting_point_ratio", DEFAULT_LIFTING_POINT_RATIO)),
-                format="%.3f",
-                key="section_assembly_lifting_ratio_input",
-                help="Two-point symmetric lifting point measured from each end. Used for individual precast unit lifting only.",
-            )
+            if project_i_girder:
+                from concrete_pmm_pro.serviceability.girder_sls_load_components import project_lifting_max_m
+                upper = project_lifting_max_m(float(values["span_length_m"]))
+                current = float(values["lifting_distance_m"])
+                key = "section_assembly_lifting_distance_m_input"
+                if current > upper:
+                    st.warning("Span change reduced the admissible lifting distance; review actual insert locations.")
+                    st.session_state.pop(key, None)
+                values["lifting_distance_m"] = st.number_input(
+                    "Lifting distance a (m)", min_value=min(0.001, upper), max_value=upper,
+                    value=min(current, upper), step=0.01, format="%.3f", key=key,
+                    help="Project drawing note 5: no more than 0.55 m from each physical end.",
+                )
+                values["lifting_point_ratio"] = values["lifting_distance_m"] / values["span_length_m"]
+            else:
+                values["lifting_point_ratio"] = st.number_input(
+                    "Lifting a/L", min_value=0.05, max_value=0.45, step=0.01,
+                    value=float(values.get("lifting_point_ratio", DEFAULT_LIFTING_POINT_RATIO)),
+                    format="%.3f", key="section_assembly_lifting_ratio_input",
+                    help="Symmetric two-point lifting measured from each end.",
+                )
         with lift_cols[1]:
             st.markdown(_compact_summary_card_html("Lifting a", f"{float(values['lifting_point_ratio']) * float(values['span_length_m']):.3f} m", "from each end"), unsafe_allow_html=True)
         with lift_cols[2]:
@@ -1339,6 +1352,9 @@ def _render_bridge_section_assembly_panel(preset: dict[str, Any], settings: Anal
             )
         with lift_cols[3]:
             st.markdown(_compact_summary_card_html("Lifting basis", "Individual precast unit", "not bridge assembly", accent="green"), unsafe_allow_html=True)
+        if project_i_girder:
+            from concrete_pmm_pro.serviceability.girder_sls_load_components import IGIRD_PROJECT_LIFTING_NOTE
+            st.caption(IGIRD_PROJECT_LIFTING_NOTE + " Legacy distances above the limit default to the project maximum; confirm the actual position.")
         normalized = system_settings_from_mapping(values).as_metadata()
         st.session_state[BEAM_GIRDER_SYSTEM_SETTINGS_KEY] = normalized
         _sync_beam_girder_span_to_existing_sources(normalized, previous_span_m=previous_span_m)

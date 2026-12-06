@@ -98,6 +98,10 @@ def stress_figure(case_result, *, stage, component, span_m, context_label=''):
         yaxis={'title': {'text': 'Stress (MPa)', 'standoff': 10}, 'showline': True,
                'linecolor': '#cbd5e1', 'gridcolor': '#e8edf3', 'zeroline': True,
                'zerolinecolor': '#64748b', 'zerolinewidth': 1.2, 'automargin': True})
+    if stage == 'Lifting stage':
+        for x in case_result.get('lifting_points_m', []):
+            if 0 < x < span_m:
+                fig.add_vline(x=x, line_width=1, line_dash='dot', line_color='#64748b')
     apply_sls_layout(fig)
     fig = show_span(fig, span_m, select=lambda t: t.name if t.name in {'Top fiber', 'Bottom fiber'} else None, strict_model_span=True)
     def finite(value):

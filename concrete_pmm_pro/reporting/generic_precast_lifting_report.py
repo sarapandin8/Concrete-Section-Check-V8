@@ -28,6 +28,7 @@ from concrete_pmm_pro.serviceability.girder_sls_load_components import (
     building_service_load_settings_from_mapping,
     default_sls_station_grid,
     system_settings_from_mapping,
+    IGIRD_PROJECT_LIFTING_NOTE,
     two_point_lifting_moment_kNm,
     two_point_lifting_shear_kN,
 )
@@ -232,6 +233,8 @@ def generic_precast_lifting_settings_dataframe(session_state: Any, *, area_mm2: 
         ("Precast gross area", float(area_mm2), "mm²", "Area from active SectionGeometry gross summary"),
         ("Concrete unit weight", float(system.concrete_unit_weight_kN_m3), "kN/m³", "Used to derive precast unit self-weight"),
     ]
+    if system.lifting_distance_m is not None:
+        summary_rows.append(("Project maximum distance", 0.55, "m", IGIRD_PROJECT_LIFTING_NOTE))
     return pd.DataFrame(
         [{"Setting": name, "Value": value, "Unit": unit, "Report note": note} for name, value, unit, note in summary_rows],
         columns=["Setting", "Value", "Unit", "Report note"],
@@ -265,6 +268,27 @@ def _lifting_stations(session_state: Any, span_length_m: float) -> list[float]:
 
 
 def generic_precast_lifting_station_stress_dataframe(session_state: Any, *, area_mm2: float) -> pd.DataFrame:
+    # Native I-girder report consumes the same stored station-local results,
+    # not a generic uniform-area recomputation with different Pe participation.
+    system = system_settings_from_mapping(_get(session_state, BEAM_GIRDER_SYSTEM_SETTINGS_KEY))
+    if system.lifting_distance_m is not None:
+        from concrete_pmm_pro.ui.igird_sls53_results import current
+        from concrete_pmm_pro.serviceability.igird_stage111 import enabled
+        if enabled(session_state):
+            stored = current(session_state)
+            if not stored:
+                return pd.DataFrame()
+            rows = pd.concat([c['raw'] for c in stored['stages']['Lifting stage']['cases'].values()], ignore_index=True)
+            rows = rows.rename(columns={'Top total (MPa)':'Top total stress (MPa)',
+                'Bottom total (MPa)':'Bottom total stress (MPa)', 'Pe stage (kN)':'Pe transfer (kN)',
+                'yps eff (mm)':'yps transfer (mm from bottom)', 'Top service (MPa)':'Top service stress (MPa)',
+                'Bottom service (MPa)':'Bottom service stress (MPa)', 'Top PS (MPa)':'Top PS stress (MPa)',
+                'Bottom PS (MPa)':'Bottom PS stress (MPa)'})
+            a, L = system.lifting_distance_m, system.span_length_m
+            rows['Station type'] = rows['Station x (m)'].map(lambda x: 'end / overhang free end' if x in (0,L)
+                    else 'lifting point' if min(abs(x-a),abs(x-(L-a)))<1e-6 else 'interior station')
+            rows['Report note'] = 'Stored I-girder SLS lifting check; project drawing note 5 applies.'
+            return rows
     geometry = _get(session_state, "section_geometry")
     basis_options = build_girder_service_stress_basis_options(
         geometry,
@@ -423,6 +447,8 @@ def build_generic_precast_lifting_report_package(session_state: Any) -> GenericP
         area_mm2 = float(summary.area_mm2)
         station_rows = generic_precast_lifting_station_stress_dataframe(session_state, area_mm2=area_mm2)
         governing = generic_precast_lifting_governing_rows_dataframe(station_rows)
+        if station_rows.empty and system_settings_from_mapping(_get(session_state, BEAM_GIRDER_SYSTEM_SETTINGS_KEY)).lifting_distance_m is not None:
+            return GenericPrecastLiftingReportPackage(False, "REVIEW", warnings=["Recalculate native I-girder SLS lifting before report export."])
     except Exception as exc:
         return GenericPrecastLiftingReportPackage(
             False,

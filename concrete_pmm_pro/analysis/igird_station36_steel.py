@@ -5,6 +5,7 @@ Pe is never added a second time to the imported external axial force.
 """
 import math
 import re
+from concrete_pmm_pro.data.girder_strand_properties import GIRDER_FPY_MPA
 
 from .igird_flexure_development import strand_stress_limit
 from concrete_pmm_pro.serviceability.girder_prestress_station import active_girder_strand_rows, debonded_strand_numbers_for_row
@@ -48,8 +49,8 @@ def strand_ties(table, *, x_m, span_m, y_min_mm, depth_mm, fy_tie_MPa, settings,
         db=float(token.group());area=float(row['Area/Strand_mm2']);pe=float(row['Pe_eff_final/strand_kN'])*1000
         if not all(math.isfinite(v) and v>0 for v in (db,area,pe)):raise ValueError('Strand area / force / diameter is invalid.')
         fpe=pe/area
-        if fpe>=1670.:raise ValueError('Strand effective stress exceeds the adopted 1670 MPa proof stress.')
-        fpt=min(1670.,fpe+fy_tie_MPa)
+        if fpe>=GIRDER_FPY_MPA:raise ValueError(f'Strand effective stress exceeds the adopted {GIRDER_FPY_MPA:g} MPa proof stress.')
+        fpt=min(GIRDER_FPY_MPA,fpe+fy_tie_MPa)
         selected=set(debonded_strand_numbers_for_row(row))
         for number,x in enumerate(xs,1):
             debonded=number in selected

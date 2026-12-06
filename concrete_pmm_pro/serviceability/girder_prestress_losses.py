@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable
 
 import pandas as pd
+from concrete_pmm_pro.data.girder_strand_properties import GIRDER_FPU_MPA, GIRDER_FPY_MPA, GIRDER_EP_MPA
 
 MPA_PER_KSI = 6.894757293168361
 PSI_PER_MPA = 1000.0 / MPA_PER_KSI
@@ -71,8 +72,8 @@ class GirderLossStrandGroupInput:
     area_per_strand_mm2: float
     y_mm_from_bottom: float
     pjack_per_strand_kN: float
-    Ep_MPa: float = 195000.0
-    fpu_MPa: float = 1860.0
+    Ep_MPa: float = GIRDER_EP_MPA
+    fpu_MPa: float = GIRDER_FPU_MPA
 
     @property
     def total_aps_mm2(self) -> float:
@@ -1076,7 +1077,7 @@ class RefinedAashtoManualCoefficientInput:
     fc_MPa: float
     Eci_MPa: float
     Ec_MPa: float
-    fpy_MPa: float = 1670.0
+    fpy_MPa: float = GIRDER_FPY_MPA
     relaxation_class: str = "Low relaxation"
     age_transfer_days: float = 1.0
     age_deck_days: float = 30.0
