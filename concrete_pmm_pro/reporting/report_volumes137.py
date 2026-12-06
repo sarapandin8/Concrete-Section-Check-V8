@@ -33,6 +33,8 @@ def essential_tables(chapter):
     elif n == 3:
         prop=by_title.get('3.2 Gross properties of the Section Builder polygon')
         if prop is not None:base=[prop]
+    elif n == 4:
+        base = [t for t in chapter.tables if t.title.startswith(('4.0 ', '4.0a ', '4.0b ', '4.0c ', '4.0d '))]
     elif n in (6,7,8,9,10):
         title = {6:'Stored ULS checks by member',7:'Stored ULS checks by member',8:'8.1 Governing stress by stage',
                  9:'9.1 Deflection and camber checks',10:'10.1 Deck component checks'}[n]

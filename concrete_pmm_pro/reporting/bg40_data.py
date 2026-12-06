@@ -17,7 +17,7 @@ from .report_models import ReportMetadata
 from .source_stream import plain_view, checkpoint
 from .source_digest import source_digest
 
-VERSION = 'IGIRDER.STRANDMATERIAL142'
+VERSION = 'IGIRDER.LOSSREPORT143'
 REFERENCE = 'BG40_Final_Complete_R10.docx'
 CHAPTERS = (
     'Design Criteria Design Loads and Load Combinations',
@@ -340,21 +340,26 @@ def build_calculation_report(state, metadata=None):
             c3.notes.extend(properties.warnings)
         except (ValueError, TypeError, AttributeError) as exc:
             c3.notes.append('Gross section properties unavailable: ' + str(exc))
+    from concrete_pmm_pro.serviceability.igird_loss_evidence143 import report_state
+    loss_state, loss_evidence_status = report_state(state)
     c4.notes = ['Prestress force states are recorded inputs used by the stage checks. The reference BG40 external/unbonded friction and anchor-set formulas are not applied to a pretensioned I-girder.',
-        'Stored loss audits without an input fingerprint are listed for review and do not certify that losses are current.']
-    c4.table('4.1 Stage effective prestress force states', state.get('girder_prestress_force_states_table'), 'Prestress force state inputs')
+        {'CURRENT': 'Recorded loss worksheet matches current inputs and applied stage forces. Engineering review remains required.',
+         'STALE': 'STALE LOSS EVIDENCE — model inputs or applied forces changed. Historical component results are excluded from this chapter; recalculate and apply current losses.',
+         'INVALID': 'INVALID LOSS EVIDENCE — archive integrity or schema check failed. Recalculate and apply current losses.',
+         'MISSING': 'No input-bound loss archive; existing loss records are historical or legacy inputs only.'}[loss_evidence_status]]
+    c4.table('4.1 Stage effective prestress force states', loss_state.get('girder_prestress_force_states_table'), 'Prestress force state inputs')
     for key, label in [('girder_prestress_code_loss_summary_table', '4.2 Recorded prestress loss summary'),
                        ('girder_prestress_code_loss_result_table', '4.3 Recorded loss components'),
                        ('girder_prestress_refined_loss_interval_table', '4.4 Recorded time intervals')]:
-        data = frame(state.get(key))
-        c4.table(label, data, str(state.get('girder_prestress_code_loss_result_basis') or 'Stored loss audit') + ' | input binding unverified')
+        data = frame(loss_state.get(key))
+        c4.table(label, data, str(loss_state.get('girder_prestress_code_loss_result_basis') or 'Stored loss audit') + (' | input binding matched' if loss_evidence_status == 'CURRENT' else ' | input binding unverified'))
         if not data.empty:
             raw[key] = data
     from .igird_loss_trace141 import loss_trace, INPUT_KEY
-    loss_trace(c4, state)
-    if isinstance(state.get(INPUT_KEY), dict):
-        c4.table('4.5 Recorded calculation input snapshot', fields_table(state[INPUT_KEY].get('inputs', {})), 'At loss calculation; historical')
-    c4.status = 'REVIEW' if c4.tables else 'NOT CALCULATED'
+    loss_trace(c4, loss_state)
+    if isinstance(loss_state.get(INPUT_KEY), dict):
+        c4.table('4.5 Recorded calculation input snapshot', fields_table(loss_state[INPUT_KEY].get('inputs', {})), 'At loss calculation; historical')
+    c4.status = 'STALE' if loss_evidence_status in {'STALE','INVALID'} else 'REVIEW' if c4.tables else 'NOT CALCULATED'
     from concrete_pmm_pro.serviceability.igird_loss_span110 import issue as loss_review_issue
     from concrete_pmm_pro.data.girder_strand_properties import recorded_refined_material_issue
     if recorded_refined_material_issue(state) and loss_review_issue(state):

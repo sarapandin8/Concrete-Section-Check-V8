@@ -23,6 +23,9 @@ def issue(state):
         material_issue = recorded_refined_material_issue(state)
         if material_issue:
             return material_issue
+    from .igird_loss_evidence143 import status
+    if status(state) in {'STALE', 'INVALID'}:
+        return 'Prestress loss evidence does not match current inputs or stage forces. Recalculate/apply current losses, or review and apply manual forces before Analysis.'
     if not isinstance(record, Mapping): return None  # legacy inputs, provenance not proven
     if record.get('pending') is True or record.get('span_m') != span(state):
         return 'Prestress stage forces require review after girder span or strand layout change. Open Prestress / Losses and calculate/apply current forces before Analysis. Previous Pe values are not approved for the changed model.'

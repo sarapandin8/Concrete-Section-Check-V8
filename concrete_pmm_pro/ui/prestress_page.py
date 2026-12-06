@@ -2905,6 +2905,7 @@ def _render_girder_code_based_loss_estimate(
                 "ACI/PCI-style approximate loss uses ES + CR + SH + RE. The assistant computes V/S from section geometry where possible, "
                 "selects Kcr from concrete density/type assumption, and keeps all values auditable/overridable."
             )
+    st.session_state["girder_prestress_code_loss_settings"] = settings
     audit = _girder_code_loss_input_audit_dataframe(
         geometry=geometry,
         strand_table=strand_table,
@@ -2952,6 +2953,9 @@ def _render_girder_code_based_loss_estimate(
                 from concrete_pmm_pro.serviceability.igird_loss_span110 import applied as record_span_apply
                 record_span_apply(st.session_state, normalized, method="Code-based loss")
                 st.session_state["girder_prestress_active_pe_source"] = "Refined AASHTO time-dependent loss"
+                from concrete_pmm_pro.serviceability.igird_loss_evidence143 import capture
+                if not capture(st.session_state) and st.session_state.get("section_preset_key") == "parametric_i_girder":
+                    st.warning("Loss evidence could not be bound to applied Pe; report will require review.")
                 st.session_state.pop("girder_strand_layout_editor", None)
                 st.session_state.pop("girder_prestress_loss_force_state_editor", None)
                 st.success("Refined AASHTO losses calculated and set as the active Pe source for Force States, strand table, and Effective Prestress Preview.")
@@ -3007,6 +3011,9 @@ def _render_girder_code_based_loss_estimate(
                 from concrete_pmm_pro.serviceability.igird_loss_span110 import applied as record_span_apply
                 record_span_apply(st.session_state, normalized, method="Code-based loss")
                 st.session_state["girder_prestress_active_pe_source"] = result_basis_label
+                from concrete_pmm_pro.serviceability.igird_loss_evidence143 import capture
+                if not capture(st.session_state) and st.session_state.get("section_preset_key") == "parametric_i_girder":
+                    st.warning("Loss evidence could not be bound to applied Pe; report will require review.")
                 st.session_state.pop("girder_strand_layout_editor", None)
                 st.session_state.pop("girder_prestress_loss_force_state_editor", None)
                 st.success("Approximate losses calculated and set as the active Pe source for Force States, strand table, and Effective Prestress Preview.")
@@ -3014,6 +3021,10 @@ def _render_girder_code_based_loss_estimate(
                 if callable(rerun):
                     rerun()
 
+    from concrete_pmm_pro.serviceability.igird_loss_evidence143 import status as evidence_status
+    if evidence_status(st.session_state) in {"STALE", "INVALID"}:
+        st.warning("Recorded loss evidence no longer matches this model. Calculate and use current losses before reporting.")
+        return
     result_table = st.session_state.get("girder_prestress_code_loss_result_table")
     expected_result_basis = (
         "AASHTO LRFD refined"
@@ -3194,6 +3205,11 @@ def _render_girder_force_states_losses_workspace(strand_table: pd.DataFrame, geo
         st.session_state["girder_strand_layout_table"] = updated
         st.session_state["girder_prestress_loss_force_state_apply_status"] = "Applied"
         from concrete_pmm_pro.serviceability.igird_loss_span110 import applied as record_span_apply
+        from concrete_pmm_pro.serviceability.igird_loss_evidence143 import discard
+        discard(st.session_state)
+        prior_settings = dict(st.session_state.get("girder_prestress_code_loss_settings") or {})
+        prior_settings["method"] = str(mode)
+        st.session_state["girder_prestress_code_loss_settings"] = prior_settings
         record_span_apply(st.session_state, normalized, method=str(mode))
         st.session_state.pop("girder_strand_layout_editor", None)
         st.success("Manual / percentage force states applied to strand layout Pe columns.")

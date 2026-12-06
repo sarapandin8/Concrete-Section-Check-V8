@@ -868,20 +868,8 @@ def _railway_u_girder_stage_settings_metadata_from_session(session_state: Any) -
 def _girder_prestress_code_loss_settings_metadata_from_session(session_state: Any) -> dict[str, Any]:
     """Serialize selected prestress-loss settings such as local code basis."""
 
-    settings = _get_session_value(session_state, "girder_prestress_code_loss_settings", None)
-    if not isinstance(settings, dict):
-        return {}
-    allowed = {
-        "method",
-        "loss_code_basis",
-        "fci_MPa",
-        "fpj_ratio",
-        "humidity_percent",
-        "relaxation_class",
-        "refined_coefficient_source",
-        "refined_coefficient_preset",
-    }
-    return {key: _clean_table_value(value) for key, value in settings.items() if key in allowed and not _is_blank(value)}
+    from concrete_pmm_pro.serviceability.igird_loss_evidence143 import settings_for_save
+    return settings_for_save({"girder_prestress_code_loss_settings": _get_session_value(session_state, "girder_prestress_code_loss_settings", None)})
 
 
 
@@ -959,6 +947,12 @@ def project_from_session_state(session_state: Any) -> ProjectModel:
     loss_review = _get_session_value(session_state, loss_span_key, None)
     if isinstance(loss_review, dict): metadata[loss_span_key] = dict(loss_review)
     else: metadata.pop(loss_span_key, None)
+    from concrete_pmm_pro.serviceability import igird_loss_evidence143 as loss_evidence
+    archive = _get_session_value(session_state, loss_evidence.KEY, None)
+    if isinstance(archive, dict):
+        metadata[loss_evidence.KEY] = archive
+    else:
+        metadata.pop(loss_evidence.KEY, None)
     from concrete_pmm_pro.io import slab_project74
     shell_inputs = slab_project74.input_metadata(session_state)
     if shell_inputs is not None:
@@ -1041,6 +1035,8 @@ def project_from_session_state(session_state: Any) -> ProjectModel:
     girder_prestress_code_loss_settings = _girder_prestress_code_loss_settings_metadata_from_session(session_state)
     if girder_prestress_code_loss_settings:
         metadata["girder_prestress_code_loss_settings"] = girder_prestress_code_loss_settings
+    else:
+        metadata.pop("girder_prestress_code_loss_settings", None)
     beam_girder_system_settings = _beam_girder_system_settings_metadata_from_session(session_state)
     if beam_girder_system_settings:
         metadata[BEAM_GIRDER_SYSTEM_SETTINGS_KEY] = beam_girder_system_settings
@@ -1478,6 +1474,13 @@ def apply_project_to_session_state(project: ProjectModel, session_state: Mutable
     _clear_crossbeam_restore_widget_state(session_state)
     from concrete_pmm_pro.serviceability.igird_loss_span110 import KEY as loss_span_key, clear_runtime as clear_loss_runtime
     clear_loss_runtime(session_state)
+    from concrete_pmm_pro.serviceability import igird_loss_evidence143 as loss_evidence
+    for key in (loss_evidence.KEY, loss_evidence.SETTINGS, "girder_prestress_loss_settings",
+                "girder_strand_layout_table", "girder_prestress_force_states_table"):
+        session_state.pop(key, None)
+    for key in list(session_state):
+        if str(key).startswith(("girder_code_loss_", "girder_refined_", "girder_aci_pci_")) or key == "girder_prestress_loss_input_mode":
+            session_state.pop(key, None)
     session_state.pop(loss_span_key, None)
     if isinstance(project.metadata.get(loss_span_key), dict):
         session_state[loss_span_key] = dict(project.metadata[loss_span_key])
@@ -1751,6 +1754,9 @@ def apply_project_to_session_state(project: ProjectModel, session_state: Mutable
     girder_prestress_code_loss_settings = project.metadata.get("girder_prestress_code_loss_settings")
     if isinstance(girder_prestress_code_loss_settings, dict):
         session_state["girder_prestress_code_loss_settings"] = dict(girder_prestress_code_loss_settings)
+        mode = girder_prestress_code_loss_settings.get("method")
+        if mode in {"Approximate code-based loss", "Refined AASHTO time-dependent loss", "Percentage loss", "Manual stage Pe"}:
+            session_state["girder_prestress_loss_settings"] = {"mode": mode}
     beam_girder_system_settings = project.metadata.get(BEAM_GIRDER_SYSTEM_SETTINGS_KEY)
     if isinstance(beam_girder_system_settings, dict):
         from concrete_pmm_pro.serviceability.girder_sls_load_components import project_lifting_mapping
@@ -1841,6 +1847,7 @@ def apply_project_to_session_state(project: ProjectModel, session_state: Mutable
         session_state.pop(key, None)
     from concrete_pmm_pro.analysis.igird_slab_layers import adopt
     adopt(session_state, migrate=True)
+    loss_evidence.restore(session_state, project.metadata.get(loss_evidence.KEY))
     analysis_restored = _restore_analysis_results_metadata(project, session_state)
     _reset_loaded_project_dirty_state(session_state, analysis_restored=analysis_restored)
     session_state[CROSSBEAM_PROJECT_GEOMETRY_AUDIT_KEY] = (

@@ -165,6 +165,16 @@ def _render_workspace(state):
     st.caption('BG40 R10 Word format · aligned equations, substituted values and results. · ' + RELEASE)
     metadata = _report_details(state)
     st.caption('Stored Analysis results are checked when creating the report. Opening this page does not build the document or its charts.')
+    if state.get('section_preset_key') == 'parametric_i_girder':
+        from concrete_pmm_pro.serviceability.igird_loss_evidence143 import status as loss_evidence_status
+        evidence = loss_evidence_status(state)
+        if evidence == 'CURRENT':
+            st.caption('Chapter 4: saved loss calculation and applied Pe match current inputs.')
+        elif evidence in {'STALE', 'INVALID'}:
+            st.warning('Chapter 4: saved loss evidence is stale or invalid. Calculate and apply current losses in Prestress / Force States / Losses.')
+        else:
+            st.caption('Chapter 4: legacy/manual stage forces are reported as recorded. For component substitutions, calculate and use losses once and save the project JSON.')
+
     st.warning('Report export does not confirm engineering acceptance. FAIL, REVIEW, STALE, missing checks and source scope limitations are retained; missing checks are not calculated here.')
     report = None
     try:

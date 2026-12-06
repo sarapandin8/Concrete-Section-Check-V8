@@ -4,7 +4,7 @@ from pathlib import Path
 import platform
 from importlib.metadata import version, PackageNotFoundError
 
-RELEASE = 'IGIRDER.SLSIMPORT105'
+RELEASE = 'IGIRDER.LOSSREPORT143'
 
 
 class ReportResourceError(RuntimeError):

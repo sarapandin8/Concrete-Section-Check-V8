@@ -1,7 +1,7 @@
 {
-  "milestone": "STRANDMATERIAL142",
-  "baseline_file": "concrete-section-pro_PROJECTLIFT-LOSSREPORT141-QA.zip",
-  "baseline_sha256": "de45e7cfaf4e8689a7b63d52fdd2a4d198e9ac123a81588b456d2cd8b55d993d",
-  "scope": "Dedicated pretensioned girder material source parity; refined loss UI/input; historical mismatch review; main report schedule",
-  "QA": "201 distinct selected tests passed, 1 pre-existing README marker failure; real 25m JSON and compact DOCX verified"
+  "milestone": "LOSSREPORT143",
+  "baseline_file": "concrete-section-pro_STRANDMATERIAL142-QA.zip",
+  "baseline_sha256": "1b269f1b7a73a0d2714c903ceee6c61dd247bb5daa1be1e18cee0b7875b285b5",
+  "scope": "Input-bound pretensioned I-girder loss worksheet archive, JSON roundtrip, Chapter 4 equations and essential schedules, historical/stale protection",
+  "QA": "17 targeted + 124 selected regression passed; 1 pre-existing compact-report parity failure independently reproduced on 142. No live cloud test."
 }

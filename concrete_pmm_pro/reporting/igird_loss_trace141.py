@@ -47,7 +47,10 @@ def loss_trace(chapter, state):
                           and num(r.get('Pe_eff_final/strand_kN')) is not None),
                          key=lambda r: 1-num(r['Pe_eff_final/strand_kN'])/num(r['Pe_transfer/strand_kN']), default=None)
     ref = ES if 'ACI' not in basis else 'ACI/PCI-style approximation; ACI does not prescribe these empirical equations.'
-    scope = 'Historical recorded result; current input binding unverified.'
+    from concrete_pmm_pro.serviceability.igird_loss_evidence143 import status
+    bound = status(state) == 'CURRENT'
+    scope = ('Stored calculation; input and applied force binding matched (engineering review required).'
+             if bound else 'Historical recorded result; current input binding unverified.')
     from concrete_pmm_pro.data.girder_strand_properties import recorded_refined_material_issue
     material_issue = recorded_refined_material_issue(state)
     if material_issue:
@@ -64,9 +67,33 @@ def loss_trace(chapter, state):
                   'Pjack per strand (kN)': row.get('Pjack/strand_kN'),
                   'Eci (MPa) at calculation': inputs.get('Eci_MPa'), 'Ep (MPa) at calculation': g.get('Ep_MPa'),
                   'fci (MPa) at calculation': inputs.get('fci_MPa'), 'fc (MPa) at calculation': inputs.get('fc_MPa'),
-                  'Evidence': 'Captured solver inputs (historical)' if inputs else 'Stored result only; original coefficients unavailable'}
+                  'Evidence': ('Input-bound solver record' if bound else 'Captured solver inputs (historical)') if inputs else 'Stored result only; original coefficients unavailable'}
         chapter.tables.insert(0, EvidenceTable(
             '4.0 Essential loss calculation inputs', fields_table(values), scope))
+        if bound:
+            details = {'Relative humidity (%)': state.get('girder_prestress_code_loss_settings', {}).get('humidity_percent'),
+                       'Jacking stress ratio': state.get('girder_prestress_code_loss_settings', {}).get('fpj_ratio'),
+                       'Relaxation class': inputs.get('relaxation_class'),
+                       'Gross Ag (mm²)': inputs.get('section_area_mm2'), 'Gross Ig (mm⁴)': inputs.get('section_Ix_mm4'),
+                       'Centroid from bottom (mm)': inputs.get('centroid_y_from_bottom_mm')}
+            if 'refined' in basis.lower():
+                details.update({'Age at transfer (days)':inputs.get('age_transfer_days'),
+                                'Age at deck placement (days)':inputs.get('age_deck_days'),
+                                'Age at final (days)':inputs.get('final_age_days'),
+                                'Coefficient source':state.get('girder_prestress_code_loss_settings',{}).get('refined_coefficient_source')})
+            chapter.tables.append(EvidenceTable('4.0a Section and time-dependent parameters', fields_table(details), scope))
+            if 'refined' in basis.lower():
+                selected = intervals.loc[intervals['Group ID'].astype(str).eq(gid)]
+                cols=['Interval','Shrinkage loss MPa','Creep loss MPa','Relaxation loss MPa','Deck shrinkage loss MPa','Subtotal loss MPa']
+                if all(k in selected for k in cols):
+                    chapter.tables.append(EvidenceTable('4.0b Loss components by interval (MPa)', selected[cols].copy(), gid+' | '+scope))
+            cols=['Group ID','No. strands','Pjack/strand_kN','Pe_transfer/strand_kN','Pe_construction/strand_kN','Pe_eff_final/strand_kN','Total loss %']
+            if len(result)<=12 and all(k in result for k in cols):
+                chapter.tables.append(EvidenceTable('4.0c Applied force summary (kN/strand)',result[cols].copy(),scope))
+            totals=frame(state.get('girder_prestress_code_loss_summary_table'))
+            if not totals.empty and len(totals)<=10:
+                chapter.tables.append(EvidenceTable('4.0d Total prestress force and losses',totals,scope))
+
         def add(title, formula, subs, val, reference):
             chapter.calculations.append(Calculation(gid+' | '+title,formula,subs,val,reference))
         fpj=num(row.get('fpj_MPa')); es=num(row.get('ES loss MPa'))
@@ -114,8 +141,24 @@ def loss_trace(chapter, state):
                         ec=fmt(inputs.get('Ec_MPa')); kd=fmt(inputs.get('Kdf')); psi=fmt(inputs.get('psi_tf_td'))
                         expr=f'SD: {fmt(inputs.get("eps_bdf"))} × {ep} × {kd}; CD: ({ep}/{eci}) × max[0, {fmt(inputs.get("psi_tf_ti"))} − {fmt(inputs.get("psi_td_ti"))}] × {kd} × {fcgp} + ({ep}/{ec}) × {psi} × {kd} × {fmt(inputs.get("delta_fcd_MPa"))}; SS: ({ep}/{ec}) × {fmt(inputs.get("delta_fcdf_MPa"))} × {kd} × (1+0.7 × {psi})'
                     sub = ' + '.join(fmt(r.get(k)) for k in ('Shrinkage loss MPa','Creep loss MPa','Relaxation loss MPa','Deck shrinkage loss MPa'))
-                    add(label, formulas, expr+'; stored component sum (MPa): '+sub,
-                        f'{fmt(r.get("Subtotal loss MPa"))} MPa; Pe = {fmt(r.get("Pe at end/strand_kN"))} kN/strand', reference+' | app preview')
+                    if bound:
+                        expressions=expr.split('; ')
+                        if label.startswith('Transfer'):
+                            components=[('Shrinkage before deck','ΔfpSR = max[0, εbid Ep Kid]',expressions[0],'Shrinkage loss MPa'),
+                                        ('Creep before deck','ΔfpCR = max[0, (Ep/Eci) ψ(td,ti) Kid fcgp]',expressions[1],'Creep loss MPa'),
+                                        ('Relaxation before deck','ΔfpR1 = max[0, fpt/KL (fpt/fpy − 0.55)]',expressions[2],'Relaxation loss MPa')]
+                        else:
+                            components=[('Shrinkage after deck','ΔfpSD = max[0, εbdf Ep Kdf]',expressions[0],'Shrinkage loss MPa'),
+                                        ('Creep after deck','ΔfpCD = max[0, (Ep/Eci)max[0, ψ(tf,ti)−ψ(td,ti)] Kdf fcgp + (Ep/Ec) ψ(tf,td) Kdf Δfcd]',expressions[1],'Creep loss MPa'),
+                                        ('Relaxation after deck','ΔfpR2 = ΔfpR1','Uses recorded first-interval relaxation (app assumption).','Relaxation loss MPa'),
+                                        ('Deck shrinkage effect','ΔfpSS = max[0, (Ep/Ec) Δfcdf Kdf (1+0.7ψ(tf,td))]',expressions[2],'Deck shrinkage loss MPa')]
+                        for title, formula, substitution, key in components:
+                            add(title,formula,substitution,f'{fmt(r.get(key))} MPa (stored)',reference+' | app preview')
+                        add(label+' subtotal',('Δfp,1 = ΔfpSR + ΔfpCR + ΔfpR1' if label.startswith('Transfer') else 'Δfp,2 = ΔfpSD + ΔfpCD + ΔfpR2 + ΔfpSS'),sub,
+                            f'{fmt(r.get("Subtotal loss MPa"))} MPa; Pe = {fmt(r.get("Pe at end/strand_kN"))} kN/strand',reference+' | app preview')
+                    else:
+                        add(label, formulas, expr+'; stored component sum (MPa): '+sub,
+                            f'{fmt(r.get("Subtotal loss MPa"))} MPa; Pe = {fmt(r.get("Pe at end/strand_kN"))} kN/strand', reference+' | app preview')
             chapter.notes.append('Refined app preview adds non-negative deck shrinkage loss and repeats first-interval relaxation. The code treats deck shrinkage as a gain in Eq. 5.9.3.4.1-1; review these implementation differences and actual coefficients before design acceptance.')
         elif 'approximate' in basis.lower() and 'AASHTO' in basis:
             h=num(inputs.get('humidity_percent')); fci=num(inputs.get('fci_MPa'))
