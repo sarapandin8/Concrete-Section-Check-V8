@@ -1,7 +1,6 @@
 {
-  "milestone": "REPORT.COMPACT137",
-  "baseline_file": "concrete-section-pro_LIFTING-UX136-QA.zip",
-  "baseline_sha256": "ad3f73f07250dbe08c050d2c6d3f47da63a134332716aef9c5a368deaedeb751",
-  "scope": "Main Word calculation report and separate indexed appendix",
-  "QA": "One chapter Word layout rendered to one A4 page; 45 archived rows checked in Appendix A. Full Streamlit project export unverified."
+  "milestone": "SLAB.EXPORTGUIDE138",
+  "baseline_file": "concrete-section-pro_REPORT-COMPACT137-QA.zip",
+  "scope": "Slab shell import guide export locations",
+  "qa": "Guide render with test double; four records"
 }

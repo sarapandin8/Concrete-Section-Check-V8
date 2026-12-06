@@ -49,14 +49,22 @@ def export_guide() -> str:
 def _guide() -> None:
     st.markdown("**Upload the 4 complete export sets — keep all worksheets**")
     st.caption("Select complete Excel exports together. Keep filenames and all worksheets; tables are matched automatically.")
-    st.dataframe(pd.DataFrame([
-        {"Export set": i, "Example filename": row["File / export set"], "Contents": contents}
-        for i, (row, contents) in enumerate(zip(source.FILE_GUIDE, (
-            "Shell forces · ULS cases", "Analysis Areas + Joints (including ~ nodes)",
-            "Area flags, thickness, sections, local axes", "Original Areas + Joint Coordinates")), 1)
-    ]), hide_index=True, use_container_width=True,
-        column_config={"Export set": st.column_config.NumberColumn(width="small"),
-            "Example filename": st.column_config.TextColumn(width="large")})
+    st.caption("CSiBridge → Orb (upper left) → Export → Excel. In Choose Tables, select one export set at a time. Upload as .xlsx.")
+    locations = (
+        ("Shell forces · ULS cases",
+         "Analysis Results → Element Output → Area Output → Element Forces - Area Shells"),
+        ("Analysis Areas + Joints (including ~ nodes)",
+         "Analysis Results → Element Output → Objects and Elements → select both Areas and Joints"),
+        ("Area flags, thickness, sections, local axes",
+         "Model Definition → Area Assignments → export the group (include advanced axes where assigned)"),
+        ("Original Areas + Joint Coordinates",
+         "Model Definition → Connectivity Data → export the group, including Connectivity - Area, Joint Coordinates and Connectivity - Frame where available"),
+    )
+    lines = ["| Export set | Example filename | Contents | CSiBridge export location |",
+             "|---|---|---|---|"]
+    for index, (entry, (contents, location)) in enumerate(zip(source.FILE_GUIDE, locations, strict=True), 1):
+        lines.append(f"| {index} | {entry['File / export set']} | {contents} | {location} |")
+    st.markdown("\n".join(lines))
     with st.expander("CSiBridge tables to export", expanded=False):
         for i, row in enumerate(source.FILE_GUIDE, 1):
             st.markdown(f"**{i}. {row['File / export set']}**")
