@@ -13,8 +13,8 @@ from concrete_pmm_pro.visualization.plot_readability import apply_global_plot_re
 def figure(result, case=ALL_CASES):
     screen = result['punching_screen78']
     adapted = map_adapter(result, screen)
-    fig = plan_figure(adapted, view='Overall section', case=case)
     selected = element_envelope(adapted, view='Overall section', case=case)
+    fig = plan_figure(adapted, view='Overall section', case=case, selected=selected)
     # Physical contact widths are geometry, never inferred from a force peak.
     for support in result.get('supports', []):
         polygon = LineString([support['a'], support['b']]).buffer(support['half_width'], cap_style=2)

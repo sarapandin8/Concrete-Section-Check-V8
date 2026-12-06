@@ -1,7 +1,7 @@
 {
-  "milestone": "IGIRDER.LIFTING.TRIAL139",
-  "baseline_file": "concrete-section-pro_SLAB-EXPORTGUIDE138-QA.zip",
-  "baseline_sha256": "6ba4c97d893e2a9fb18595497890c9cbdcad83f202f8b979774367138a97d438",
-  "scope": "Lifting alternative result cards and explicit production-range decision",
-  "QA": "12 targeted tests passed; archived evidence replay and UI test double passed; live Streamlit runtime unavailable."
+  "milestone": "WORD.EXPORT140",
+  "baseline_file": "concrete-section-pro_LIFTING-TRIAL139-QA.zip",
+  "baseline_sha256": "342fcfaf9eef8d9a72bdac709388a67df86b0a041084706ef11a48c4dcd8cd9e",
+  "scope": "Reduce slab chart working memory during Word export",
+  "QA": "Synthetic 30000-row envelope parity and 200704-row projected envelope; no live cloud replay."
 }

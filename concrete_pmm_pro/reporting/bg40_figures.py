@@ -296,6 +296,22 @@ def slab_section(state):
     return finish(f,f"Deck section and four mats | actual h={h:g} mm",height=600)
 
 
+def slab_plot_source(result, view_columns, included):
+    """Project before the support-face join and sort. Keep every source row."""
+    columns = {'AreaElem', 'OutputCase', 'StepType', 'StepNum', 'Joint',
+               'X (m)', 'Y (m)', included, 'Direction', 'Target in accepted scope',
+               'Source incomplete', 'Controlling check', 'Shell coupling status',
+               *view_columns}
+    source = dict(result)
+    for key in ('rows', 'support_faces'):
+        if key not in result:
+            continue
+        frame = result[key]
+        source[key] = pd.DataFrame({name: frame[name] for name in frame if name in columns},
+                                   index=frame.index, copy=False)
+    return source
+
+
 def extra_figure(state, spec):
     kind = spec['kind']
     if kind == 'system':
@@ -340,7 +356,9 @@ def extra_figure(state, spec):
         r = engine.current(state)
         if not r:
             return None
-        adapted = engine.map_adapter(r,spec['view'])
+        from concrete_pmm_pro.analysis.slab_connections59 import INCLUDED
+        plot_source = slab_plot_source(r, engine.VIEWS[spec['view']], INCLUDED)
+        adapted = engine.map_adapter(plot_source, spec['view'])
         return charts.plan(r,adapted,spec['view']) if kind == 'slab_plan' else charts.profile(adapted,spec['view'])
     return None
 

@@ -90,8 +90,9 @@ def _color_scale(maximum):
     return top, colors
 
 
-def plan_figure(result, *, view="Overall section", case=ALL_CASES, display_mode="Raw elements", shared_maximum=None):
-    selected = element_envelope(result, view=view, case=case)
+def plan_figure(result, *, view="Overall section", case=ALL_CASES, display_mode="Raw elements", shared_maximum=None, selected=None):
+    if selected is None:
+        selected = element_envelope(result, view=view, case=case)
     elements = result["geometry"].elements
     if not elements:
         raise ValueError("No slab geometry to plot")
