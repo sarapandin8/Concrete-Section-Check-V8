@@ -1,5 +1,6 @@
 """Explicit stored-evidence Word supplement; no solver invocation."""
 import streamlit as st
+from .file_save150 import render_save_as, DOCX_MIME
 from concrete_pmm_pro.reporting import slab_report123 as report
 from concrete_pmm_pro.analysis.slab_review68 import RESULT_KEY
 
@@ -27,4 +28,7 @@ def render(state):
                 state[report.ARTIFACT]={'signature':sig,'bytes':data}
             except Exception as exc:st.error('Deck Word review unavailable: '+str(exc))
         if report.ARTIFACT in state:
+            render_save_as(state[report.ARTIFACT]['bytes'], filename='Deck_Slab_Design_REVIEW.docx',
+                mime=DOCX_MIME, key='slab_word_save_as150', label='Save Deck Slab Word Review As…',
+                picker_id='csp-slab-review')
             st.download_button('Download Deck Slab Word review',state[report.ARTIFACT]['bytes'],file_name='Deck_Slab_Design_REVIEW.docx',mime='application/vnd.openxmlformats-officedocument.wordprocessingml.document',key='slab_shell55_report123_download')

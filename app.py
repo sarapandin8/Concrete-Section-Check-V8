@@ -1661,19 +1661,25 @@ def _render_sidebar_project_file_actions() -> None:
     """
     with st.sidebar.container(border=True):
         st.markdown('<div class="cpmm-sidebar-section-label" style="margin-top:0;">Project File</div>', unsafe_allow_html=True)
-        st.markdown(
-            '<div class="cpmm-sidebar-file-note">Save or load the complete project JSON before handoff or major edits.</div>',
-            unsafe_allow_html=True,
+        from concrete_pmm_pro.ui.file_save150 import (
+            PROJECT_NAME_KEY, JSON_MIME, project_filename, render_save_as,
         )
+        filename = project_filename(st.session_state.get(PROJECT_NAME_KEY))
+        st.caption("Opened file: " + filename if st.session_state.get(PROJECT_NAME_KEY)
+                   else "New project · choose a file when saving.")
         project = project_from_session_state(st.session_state)
+        project_bytes = project_to_json(project).encode("utf-8")
+        native_save = render_save_as(project_bytes, filename=filename, mime=JSON_MIME,
+            key="csp_project_save_as150", label="Save Project JSON As…", picker_id="csp-project-json")
         st.download_button(
-            "Save Project JSON",
-            data=project_to_json(project),
-            file_name="concrete_section_pro_project.json",
-            mime="application/json",
+            "Download Backup JSON" if native_save else "Download Project JSON",
+            data=project_bytes,
+            file_name=filename,
+            mime=JSON_MIME,
             use_container_width=True,
-            type="primary",
+            type="secondary" if native_save else "primary",
             key="ui_commercial4_3_sidebar_save_project_json",
+            on_click="ignore",
         )
         load_notice = st.session_state.pop("_sidebar_project_load_notice", None)
         if load_notice:
@@ -1748,6 +1754,7 @@ section[data-testid="stSidebar"] div[data-testid="stFileUploader"] {
                     st.session_state["_sidebar_project_load_notice"] = (
                         f"{review.get('filename')}"
                     )
+                    st.session_state[PROJECT_NAME_KEY] = project_filename(review.get("filename"))
                     st.session_state["ui_commercial4_3_sidebar_uploader_revision"] = (
                         uploader_revision + 1
                     )

@@ -5,7 +5,8 @@ from datetime import datetime, timezone, timedelta
 import logging
 import json
 from time import monotonic
-from .report_download import render_browser_download, render_standard_download
+from .report_download import render_browser_download, render_standard_download, DOCX_NAME, DOCX_MIME
+from .file_save150 import render_save_as
 
 import pandas as pd
 import streamlit as st
@@ -226,6 +227,8 @@ def _render_workspace(state):
                 st.json(state[DIAGNOSTICS_KEY])
     if current:
         saved = state[ARTIFACT_KEY]
+        render_save_as(saved['docx'], filename=DOCX_NAME, mime=DOCX_MIME,
+            key='bg40_word_save_as150', label='Save Word Report As…', picker_id='csp-word-report')
         browser_ready = render_browser_download(saved)
         if not browser_ready:
             render_standard_download(saved['docx'])
@@ -250,6 +253,9 @@ def _render_workspace(state):
                     LOGGER.exception('Source evidence export failed')
                     st.error('Source evidence could not be prepared: ' + str(exc))
             if saved.get('evidence') is not None:
+                render_save_as(saved['evidence'], filename='Concrete_Section_Pro_Report_Evidence_BG40.zip',
+                    mime='application/zip', key='bg40_evidence_save_as150',
+                    label='Save Report and Appendix A As…', picker_id='csp-report-evidence')
                 st.download_button('Download report and Appendix A (.zip)', saved['evidence'],
                     file_name='Concrete_Section_Pro_Report_Evidence_BG40.zip',
                     mime='application/zip', key='bg40_80_evidence', width='stretch', on_click='ignore')

@@ -1,7 +1,7 @@
 {
-  "milestone": "REPORTMEM149",
-  "baseline_file": "concrete-section-pro_RAILOPTION148-QA-CANDIDATE.zip",
-  "baseline_sha256": "30623fade158c2aa00b4898e1d8e0ac9a1b32bb7e40da424ca3a0945cdfad1a2",
-  "scope": "Memory-pressure aware BG40 Word export: reclaim idle isolated renderer before hard guard, isolate dense deck slab plots, release renderer before Word save, remove redundant figure copy, accurate failure-stage diagnostics. No changes to engineering calculations, figure count, trace data or print resolution.",
-  "QA": "4 isolated regression tests PASS: 70 simulated subprocess image responses under pressure; 70 Word pictures with fixture PNGs and exact release order; hard guard recovery and irrecoverable rejection; ample/unknown memory handling. Real Plotly/Kaleido, Streamlit Cloud and actual 3 GiB project not available in this environment; QA candidate."
+  "milestone": "FILESAVE150",
+  "baseline_file": "concrete-section-pro_REPORTMEM149-QA-CANDIDATE.zip",
+  "baseline_sha256": "cd8b9e9e7dd668e6ed6864b6bf671f298d9bf9d079a221a85976c3c412c717ea",
+  "scope": "Native browser Save As for project JSON, BG40 Word report, report evidence ZIP, and deck slab Word supplement. User chooses the destination each time; no silent overwrite. Use uploaded JSON basename as a suggestion and retain normal downloads. Verify length and SHA-256 before browser staged write. No change to project JSON schema, engineering checks, report contents or report memory-pressure logic.",
+  "QA": "4 isolated regression tests PASS, including 15 simulated browser scenarios (49 MiB payload), media metadata/fallback, 50 MiB payload metadata, and integration guards; 3 prior sidebar static tests PASS. py_compile PASS. Real Streamlit runtime/Chrome Windows native dialog unavailable; QA candidate."
 }

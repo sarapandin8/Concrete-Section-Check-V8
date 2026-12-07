@@ -6,7 +6,7 @@ from pathlib import Path
 import platform
 from importlib.metadata import version, PackageNotFoundError
 
-RELEASE = 'REPORT.MEMORY149'
+RELEASE = 'FILE.SAVE150'
 # Reclaim idle Chromium well before the hard 96 MiB safety threshold.
 RECYCLE_HEADROOM_MIB = 384.
 
