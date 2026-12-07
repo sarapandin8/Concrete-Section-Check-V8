@@ -19,7 +19,7 @@ from concrete_pmm_pro.ui import crossbeam_pages
 
 
 def _data_editor_calls(function_name: str) -> list[ast.Call]:
-    return _streamlit_calls(function_name, "data_editor")
+    return _streamlit_calls(function_name, "batch_data_editor")
 
 
 def _streamlit_calls(function_name: str, attr_name: str) -> list[ast.Call]:
@@ -34,8 +34,8 @@ def _streamlit_calls(function_name: str, attr_name: str) -> list[ast.Call]:
         node
         for node in ast.walk(function)
         if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr == attr_name
+        and ((isinstance(node.func, ast.Attribute) and node.func.attr == attr_name)
+             or (isinstance(node.func, ast.Name) and node.func.id == attr_name))
     ]
 
 

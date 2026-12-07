@@ -9,6 +9,7 @@ from typing import Any
 
 import pandas as pd
 import streamlit as st
+from .batch_editor152 import batch_data_editor
 from pydantic import ValidationError
 
 from concrete_pmm_pro.core.concrete_materials import (
@@ -412,7 +413,7 @@ def _render_concrete_section() -> None:
         "or cast-in-place slab concrete without changing the project library."
     )
 
-    edited_df = st.data_editor(
+    edited_df = batch_data_editor(
         _concrete_materials_dataframe(st.session_state["concrete_materials"]),
         num_rows="dynamic",
         use_container_width=True,
@@ -429,6 +430,7 @@ def _render_concrete_section() -> None:
             "note": st.column_config.TextColumn("Use / description / note"),
         },
         key="concrete_materials_editor",
+        ui=st,
     )
     materials, warnings, errors = _parse_concrete_materials(edited_df)
     for warning in warnings:
@@ -499,7 +501,7 @@ def _render_rebar_section() -> None:
         "Rebar materials are kept here as a library. Standard DB bar rows use the selected Bar Size as the source of truth: "
         "DB10–DB28 → SD40 / fy 390 MPa and DB32 → SD50 / fy 490 MPa. Use Custom bar size only when a project-specific material is required."
     )
-    edited_df = st.data_editor(
+    edited_df = batch_data_editor(
         _rebar_materials_dataframe(st.session_state["rebar_materials"]),
         num_rows="dynamic",
         use_container_width=True,
@@ -511,6 +513,7 @@ def _render_rebar_section() -> None:
             "note": st.column_config.TextColumn("Note"),
         },
         key="rebar_materials_editor",
+        ui=st,
     )
     materials, errors = _parse_rebar_materials(edited_df)
     if errors:

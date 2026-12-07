@@ -1652,6 +1652,39 @@ def _render_sidebar_project_upload_review(review: Mapping[str, object]) -> None:
     )
 
 
+def _show_project_save_dialog152(filename: str) -> None:
+    from concrete_pmm_pro.ui.file_save150 import JSON_MIME, render_save_as
+
+    @st.dialog("Save Project JSON", dismissible=False)
+    def save_dialog():
+        if st.button("Done / Return to project", key="csp_project_save_done152",
+                     use_container_width=True):
+            st.rerun()
+        st.caption("This is a snapshot of applied project inputs. Save As can replace an existing JSON file; Download is the browser fallback. Wait for confirmation before choosing Done.")
+        try:
+            with st.spinner("Preparing project file…"):
+                project = project_from_session_state(st.session_state)
+                project_bytes = project_to_json(project).encode("utf-8")
+                del project
+                native_save = render_save_as(
+                    project_bytes, filename=filename, mime=JSON_MIME,
+                    key="csp_project_save_as152", label="Save Project JSON As…",
+                    picker_id="csp-project-json",
+                )
+                st.download_button(
+                    "Download Backup JSON" if native_save else "Download Project JSON",
+                    data=project_bytes, file_name=filename, mime=JSON_MIME,
+                    use_container_width=True,
+                    type="secondary" if native_save else "primary",
+                    key="ui_commercial4_3_sidebar_save_project_json",
+                    on_click="ignore",
+                )
+        except Exception as exc:
+            st.error(f"Project preparation failed: {exc}")
+
+    save_dialog()
+
+
 def _render_sidebar_project_file_actions() -> None:
     """Move project-level save/load actions into the commercial sidebar.
 
@@ -1662,26 +1695,17 @@ def _render_sidebar_project_file_actions() -> None:
     with st.sidebar.container(border=True):
         st.markdown('<div class="cpmm-sidebar-section-label" style="margin-top:0;">Project File</div>', unsafe_allow_html=True)
         from concrete_pmm_pro.ui.file_save150 import (
-            PROJECT_NAME_KEY, JSON_MIME, project_filename, render_save_as,
+            PROJECT_NAME_KEY, project_filename,
         )
         filename = project_filename(st.session_state.get(PROJECT_NAME_KEY))
         st.caption("Opened file: " + filename if st.session_state.get(PROJECT_NAME_KEY)
                    else "New project · choose a file when saving.")
-        project = project_from_session_state(st.session_state)
-        project_bytes = project_to_json(project).encode("utf-8")
-        native_save = render_save_as(project_bytes, filename=filename, mime=JSON_MIME,
-            key="csp_project_save_as151", label="Save Project JSON As…", picker_id="csp-project-json",
-            cache=st.session_state, cache_key="_csp_project_save_payload151")
-        st.download_button(
-            "Download Backup JSON" if native_save else "Download Project JSON",
-            data=project_bytes,
-            file_name=filename,
-            mime=JSON_MIME,
-            use_container_width=True,
-            type="secondary" if native_save else "primary",
-            key="ui_commercial4_3_sidebar_save_project_json",
-            on_click="ignore",
-        )
+        # FILEPERF152: never serialize or transmit a project on ordinary reruns.
+        # A save session is explicit and modal; closing releases its file payload.
+        st.session_state.pop("_csp_project_save_payload151", None)
+        if st.button("Save Project JSON…", type="primary", use_container_width=True,
+                     key="csp_prepare_project_save152"):
+            _show_project_save_dialog152(filename)
         load_notice = st.session_state.pop("_sidebar_project_load_notice", None)
         if load_notice:
             st.markdown(

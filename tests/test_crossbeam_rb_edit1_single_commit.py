@@ -346,8 +346,8 @@ def _data_editor_calls(path: Path) -> list[ast.Call]:
         node
         for node in ast.walk(tree)
         if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr == "data_editor"
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "batch_data_editor"
     ]
 
 
@@ -365,5 +365,5 @@ def test_every_crossbeam_rebar_data_editor_has_first_edit_callback() -> None:
         assert len(calls) == expected_count
         for call in calls:
             keyword_names = {keyword.arg for keyword in call.keywords}
-            assert "on_change" in keyword_names, f"Missing first-edit callback at {path}:{call.lineno}"
+            assert "on_change" in keyword_names, f"Missing Apply commit callback at {path}:{call.lineno}"
             assert "args" in keyword_names, f"Missing callback args at {path}:{call.lineno}"

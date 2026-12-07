@@ -25,6 +25,7 @@ from typing import Any
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from .batch_editor152 import batch_data_editor
 from shapely.geometry import Point
 
 from concrete_pmm_pro.visualization.crossbeam_loss import _anchorage_force_profile_figure
@@ -4344,7 +4345,7 @@ def render_crossbeam_tendon_system_page() -> None:
         )
     identity_rows = _tendon_identity_editor_rows(rows)
     identity_editor_key = f"crossbeam_pt1_tendon_identity_editor_{revision}"
-    identity_edited = st.data_editor(
+    identity_edited = batch_data_editor(
         pd.DataFrame(identity_rows),
         num_rows="fixed",
         use_container_width=True,
@@ -4366,6 +4367,7 @@ def render_crossbeam_tendon_system_page() -> None:
             "Strands": st.column_config.NumberColumn("Strands", min_value=1, step=1, required=True),
             "Jacking end": st.column_config.SelectboxColumn("Jacking end", options=list(JACKING_END_OPTIONS), required=True),
         },
+        ui=st,
     )
     system_rows, rename_map = _tendon_system_from_identity_editor(
         rows, _records(identity_edited)
@@ -4379,7 +4381,7 @@ def render_crossbeam_tendon_system_page() -> None:
     st.markdown("#### Prestressing steel")
     material_rows = _tendon_material_editor_rows(system_rows)
     material_editor_key = f"crossbeam_pt1_tendon_material_editor_{revision}"
-    material_edited = st.data_editor(
+    material_edited = batch_data_editor(
         pd.DataFrame(material_rows),
         num_rows="fixed",
         use_container_width=True,
@@ -4402,6 +4404,7 @@ def render_crossbeam_tendon_system_page() -> None:
             ),
             "fpj MPa": st.column_config.NumberColumn("Calculated fpj (MPa)", format="%.1f"),
         },
+        ui=st,
     )
     system_rows = _tendon_system_from_material_editor(
         system_rows, _records(material_edited)
@@ -4587,7 +4590,7 @@ def render_crossbeam_segment_layout_page() -> None:
     selected_delete_indices = list(st.session_state.get(delete_selection_key) or [])
     editor_rows = _segment_editor_rows(source_rows, selected_delete_indices)
     editor_key = f"crossbeam_ui1_segment_editor_{revision}"
-    st.data_editor(
+    batch_data_editor(
         pd.DataFrame(editor_rows),
         num_rows="dynamic",
         use_container_width=True,
@@ -4619,6 +4622,7 @@ def render_crossbeam_segment_layout_page() -> None:
             "Preset family": st.column_config.TextColumn("Preset family", disabled=True),
         },
         disabled=["Section name", "Section role", "Preset family"],
+        ui=st,
     )
 
     current_delete_rows = _canonical_segment_rows(
@@ -4945,7 +4949,7 @@ def render_crossbeam_tendon_profile_page() -> None:
         for row in source_rows
     ]
     profile_editor_key = f"crossbeam_pt1_profile_editor_{revision}"
-    edited = st.data_editor(
+    edited = batch_data_editor(
         pd.DataFrame(profile_editor_rows),
         num_rows="dynamic",
         use_container_width=True,
@@ -4965,6 +4969,7 @@ def render_crossbeam_tendon_profile_page() -> None:
             "dtop (mm)": st.column_config.NumberColumn("dtop (mm)", format="%.1f", required=True),
             "Curve role": st.column_config.SelectboxColumn("Curve role", options=list(PROFILE_ROLE_OPTIONS), required=True),
         },
+        ui=st,
     )
     points = _profile_rows_from_editor_rows(_records(edited), length_m)
     st.session_state[CB_PROFILE_ROWS_KEY] = points
@@ -7339,7 +7344,7 @@ def _render_crossbeam_td_fea_response_import(
         if str(value).strip()
     ]
     case_options = [""] + sorted(set(imported_cases + existing_schedule_cases))
-    schedule_edited = st.data_editor(
+    schedule_edited = batch_data_editor(
         schedule_current,
         num_rows="dynamic",
         use_container_width=True,
@@ -7378,6 +7383,7 @@ def _render_crossbeam_td_fea_response_import(
             CB_TD_PERMANENT_EVENT_SCHEDULE_EDITOR_KEY,
             list(PERMANENT_EVENT_SCHEDULE_COLUMNS),
         ),
+        ui=st,
     )
     schedule_edited = pd.DataFrame(
         canonical_td_permanent_event_schedule(schedule_edited),
@@ -7466,7 +7472,7 @@ def _render_crossbeam_td_fea_response_import(
             pd.DataFrame(st.session_state.get(CB_LATER_FEA_RESPONSE_TABLE_KEY)),
             list(LATER_FEA_RESPONSE_COLUMNS),
         )
-        response_edited = st.data_editor(
+        response_edited = batch_data_editor(
             response_current,
             num_rows="dynamic",
             use_container_width=True,
@@ -7496,6 +7502,7 @@ def _render_crossbeam_td_fea_response_import(
                 CB_LATER_FEA_RESPONSE_EDITOR_KEY,
                 list(LATER_FEA_RESPONSE_COLUMNS),
             ),
+            ui=st,
         )
         response_edited = _stringify_table(
             response_edited, list(LATER_FEA_RESPONSE_COLUMNS)
@@ -10141,7 +10148,7 @@ def render_crossbeam_prestress_loss_page() -> None:
         pair_sequence_editor_key = (
             f"crossbeam_ptloss3b1_pair_sequence_editor_{pair_sequence_revision}"
         )
-        st.data_editor(
+        batch_data_editor(
             pd.DataFrame(pair_sequence_source),
             use_container_width=True,
             hide_index=True,
@@ -10154,6 +10161,7 @@ def render_crossbeam_prestress_loss_page() -> None:
                     "Sequence", min_value=1, max_value=max(len(pair_sequence_source), 1), step=1, required=True
                 )
             },
+            ui=st,
         )
         if st.session_state.get("crossbeam_ptloss3b1_pair_sequence_issue"):
             st.warning(str(st.session_state.get("crossbeam_ptloss3b1_pair_sequence_issue")))

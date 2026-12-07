@@ -229,6 +229,9 @@ def test_import_refreshes_sidebar_download_before_the_user_saves_the_project():
         assert not app.exception
         app.button(key='slab_shell55_import').click().run()
         assert not app.exception
+        assert not downloads, 'Normal rendering and import must not serialize a save file'
+        app.button(key='csp_prepare_project_save152').click().run()
+        assert not app.exception
     saved = project_from_json(downloads[-1])
     package = archive.restore(saved.metadata[archive.METADATA_KEY])
     assert package.signature == source.upload_signature([replacement])

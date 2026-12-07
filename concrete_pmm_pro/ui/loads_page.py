@@ -15,6 +15,7 @@ from typing import Any
 
 import pandas as pd
 import streamlit as st
+from .batch_editor152 import batch_data_editor
 
 from concrete_pmm_pro.core.analysis import AnalysisModeSettings
 from concrete_pmm_pro.core.analysis_modes import analysis_mode_label
@@ -2174,7 +2175,7 @@ def _render_column_load_tables(force_unit: str, moment_unit: str) -> None:
         "Use factored loads. PMM checks use Pu, Mux, and Muy. Vux, Vuy, and Tu are stored for future shear/torsion design."
     )
     uls_df = _stringify_table(pd.DataFrame(st.session_state.get("column_uls_loads_table")), COLUMN_ULS_LOAD_COLUMNS)
-    edited_uls = st.data_editor(
+    edited_uls = batch_data_editor(
         uls_df,
         num_rows="dynamic",
         use_container_width=True,
@@ -2193,6 +2194,7 @@ def _render_column_load_tables(force_unit: str, moment_unit: str) -> None:
         key="column_uls_loads_editor",
         on_change=_sync_simple_load_editor_to_table,
         args=("column_uls_loads_table", "column_uls_loads_editor", COLUMN_ULS_LOAD_COLUMNS),
+        ui=st,
     )
     edited_uls = _stringify_table(edited_uls, COLUMN_ULS_LOAD_COLUMNS)
     _store_editor_table_and_rerun_on_change(
@@ -2218,7 +2220,7 @@ def _render_column_load_tables(force_unit: str, moment_unit: str) -> None:
     st.markdown("#### SLS Stress Loads")
     st.caption("Use service-level resultants for elastic SLS stress checks. Do not enter live load separately if this SLS case already includes it.")
     sls_df = _stringify_table(pd.DataFrame(st.session_state.get("column_sls_loads_table")), COLUMN_SLS_LOAD_COLUMNS)
-    edited_sls = st.data_editor(
+    edited_sls = batch_data_editor(
         sls_df,
         num_rows="dynamic",
         use_container_width=True,
@@ -2234,6 +2236,7 @@ def _render_column_load_tables(force_unit: str, moment_unit: str) -> None:
         key="column_sls_loads_editor",
         on_change=_sync_simple_load_editor_to_table,
         args=("column_sls_loads_table", "column_sls_loads_editor", COLUMN_SLS_LOAD_COLUMNS),
+        ui=st,
     )
     edited_sls = _stringify_table(edited_sls, COLUMN_SLS_LOAD_COLUMNS)
     _store_editor_table_and_rerun_on_change(
@@ -2787,7 +2790,7 @@ def _render_beam_girder_load_tables(force_unit: str, moment_unit: str) -> None:
             from concrete_pmm_pro.ui.girder_csi_import import render_member_collection
             render_member_collection(state_key="beam_uls_loads_table", editor_key="beam_uls_loads_editor", key_prefix="bridge_beam_uls_station_loads")
         uls_df = _stringify_table(pd.DataFrame(st.session_state.get("beam_uls_loads_table")), BEAM_ULS_LOAD_COLUMNS)
-        edited_uls = st.data_editor(
+        edited_uls = batch_data_editor(
             uls_df,
             num_rows="dynamic",
             use_container_width=True,
@@ -2807,6 +2810,7 @@ def _render_beam_girder_load_tables(force_unit: str, moment_unit: str) -> None:
             key="beam_uls_loads_editor",
             on_change=_sync_simple_load_editor_to_table,
             args=("beam_uls_loads_table", "beam_uls_loads_editor", BEAM_ULS_LOAD_COLUMNS),
+            ui=st,
         )
         edited_uls = _stringify_table(edited_uls, BEAM_ULS_LOAD_COLUMNS)
         _store_editor_table_and_rerun_on_change(
@@ -2891,7 +2895,7 @@ def _render_beam_girder_load_tables(force_unit: str, moment_unit: str) -> None:
                             st.caption("Imported CSI vectors are read-only here. Replace this stage through Import SLS loads above.")
                             st.dataframe(stage_editor_df.drop(columns=['Note']), hide_index=True, use_container_width=True)
                             continue
-                    edited_stage = st.data_editor(
+                    edited_stage = batch_data_editor(
                         stage_editor_df,
                         num_rows="dynamic",
                         use_container_width=True,
@@ -2916,6 +2920,7 @@ def _render_beam_girder_load_tables(force_unit: str, moment_unit: str) -> None:
                         key=f"beam_sls_{stage_key}_loads_editor",
                         on_change=_sync_beam_sls_stage_editor_to_table,
                         args=(f"beam_sls_{stage_key}_loads_editor", stage_label),
+                        ui=st,
                     )
                     merged_sls_table = _beam_sls_table_after_stage_edit(current_sls_table, stage_label, edited_stage)
                     _store_editor_table_and_rerun_on_change(
@@ -3019,7 +3024,7 @@ def _render_building_beam_girder_load_tables(force_unit: str, moment_unit: str) 
                 template_df=uls_template,
             )
         uls_df = _stringify_table(pd.DataFrame(st.session_state.get("beam_uls_loads_table")), BEAM_ULS_LOAD_COLUMNS)
-        edited_uls = st.data_editor(
+        edited_uls = batch_data_editor(
             uls_df,
             num_rows="dynamic",
             use_container_width=True,
@@ -3039,6 +3044,7 @@ def _render_building_beam_girder_load_tables(force_unit: str, moment_unit: str) 
             key="building_beam_uls_loads_editor",
             on_change=_sync_simple_load_editor_to_table,
             args=("beam_uls_loads_table", "building_beam_uls_loads_editor", BEAM_ULS_LOAD_COLUMNS),
+            ui=st,
         )
         edited_uls = _stringify_table(edited_uls, BEAM_ULS_LOAD_COLUMNS)
         _store_editor_table_and_rerun_on_change(
@@ -3459,7 +3465,7 @@ def _render_crossbeam_uls_sls_load_tables(force_unit: str, moment_unit: str) -> 
             pd.DataFrame(st.session_state.get(CROSSBEAM_ULS_LOAD_TABLE_KEY)),
             CROSSBEAM_ULS_LOAD_COLUMNS,
         )
-        edited_uls = st.data_editor(
+        edited_uls = batch_data_editor(
             uls_df,
             num_rows="dynamic",
             use_container_width=True,
@@ -3478,6 +3484,7 @@ def _render_crossbeam_uls_sls_load_tables(force_unit: str, moment_unit: str) -> 
             key=CROSSBEAM_ULS_EDITOR_KEY,
             on_change=_sync_simple_load_editor_to_table,
             args=(CROSSBEAM_ULS_LOAD_TABLE_KEY, CROSSBEAM_ULS_EDITOR_KEY, CROSSBEAM_ULS_LOAD_COLUMNS),
+            ui=st,
         )
         edited_uls = _stringify_table(edited_uls, CROSSBEAM_ULS_LOAD_COLUMNS)
         _store_editor_table_and_rerun_on_change(
@@ -3585,7 +3592,7 @@ def _render_crossbeam_uls_sls_load_tables(force_unit: str, moment_unit: str) -> 
                 )
                 stage_editor_df = _crossbeam_sls_stage_editor_rows(current_sls_table, spec["stage"])
                 editor_key = f"crossbeam_sls_{spec['key']}_loads_editor"
-                edited_stage = st.data_editor(
+                edited_stage = batch_data_editor(
                     stage_editor_df,
                     num_rows="dynamic",
                     use_container_width=True,
@@ -3604,6 +3611,7 @@ def _render_crossbeam_uls_sls_load_tables(force_unit: str, moment_unit: str) -> 
                     key=editor_key,
                     on_change=_sync_crossbeam_sls_stage_editor_to_table,
                     args=(editor_key, spec["stage"]),
+                    ui=st,
                 )
                 edited_stage = _stringify_table(edited_stage, CROSSBEAM_SLS_STAGE_EDITOR_COLUMNS)
                 merged = _crossbeam_sls_table_after_stage_edit(current_sls_table, spec["stage"], edited_stage)

@@ -82,6 +82,6 @@ def test_rb2b_page_exposes_create_duplicate_delete_and_compact_editing():
     assert "Template identity and row actions" in source
     assert "Outer-face auto layout" in source
     assert "Inner-face auto layout" in source
-    assert "st.data_editor(" in source
+    assert "batch_data_editor(" in source
     assert "Template to edit" not in source
     assert "Edit Selected Template" not in source

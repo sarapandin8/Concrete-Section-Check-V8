@@ -11,6 +11,7 @@ from typing import Any
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from .batch_editor152 import batch_data_editor
 
 from concrete_pmm_pro.code_checks import (
     aashto_seismic_circular_spiral_required,
@@ -1424,7 +1425,7 @@ def _render_auto_perimeter_controls(rebar_db: pd.DataFrame, geometry: SectionGeo
 
 
 def _render_rebar_editor(table: pd.DataFrame, bar_size_options: list[str], editor_key: str, rebar_db: pd.DataFrame) -> pd.DataFrame:
-    return st.data_editor(
+    return batch_data_editor(
         _ensure_rebar_table_columns(table),
         num_rows="dynamic",
         use_container_width=True,
@@ -1434,6 +1435,7 @@ def _render_rebar_editor(table: pd.DataFrame, bar_size_options: list[str], edito
         key=editor_key,
         on_change=_sync_longitudinal_rebar_editor_to_table,
         args=(editor_key, rebar_db),
+        ui=st,
     )
 
 
@@ -2912,7 +2914,7 @@ def _render_igird_torsion_layout_settings(shear_table: pd.DataFrame) -> None:
     if source.empty:
         st.warning("Define at least one transverse reinforcement zone before qualifying torsion reinforcement.")
         return
-    editor = st.data_editor(
+    editor = batch_data_editor(
         source.drop(columns=["ph basis"], errors="ignore"),
         use_container_width=True,
         hide_index=True,
@@ -2933,6 +2935,7 @@ def _render_igird_torsion_layout_settings(shear_table: pd.DataFrame) -> None:
             "Note": st.column_config.TextColumn("Torsion detail note", width="large"),
         },
         key=f"beam_girder_torsion_zone_definition_editor_{st.session_state.get('beam_girder_shear_reinforcement_editor_revision', 0)}",
+        ui=st,
     )
     _store_igird_torsion_zone_settings(editor)
     _render_igird_torsion_hoop_preview(editor, layout)
@@ -3047,7 +3050,7 @@ def _render_shear_reinforcement_layout(rebar_db: pd.DataFrame) -> None:
 
     previous = st.session_state.get(SHEAR_REINFORCEMENT_TABLE_KEY)
     shear_editor_key = f"beam_girder_shear_reinforcement_editor_{st.session_state['beam_girder_shear_reinforcement_editor_revision']}"
-    edited = st.data_editor(
+    edited = batch_data_editor(
         _ensure_shear_reinforcement_columns(pd.DataFrame(previous)),
         num_rows="dynamic",
         use_container_width=True,
@@ -3056,6 +3059,7 @@ def _render_shear_reinforcement_layout(rebar_db: pd.DataFrame) -> None:
         key=shear_editor_key,
         on_change=_sync_beam_girder_shear_reinforcement_editor_to_table,
         args=(shear_editor_key, rebar_db),
+        ui=st,
     )
     edited = _data_editor_payload_to_dataframe(edited, pd.DataFrame(previous))
     normalized = _normalize_shear_reinforcement_table(edited, pd.DataFrame(previous), rebar_db)
@@ -3170,7 +3174,7 @@ def _render_column_pier_transverse_reinforcement_layout(rebar_db: pd.DataFrame) 
         )
 
     editor_key = f"column_pier_transverse_reinforcement_editor_{st.session_state['column_pier_transverse_reinforcement_editor_revision']}"
-    edited = st.data_editor(
+    edited = batch_data_editor(
         _ensure_shear_reinforcement_columns(pd.DataFrame(previous)),
         num_rows="dynamic",
         use_container_width=True,
@@ -3179,6 +3183,7 @@ def _render_column_pier_transverse_reinforcement_layout(rebar_db: pd.DataFrame) 
         key=editor_key,
         on_change=_sync_column_pier_transverse_reinforcement_editor_to_table,
         args=(editor_key, rebar_db),
+        ui=st,
     )
     edited = _data_editor_payload_to_dataframe(edited, pd.DataFrame(previous))
     normalized = _normalize_shear_reinforcement_table(edited, pd.DataFrame(previous), rebar_db)

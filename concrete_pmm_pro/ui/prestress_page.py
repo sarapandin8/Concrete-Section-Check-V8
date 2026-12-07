@@ -12,6 +12,7 @@ import re
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from .batch_editor152 import batch_data_editor
 from pydantic import ValidationError
 from shapely.geometry import LineString, Point, Polygon
 
@@ -1573,7 +1574,7 @@ def _render_girder_prestress_force_state_inputs(
     )
     current = st.session_state.get("girder_prestress_force_states_table")
     table = _normalize_girder_prestress_force_state_table(pd.DataFrame(current) if current is not None else None, elements, geometry)
-    edited = st.data_editor(
+    edited = batch_data_editor(
         table,
         num_rows="fixed",
         use_container_width=True,
@@ -1598,6 +1599,7 @@ def _render_girder_prestress_force_state_inputs(
             "Note": st.column_config.TextColumn("Note"),
         },
         key="girder_prestress_force_states_editor",
+        ui=st,
     )
     normalized = _normalize_girder_prestress_force_state_table(edited, elements, geometry)
     st.session_state["girder_prestress_force_states_table"] = normalized
@@ -3161,7 +3163,7 @@ def _render_girder_force_states_losses_workspace(strand_table: pd.DataFrame, geo
 
     pe_disabled = mode == "Percentage loss"
     loss_disabled = mode == "Manual stage Pe"
-    edited = st.data_editor(
+    edited = batch_data_editor(
         force_table,
         num_rows="fixed",
         use_container_width=True,
@@ -3185,6 +3187,7 @@ def _render_girder_force_states_losses_workspace(strand_table: pd.DataFrame, geo
         key="girder_prestress_loss_force_state_editor",
         on_change=_sync_girder_loss_force_state_editor_to_table,
         args=(pd.DataFrame(strand_table).reset_index(drop=True), str(mode)),
+        ui=st,
     )
     edited_df = _data_editor_payload_to_dataframe(edited, force_table)
     normalized = _normalize_girder_loss_force_state_table(edited_df, strand_table, mode=str(mode))
@@ -7151,7 +7154,7 @@ def _render_girder_strand_layout_and_debonding_ui(geometry: SectionGeometry | No
     st.caption(f"Adopted girder strand: fpu = {GIRDER_FPU_MPA:,.0f} MPa · "
                f"fpy = {GIRDER_FPY_MPA:,.0f} MPa · Ep = {GIRDER_EP_MPA:,.0f} MPa. "
                "Shared by strength checks and code-based losses.")
-    edited = st.data_editor(
+    edited = batch_data_editor(
         table,
         num_rows="dynamic",
         use_container_width=True,
@@ -7188,6 +7191,7 @@ def _render_girder_strand_layout_and_debonding_ui(geometry: SectionGeometry | No
         key="girder_strand_layout_editor",
         on_change=_sync_girder_strand_layout_editor_to_table,
         args=(float(span), str(debond_model), geometry),
+        ui=st,
     )
     normalized = _normalize_girder_strand_layout_table(edited, span_length_m=float(span), debond_model=str(debond_model), geometry=geometry)
     normalized = _apply_computed_girder_strand_spacing(normalized, geometry)
@@ -8418,7 +8422,7 @@ def render_prestress_page() -> None:
                 editor_table = _prestress_table_for_editor(st.session_state["prestress_table"])
                 editor_column_order = None if show_full_engineering_columns else _compact_column_order_for_table(editor_table)
                 editor_key = f"prestress_data_editor_{st.session_state['prestress_editor_revision']}"
-                edited_df = st.data_editor(
+                edited_df = batch_data_editor(
                     editor_table,
                     num_rows="dynamic",
                     use_container_width=True,
@@ -8484,6 +8488,7 @@ def render_prestress_page() -> None:
                         ),
                     },
                     key=editor_key,
+                    ui=st,
                 )
                 edited_df = normalize_prestress_table_for_effective_input_sync(edited_df, prestress_db)
                 if not _dataframes_equal(edited_df, pd.DataFrame(st.session_state["prestress_table"])):

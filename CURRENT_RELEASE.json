@@ -1,7 +1,7 @@
 {
-  "milestone": "FILEWORD151",
-  "baseline_file": "concrete-section-pro_FILESAVE150-QA-CANDIDATE.zip",
-  "baseline_sha256": "5e0de232f38e277923fb871e17d9e17b9cbcfabcfe5de03c5c6d90d53bdc8786",
-  "scope": "Replace Save As media HTTP transport with checked component payload, share a single Blob for Word Save As and Download, gzip project JSON for transit only, fix chapter bookmark position relative to paragraph properties, and validate streamed Word body and ZIP CRC before output. No engineering calculation or report presentation changes.",
-  "QA": "4 file-save tests including 12 simulated browser scenarios, 3 real streamed DOCX package tests, 3 previous sidebar static tests and py_compile pass. Actual project size 49,169,087 bytes compresses to 11,430,254 bytes before base64. Actual Windows Word and Streamlit Cloud not available. User's failing DOCX not yet supplied, so native repair-warning resolution is not independently confirmed."
+  "milestone": "FILEPERF152",
+  "baseline_file": "concrete-section-pro_FILEWORD151-QA-CANDIDATE.zip",
+  "baseline_sha256": "d02717abb954fe82690d9979c336496c92f97977dfe7999b145f6ce3d0d37e8d",
+  "scope": "Batch 53 editable grids in native forms, retaining canonical commit callbacks on Apply. Move project JSON preparation and verified Save As to explicit save dialog, remove always-on encoded payload cache. No engineering calculation or schema changes.",
+  "QA": "4 batch/save contract tests, 4 FILEWORD151 file save tests (browser simulation), 3 Word package tests, 3 sidebar tests, Python compile pass. Streamlit live UI and Cloud performance not verified; updated AppTest scenarios need deployment QA."
 }

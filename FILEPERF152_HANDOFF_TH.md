@@ -1,0 +1,10 @@
+# FILEPERF152 — Deferred grid edits and on-demand project save
+
+Baseline: FILEWORD151 (Save As verified transport and Word bookmark order fix retained).
+
+- 53 editor call sites use a shared native Streamlit form. Edit, paste, insert or delete rows locally; submit using Apply table changes. Enter inside the grid does not submit. Existing 3 form-protected editors retain their existing Apply buttons. The underlying keyed editor, column definitions, callbacks, canonical persistence and normalization are preserved. Callbacks moved from cell on_change to form submission; empty patch does not dispatch a commit.
+- Apply each edited table before leaving the page, Save Project JSON or Analysis. Browser-only unapplied edits are not part of project state and may be discarded when navigating. Separate engineering actions (such as applying manual prestress states) remain separate.
+- Previously the sidebar constructed a full project model, serialized JSON, prepared component payload and registered a download on every full app rerun. Actual prior project sample is 49,169,087 bytes (gzip base64 about 15.24 MB). Now sidebar does none of that normally. Save Project JSON opens a dedicated dialog and prepares the current applied snapshot only then. Native verified Save As and Download Backup JSON remain. Choose Done / Return to project after saving; the Done path exits before generating any further JSON. No app-level cached browser payload is kept.
+- No engineering formulas, project schema, engineering result ownership, report generator, Word validator or Word save transport changed. No automatic analysis is added.
+
+QA: 4 deferred UI/AST tests, 4 prior file-save tests (including browser action simulation), 3 real Word package tests, 3 existing sidebar source tests and Python compile pass. Existing source audit expectations and AppTest submit event/save click expectations updated for new interaction; not executed in this runner because Streamlit, pytest and solver UI dependencies unavailable. Native real-browser/Streamlit Cloud UI and full model session QA required before production. No performance duration claim.

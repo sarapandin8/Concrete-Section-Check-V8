@@ -22,6 +22,7 @@ from typing import Any
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from .batch_editor152 import batch_data_editor
 
 from concrete_pmm_pro.crossbeam.editor_commit import data_editor_payload_to_records
 from concrete_pmm_pro.crossbeam.rebar import canonical_rebar_zones
@@ -350,7 +351,7 @@ def render_crossbeam_transverse_template_library(
         for row in rows
     ]
     identity_editor_key = f"crossbeam_tr1_identity_{revision}"
-    edited = st.data_editor(
+    edited = batch_data_editor(
         pd.DataFrame(identity_rows), use_container_width=True, hide_index=True, num_rows="fixed",
         key=identity_editor_key,
         on_change=_commit_transverse_identity_editor,
@@ -364,6 +365,7 @@ def render_crossbeam_transverse_template_library(
             "Role": st.column_config.SelectboxColumn(options=list(TRANSVERSE_ROLE_OPTIONS), required=True, width="small"),
             "Construction": st.column_config.SelectboxColumn(options=list(TRANSVERSE_CONSTRUCTION_OPTIONS), required=True, width="medium"),
         },
+        ui=st,
     )
     identity_records = _records(edited)
     rows, updated_zones, rename_map, errors = _identity_merge(rows, identity_records, zone_rows)
@@ -408,7 +410,7 @@ def render_crossbeam_transverse_template_library(
         for row in rows
     ]
     material_editor_key = f"crossbeam_tr1_material_{revision}"
-    material_edited = st.data_editor(
+    material_edited = batch_data_editor(
         pd.DataFrame(material_rows), use_container_width=True, hide_index=True, num_rows="fixed",
         key=material_editor_key,
         on_change=_commit_transverse_material_editor,
@@ -421,6 +423,7 @@ def render_crossbeam_transverse_template_library(
             "Active": st.column_config.CheckboxColumn(width="small"),
             "Credit": st.column_config.CheckboxColumn("Credit in zone", width="small"),
         },
+        ui=st,
     )
     material_records = _records(material_edited)
     rows, sync_required = _material_merge(rows, material_records); _store(rows)
@@ -436,7 +439,7 @@ def render_crossbeam_transverse_template_library(
         ]
         hollow_field_map = {"Bar":"Bar size", "Spacing (mm)":"Spacing mm", "Left legs":"Left web legs", "Right legs":"Right web legs", "Closed cage":"Closed cage"}
         hollow_editor_key = f"crossbeam_tr1_hollow_{revision}"
-        hollow_editor = st.data_editor(
+        hollow_editor = batch_data_editor(
             pd.DataFrame(hollow_editor_rows),
             use_container_width=True, hide_index=True, num_rows="fixed",
             key=hollow_editor_key,
@@ -451,6 +454,7 @@ def render_crossbeam_transverse_template_library(
                 "Right legs": st.column_config.NumberColumn(min_value=1, step=1, format="%d", width="small"),
                 "Closed cage": st.column_config.CheckboxColumn(width="small"),
             },
+            ui=st,
         )
         rows = _merge_fields(rows, _records(hollow_editor), hollow_field_map); _store(rows)
 
@@ -463,7 +467,7 @@ def render_crossbeam_transverse_template_library(
         ]
         solid_field_map = {"Bar":"Bar size", "Spacing (mm)":"Spacing mm", "Effective legs":"Effective legs", "Closed tie":"Closed cage"}
         solid_editor_key = f"crossbeam_tr1_solid_{revision}"
-        solid_editor = st.data_editor(
+        solid_editor = batch_data_editor(
             pd.DataFrame(solid_editor_rows),
             use_container_width=True, hide_index=True, num_rows="fixed",
             key=solid_editor_key,
@@ -477,6 +481,7 @@ def render_crossbeam_transverse_template_library(
                 "Effective legs": st.column_config.NumberColumn(min_value=2, step=1, format="%d", width="small"),
                 "Closed tie": st.column_config.CheckboxColumn(width="small"),
             },
+            ui=st,
         )
         rows = _merge_fields(rows, _records(solid_editor), solid_field_map); _store(rows)
 
@@ -506,7 +511,7 @@ def render_crossbeam_transverse_template_library(
         "Closure": "Torsion cage closure",
     }
     torsion_editor_key = f"crossbeam_tr1_torsion_cage_{revision}"
-    torsion_editor = st.data_editor(
+    torsion_editor = batch_data_editor(
         pd.DataFrame(torsion_rows),
         use_container_width=True,
         hide_index=True,
@@ -534,6 +539,7 @@ def render_crossbeam_transverse_template_library(
                 options=list(TORSION_CAGE_CLOSURE_OPTIONS), required=True, width="medium"
             ),
         },
+        ui=st,
     )
     rows = _merge_fields(rows, _records(torsion_editor), torsion_field_map)
     _store(rows)
@@ -555,7 +561,7 @@ def render_crossbeam_transverse_template_library(
         "Cage centerline offset (mm)": "Center offset mm",
     }
     cross_section_placement_key = f"crossbeam_tr1_cross_section_placement_{revision}"
-    cross_section_placement_editor = st.data_editor(
+    cross_section_placement_editor = batch_data_editor(
         pd.DataFrame(cross_section_placement_rows),
         use_container_width=True,
         hide_index=True,
@@ -579,6 +585,7 @@ def render_crossbeam_transverse_template_library(
             ),
             "Reference": st.column_config.TextColumn(width="medium"),
         },
+        ui=st,
     )
     rows = _merge_fields(
         rows,
@@ -607,7 +614,7 @@ def render_crossbeam_transverse_template_library(
         "Minimum clearance to Zone end (mm)": "Last bar offset mm",
     }
     longitudinal_placement_key = f"crossbeam_tr1_longitudinal_placement_{revision}"
-    longitudinal_placement_editor = st.data_editor(
+    longitudinal_placement_editor = batch_data_editor(
         pd.DataFrame(longitudinal_placement_rows),
         use_container_width=True,
         hide_index=True,
@@ -637,6 +644,7 @@ def render_crossbeam_transverse_template_library(
             ),
             "Status": st.column_config.TextColumn(width="small"),
         },
+        ui=st,
     )
     rows = _merge_fields(
         rows,
@@ -702,13 +710,14 @@ def render_crossbeam_transverse_template_library(
         notes_rows = [{"Template ID":row["Template ID"], "Notes":row["Notes"]} for row in rows]
         notes_field_map = {"Notes":"Notes"}
         notes_editor_key = f"crossbeam_tr1_notes_{revision}"
-        notes = st.data_editor(
+        notes = batch_data_editor(
             pd.DataFrame(notes_rows), use_container_width=True, hide_index=True, num_rows="fixed",
             key=notes_editor_key,
             on_change=_commit_transverse_fields_editor,
             args=(notes_editor_key, rows, notes_rows, notes_field_map),
             disabled=["Template ID"],
             column_config={"Template ID":st.column_config.TextColumn(width="medium"), "Notes":st.column_config.TextColumn(width="large")},
+            ui=st,
         )
         rows = _merge_fields(rows, _records(notes), notes_field_map); _store(rows)
         confirm_reset = st.checkbox("Confirm reset of all Transverse Templates", key=f"crossbeam_tr1_reset_confirm_{revision}")

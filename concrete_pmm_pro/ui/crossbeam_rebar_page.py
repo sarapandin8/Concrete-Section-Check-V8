@@ -35,6 +35,7 @@ from typing import Any
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from .batch_editor152 import batch_data_editor
 
 from concrete_pmm_pro.core.reinforcement_system import ordinary_rebar_enabled, prestressing_steel_enabled
 from concrete_pmm_pro.core.models import Rebar
@@ -1303,7 +1304,7 @@ def _render_template_library(
         for row in rows
     ]
     identity_editor_key = f"crossbeam_rb2c_identity_editor_{revision}"
-    identity_edited = st.data_editor(
+    identity_edited = batch_data_editor(
         pd.DataFrame(identity_rows),
         use_container_width=True,
         hide_index=True,
@@ -1325,6 +1326,7 @@ def _render_template_library(
             "Role": st.column_config.SelectboxColumn("Role", options=list(TEMPLATE_ROLE_OPTIONS), required=True, width="small"),
             "Construction": st.column_config.SelectboxColumn("Construction", options=list(TEMPLATE_CONSTRUCTION_OPTIONS), required=True, width="medium"),
         },
+        ui=st,
     )
     identity_records = _records(identity_edited)
     previous_roles = {str(row.get("Template ID") or ""): str(row.get("Applicable role") or "") for row in rows}
@@ -1427,7 +1429,7 @@ def _render_template_library(
         for row in rows
     ]
     participation_editor_key = f"crossbeam_rb2c_participation_editor_{revision}"
-    participation_edited = st.data_editor(
+    participation_edited = batch_data_editor(
         pd.DataFrame(participation_rows),
         use_container_width=True,
         hide_index=True,
@@ -1452,6 +1454,7 @@ def _render_template_library(
             "Active": st.column_config.CheckboxColumn(width="small"),
             "Credit": st.column_config.CheckboxColumn("Credit in zone", width="small"),
         },
+        ui=st,
     )
     participation_records = _records(participation_edited)
     rows, material_warnings = _template_material_rows_from_editor(rows, participation_records)
@@ -1483,7 +1486,7 @@ def _render_template_library(
             }
         )
     outer_editor_key = f"crossbeam_rb2c_outer_editor_{revision}"
-    outer_edited = st.data_editor(
+    outer_edited = batch_data_editor(
         pd.DataFrame(outer_rows),
         use_container_width=True,
         hide_index=True,
@@ -1500,6 +1503,7 @@ def _render_template_library(
             "Fallback offset (mm)": st.column_config.NumberColumn(min_value=1.0, step=5.0, format="%.0f", width="small"),
             "Target": st.column_config.NumberColumn(min_value=1.0, step=1.0, format="%.0f", width="small"),
         },
+        ui=st,
     )
     rows = _template_face_layout_from_editor(rows, _records(outer_edited), face="Outer")
     _store_template_rows(rows)
@@ -1521,7 +1525,7 @@ def _render_template_library(
                 }
             )
         inner_editor_key = f"crossbeam_rb2c_inner_editor_{revision}"
-        inner_edited = st.data_editor(
+        inner_edited = batch_data_editor(
             pd.DataFrame(inner_rows),
             use_container_width=True,
             hide_index=True,
@@ -1538,6 +1542,7 @@ def _render_template_library(
                 "Fallback offset (mm)": st.column_config.NumberColumn(min_value=1.0, step=5.0, format="%.0f", width="small"),
                 "Target": st.column_config.NumberColumn(min_value=1.0, step=1.0, format="%.0f", width="small"),
             },
+            ui=st,
         )
         rows = _template_face_layout_from_editor(rows, _records(inner_edited), face="Inner")
         _store_template_rows(rows)
@@ -1560,7 +1565,7 @@ def _render_template_library(
             "Av/s (mm²/mm)": "Av/s mm²/mm",
         }
         adopted_editor_key = f"crossbeam_rb2c_adopted_editor_{revision}"
-        adopted_edited = st.data_editor(
+        adopted_edited = batch_data_editor(
             pd.DataFrame(adopted_rows),
             use_container_width=True,
             hide_index=True,
@@ -1576,6 +1581,7 @@ def _render_template_library(
                 "Side As (mm²)": st.column_config.NumberColumn(min_value=0.0, step=100.0, format="%.0f", width="medium"),
                 "Av/s (mm²/mm)": st.column_config.NumberColumn(min_value=0.0, step=0.01, format="%.4f", width="medium"),
             },
+            ui=st,
         )
         rows = _template_rows_from_editor(
             rows,
@@ -1588,7 +1594,7 @@ def _render_template_library(
         notes_rows = [{"Template ID": row["Template ID"], "Notes": row["Notes"]} for row in rows]
         notes_field_map = {"Notes": "Notes"}
         notes_editor_key = f"crossbeam_rb2c_notes_editor_{revision}"
-        notes_edited = st.data_editor(
+        notes_edited = batch_data_editor(
             pd.DataFrame(notes_rows),
             use_container_width=True,
             hide_index=True,
@@ -1601,6 +1607,7 @@ def _render_template_library(
                 "Template ID": st.column_config.TextColumn(width="small"),
                 "Notes": st.column_config.TextColumn(width="large"),
             },
+            ui=st,
         )
         rows = _template_rows_from_editor(rows, _records(notes_edited), notes_field_map)
         _store_template_rows(rows)
@@ -1691,7 +1698,7 @@ def _render_zone_assignment(
     revision = int(st.session_state.get(CB_RB_ZONE_REV_KEY, 0))
     st.markdown("#### Zone geometry")
     geometry_editor_key = f"crossbeam_tr1_zone_geometry_{revision}"
-    geometry_edited = st.data_editor(
+    geometry_edited = batch_data_editor(
         pd.DataFrame(
             geometry_rows,
             columns=["_Original Zone", "Zone", "Segment", "Start", "End", "Section"],
@@ -1718,6 +1725,7 @@ def _render_zone_assignment(
             "End": st.column_config.NumberColumn("s end (m)", min_value=0.0, format="%.3f", required=True, width="small"),
             "Section": st.column_config.TextColumn("Section ID · name · role", width="large"),
         },
+        ui=st,
     )
     geometry_records = _records(geometry_edited)
 
@@ -1755,7 +1763,7 @@ def _render_zone_assignment(
 
     st.markdown("#### Reinforcement assignment")
     assignment_editor_key = f"crossbeam_tr1_zone_assignment_{revision}"
-    assignment_edited = st.data_editor(
+    assignment_edited = batch_data_editor(
         pd.DataFrame(
             assignment_seed,
             columns=["Zone", "Longitudinal template", "Transverse template", "Compatibility", "Status"],
@@ -1774,6 +1782,7 @@ def _render_zone_assignment(
             "Compatibility": st.column_config.TextColumn("Section role", width="small"),
             "Status": st.column_config.TextColumn(width="small"),
         },
+        ui=st,
     )
     assignment_records = {str(row.get("Zone") or ""): row for row in _records(assignment_edited)}
 
@@ -2897,7 +2906,7 @@ def _render_cip_longitudinal_template_library(
         for row in rows
     ]
     identity_key = f"crossbeam_rb_cip2a_long_identity_{revision}"
-    edited = st.data_editor(
+    edited = batch_data_editor(
         pd.DataFrame(identity_rows), use_container_width=True, hide_index=True, num_rows="fixed",
         key=identity_key, on_change=_commit_cip_longitudinal_identity, args=(identity_key, identity_rows),
         column_config={
@@ -2910,6 +2919,7 @@ def _render_cip_longitudinal_template_library(
             "Construction": st.column_config.TextColumn(width="medium"),
         },
         disabled=["Role", "Construction"],
+        ui=st,
     )
     identity_records = _records(edited)
     copy_ids = _template_action_selection(identity_records, "Copy")
@@ -2944,7 +2954,7 @@ def _render_cip_longitudinal_template_library(
         for row in rows
     ]
     material_key = f"crossbeam_rb_cip2a_long_material_{revision}"
-    st.data_editor(
+    batch_data_editor(
         pd.DataFrame(material_rows), use_container_width=True, hide_index=True, num_rows="fixed",
         key=material_key, on_change=_commit_cip_longitudinal_material, args=(material_key, material_rows),
         disabled=["Template ID", "Basis"],
@@ -2955,6 +2965,7 @@ def _render_cip_longitudinal_template_library(
             "Material": st.column_config.SelectboxColumn(options=list(TEMPLATE_MATERIAL_OPTIONS), required=True, width="small"),
             "Active": st.column_config.CheckboxColumn(width="small"),
         },
+        ui=st,
     )
 
     st.markdown("#### Outer-face auto layout")
@@ -2968,7 +2979,7 @@ def _render_cip_longitudinal_template_library(
             "Target": int(row.get("Outer exact bar count") or 4) if method == "By exact bar count" else float(row.get("Outer target spacing mm") or 150.0),
         })
     outer_key = f"crossbeam_rb_cip2a_long_outer_{revision}"
-    st.data_editor(
+    batch_data_editor(
         pd.DataFrame(outer_rows), use_container_width=True, hide_index=True, num_rows="fixed",
         key=outer_key, on_change=_commit_cip_longitudinal_outer, args=(outer_key, outer_rows), disabled=["Template ID"],
         column_config={
@@ -2979,6 +2990,7 @@ def _render_cip_longitudinal_template_library(
             "Fallback offset (mm)": st.column_config.NumberColumn(min_value=1.0, step=5.0, format="%.0f", width="small"),
             "Target": st.column_config.NumberColumn(min_value=1.0, step=1.0, format="%.0f", width="small"),
         },
+        ui=st,
     )
 
     with st.expander("Adopted provided As — optional override / QA", expanded=False):
@@ -2991,7 +3003,7 @@ def _render_cip_longitudinal_template_library(
             for row in rows
         ]
         adopted_key = f"crossbeam_rb_cip2a_long_adopted_{revision}"
-        st.data_editor(
+        batch_data_editor(
             pd.DataFrame(adopted_rows), use_container_width=True, hide_index=True, num_rows="fixed",
             key=adopted_key, on_change=_commit_cip_longitudinal_adopted, args=(adopted_key, adopted_rows), disabled=["Template ID"],
             column_config={
@@ -3001,6 +3013,7 @@ def _render_cip_longitudinal_template_library(
                 "Side As (mm²)": st.column_config.NumberColumn(min_value=0.0, format="%.0f"),
                 "Notes": st.column_config.TextColumn(width="large"),
             },
+            ui=st,
         )
 
     return canonical_rebar_templates(_records(st.session_state.get(CIP_RB_TEMPLATE_ROWS_KEY)) or rows)
@@ -3106,7 +3119,7 @@ def _render_cip_transverse_template_library(template_rows: list[dict[str, Any]],
         for row in rows
     ]
     identity_key = f"crossbeam_rb_cip2a_tr_identity_{revision}"
-    identity_edited = st.data_editor(
+    identity_edited = batch_data_editor(
         pd.DataFrame(identity_rows), use_container_width=True, hide_index=True, num_rows="fixed",
         key=identity_key, on_change=_commit_cip_transverse_identity, args=(identity_key, identity_rows),
         disabled=["Role", "Construction"],
@@ -3116,6 +3129,7 @@ def _render_cip_transverse_template_library(template_rows: list[dict[str, Any]],
             "Template ID": st.column_config.TextColumn(required=True, width="medium"), "Template name": st.column_config.TextColumn(required=True, width="large"),
             "Role": st.column_config.TextColumn(width="small"), "Construction": st.column_config.TextColumn(width="medium"),
         },
+        ui=st,
     )
     identity_records = _records(identity_edited)
     copy_ids = _template_action_selection(identity_records, "Copy")
@@ -3148,28 +3162,30 @@ def _render_cip_transverse_template_library(template_rows: list[dict[str, Any]],
     st.markdown("#### Participation and material")
     material_rows = [{"Template ID": row["Template ID"], "Material": row["Rebar material"], "fy (MPa)": int(round(float(row["fy MPa"])))} for row in rows]
     material_key = f"crossbeam_rb_cip2a_tr_material_{revision}"
-    st.data_editor(
+    batch_data_editor(
         pd.DataFrame(material_rows), use_container_width=True, hide_index=True, num_rows="fixed", key=material_key,
         on_change=_commit_cip_transverse_material, args=(material_key, material_rows), disabled=["Template ID", "fy (MPa)"],
         column_config={"Template ID": st.column_config.TextColumn(width="medium"), "Material": st.column_config.SelectboxColumn(options=list(TRANSVERSE_MATERIAL_OPTIONS), required=True), "fy (MPa)": st.column_config.NumberColumn(format="%.0f", help="Derived from the selected material grade.")},
+        ui=st,
     )
 
     st.markdown("#### Solid multi-leg ties")
     tie_rows = [{"Template ID": row["Template ID"], "Bar": row["Bar size"], "Spacing (mm)": row["Spacing mm"], "Effective legs": row["Effective legs"], "Closed tie": row["Closed cage"]} for row in rows]
     tie_key = f"crossbeam_rb_cip2a_tr_ties_{revision}"
-    st.data_editor(
+    batch_data_editor(
         pd.DataFrame(tie_rows), use_container_width=True, hide_index=True, num_rows="fixed", key=tie_key,
         on_change=_commit_cip_transverse_table, args=(tie_key, tie_rows, {"Bar": "Bar size", "Spacing (mm)": "Spacing mm", "Effective legs": "Effective legs", "Closed tie": "Closed cage"}), disabled=["Template ID"],
         column_config={
             "Template ID": st.column_config.TextColumn(width="medium"), "Bar": st.column_config.SelectboxColumn(options=list(TRANSVERSE_BAR_SIZE_OPTIONS), required=True, width="small"),
             "Spacing (mm)": st.column_config.NumberColumn(min_value=25.0, step=25.0, format="%.0f"), "Effective legs": st.column_config.NumberColumn(min_value=2, step=1, format="%d"), "Closed tie": st.column_config.CheckboxColumn(),
         },
+        ui=st,
     )
 
     st.markdown("#### Cross-section cage placement")
     placement_rows = [{"Template ID": row["Template ID"], "Cage centerline offset (mm)": row["Center offset mm"], "First set from Zone start (mm)": row["First bar offset mm"], "Minimum clearance to Zone end (mm)": row["Last bar offset mm"]} for row in rows]
     placement_key = f"crossbeam_rb_cip2a_tr_place_{revision}"
-    st.data_editor(
+    batch_data_editor(
         pd.DataFrame(placement_rows), use_container_width=True, hide_index=True, num_rows="fixed", key=placement_key,
         on_change=_commit_cip_transverse_table,
         args=(placement_key, placement_rows, {"Cage centerline offset (mm)": "Center offset mm", "First set from Zone start (mm)": "First bar offset mm", "Minimum clearance to Zone end (mm)": "Last bar offset mm"}), disabled=["Template ID"],
@@ -3177,6 +3193,7 @@ def _render_cip_transverse_template_library(template_rows: list[dict[str, Any]],
             "Template ID": st.column_config.TextColumn(width="medium"), "Cage centerline offset (mm)": st.column_config.NumberColumn(min_value=1.0, step=5.0, format="%.0f"),
             "First set from Zone start (mm)": st.column_config.NumberColumn(min_value=0.0, step=25.0, format="%.0f"), "Minimum clearance to Zone end (mm)": st.column_config.NumberColumn(min_value=0.0, step=25.0, format="%.0f"),
         },
+        ui=st,
     )
     return canonical_transverse_templates(_records(st.session_state.get(CIP_TR_TEMPLATE_ROWS_KEY)) or rows)
 
@@ -3219,7 +3236,7 @@ def _render_cip_zone_assignment(segment_rows: list[dict[str, Any]], long_rows: l
     key = f"crossbeam_rb_cip2a_zone_assign_{revision}"
     long_options = list(template_map(long_rows))
     trans_options = list(transverse_template_map(trans_rows))
-    st.data_editor(
+    batch_data_editor(
         pd.DataFrame(editor_rows), use_container_width=True, hide_index=True, num_rows="fixed", key=key,
         on_change=_commit_cip_zone_assignment, args=(key, editor_rows),
         disabled=["Zone", "Start (m)", "End (m)", "Section ID", "Section name"],
@@ -3228,6 +3245,7 @@ def _render_cip_zone_assignment(segment_rows: list[dict[str, Any]], long_rows: l
             "Section ID": st.column_config.TextColumn(width="medium"), "Section name": st.column_config.TextColumn(width="large"),
             "Longitudinal template": st.column_config.SelectboxColumn(options=long_options, required=True, width="medium"), "Transverse template": st.column_config.SelectboxColumn(options=trans_options, required=True, width="medium"),
         },
+        ui=st,
     )
     return canonical_rebar_zones(_records(st.session_state.get(CIP_RB_ZONE_ROWS_KEY)) or zone_rows)
 

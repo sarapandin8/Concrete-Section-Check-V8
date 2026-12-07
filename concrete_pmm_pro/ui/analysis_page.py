@@ -17,6 +17,7 @@ import plotly.graph_objects as go
 import pandas as pd
 from concrete_pmm_pro.ui import csi_reference_analysis
 import streamlit as st
+from .batch_editor152 import batch_data_editor
 from concrete_pmm_pro.visualization.plot_readability import apply_global_plot_readability
 from shapely.geometry import LineString
 
@@ -20528,7 +20529,7 @@ def _render_girder_sls4d_all_stage_profile_control_matrix() -> None:
     if not control_rows:
         return
     control_df = pd.DataFrame(control_rows)
-    edited_df = st.data_editor(
+    edited_df = batch_data_editor(
         control_df,
         use_container_width=True,
         hide_index=True,
@@ -20558,6 +20559,7 @@ def _render_girder_sls4d_all_stage_profile_control_matrix() -> None:
             "Source": st.column_config.TextColumn("Source"),
         },
         disabled=["Stage", "Current limit", "Current profile", "Source"],
+        ui=st,
     )
     try:
         edited_records = pd.DataFrame(edited_df).to_dict("records")
@@ -24579,7 +24581,7 @@ def _render_serviceability_expander() -> None:
                 if stored_points
                 else _default_custom_stress_check_points_dataframe()
             )
-        custom_editor_df = st.data_editor(
+        custom_editor_df = batch_data_editor(
             custom_editor_df,
             num_rows="dynamic",
             use_container_width=True,
@@ -24592,6 +24594,8 @@ def _render_serviceability_expander() -> None:
                 ),
                 "Include in Governing": st.column_config.CheckboxColumn("Include in Governing"),
             },
+            ui=st,
+            key="custom_stress_check_points_editor152",
         )
         st.session_state["custom_stress_check_points_table"] = custom_editor_df
         point_parse = custom_stress_check_points_from_dataframe(custom_editor_df)
@@ -32195,7 +32199,7 @@ def _render_crossbeam_sls_displacement_stage_panel(
         st.session_state.get(CROSSBEAM_SLS_DISPLACEMENT_TABLE_KEY)
     )
     current = full_current[full_current["Stage"].astype(str) == stage].copy().reset_index(drop=True)
-    edited = st.data_editor(
+    edited = batch_data_editor(
         current,
         num_rows="dynamic",
         use_container_width=True,
@@ -32215,6 +32219,7 @@ def _render_crossbeam_sls_displacement_stage_panel(
             "Note": st.column_config.TextColumn("Note", width="large"),
         },
         key=f"crossbeam_sls2_{key_suffix}_displacement_editor",
+        ui=st,
     )
     normalized = _normalize_crossbeam_sls_displacement_source_table(edited)
     normalized["Stage"] = stage

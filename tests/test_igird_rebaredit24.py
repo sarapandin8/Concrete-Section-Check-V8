@@ -122,12 +122,17 @@ def run(at):
 
 
 def widget_edit(at, rows):
-    """Send an actual frontend widget event, including its on_change callback."""
+    """Send the table patch together with its form Apply submit event."""
     states = at._tree.get_widget_states()
     editor = next(df for df in at.dataframe if str(df.key).startswith('rebar_data_editor_'))
     event = states.widgets.add()
     event.id = editor.proto.id
     event.string_value = json.dumps({'edited_rows': rows, 'added_rows': [], 'deleted_rows': []})
+    submit = next(b for b in at.button if b.label == "Apply table changes"
+                  and "FormSubmitter:csp_apply_table152_rebar_data_editor_" in b.proto.id)
+    trigger = states.widgets.add()
+    trigger.id = submit.proto.id
+    trigger.trigger_value = True
     at._run(states, timeout=40)
     assert not at.exception, [e.message for e in at.exception]
 

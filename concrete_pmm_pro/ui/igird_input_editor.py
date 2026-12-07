@@ -12,6 +12,7 @@ import json
 
 import pandas as pd
 import streamlit as st
+from .batch_editor152 import batch_data_editor
 
 
 STATE_PREFIX = "igird_edit33_editor_"
@@ -41,7 +42,7 @@ def input_editor(frame: pd.DataFrame, *, prefix: str, **kwargs) -> pd.DataFrame:
             st.session_state.pop(saved["widget_key"],None)
         saved = {"revision":revision,"base":frame.copy(deep=True),
             "widget_key":prefix+f"edit33_{revision}"}
-    edited = st.data_editor(saved["base"].copy(deep=True),key=saved["widget_key"],**kwargs)
+    edited = batch_data_editor(saved["base"].copy(deep=True),key=saved["widget_key"],ui=st,**kwargs)
     saved["accepted"] = _signature(edited)
     st.session_state[slot] = saved
     return edited
