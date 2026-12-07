@@ -1670,7 +1670,8 @@ def _render_sidebar_project_file_actions() -> None:
         project = project_from_session_state(st.session_state)
         project_bytes = project_to_json(project).encode("utf-8")
         native_save = render_save_as(project_bytes, filename=filename, mime=JSON_MIME,
-            key="csp_project_save_as150", label="Save Project JSON As…", picker_id="csp-project-json")
+            key="csp_project_save_as151", label="Save Project JSON As…", picker_id="csp-project-json",
+            cache=st.session_state, cache_key="_csp_project_save_payload151")
         st.download_button(
             "Download Backup JSON" if native_save else "Download Project JSON",
             data=project_bytes,

@@ -30,5 +30,5 @@ def render(state):
         if report.ARTIFACT in state:
             render_save_as(state[report.ARTIFACT]['bytes'], filename='Deck_Slab_Design_REVIEW.docx',
                 mime=DOCX_MIME, key='slab_word_save_as150', label='Save Deck Slab Word Review As…',
-                picker_id='csp-slab-review')
+                picker_id='csp-slab-review', cache=state[report.ARTIFACT], cache_key='_slab_save151')
             st.download_button('Download Deck Slab Word review',state[report.ARTIFACT]['bytes'],file_name='Deck_Slab_Design_REVIEW.docx',mime='application/vnd.openxmlformats-officedocument.wordprocessingml.document',key='slab_shell55_report123_download')

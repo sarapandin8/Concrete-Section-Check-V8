@@ -17,6 +17,51 @@ def active_body(doc):
     return body if body is not None and body.doc is doc else None
 
 
+def validate_streamed_body(path):
+    """Check high-risk Word XML constraints without loading the whole report.
+
+    This is a targeted structural check, not a complete OOXML schema validator.
+    """
+    starts, ends, drawings = set(), set(), set()
+    section_seen = False
+    with Path(path).open('rb') as source:
+        for event, node in etree.iterparse(source, events=('start', 'end'), resolve_entities=False, no_network=True):
+            if event == 'start':
+                parent = node.getparent()
+                if parent is not None and parent.tag == qn('w:body'):
+                    if section_seen:
+                        raise ValueError('Invalid Word XML: body content after final section properties')
+                    section_seen = node.tag == qn('w:sectPr')
+                for prop, owner in (('w:pPr','w:p'), ('w:tcPr','w:tc'), ('w:rPr','w:r')):
+                    if node.tag == qn(prop) and parent is not None and parent.tag == qn(owner) and node.getprevious() is not None:
+                        raise ValueError('Invalid Word XML: '+prop+' must precede content')
+                if node.tag in (qn('w:bookmarkStart'), qn('w:bookmarkEnd')):
+                    ident = node.get(qn('w:id'))
+                    group = starts if node.tag == qn('w:bookmarkStart') else ends
+                    if ident is None or ident in group:
+                        raise ValueError('Invalid Word XML: duplicate or missing bookmark identity')
+                    if node.tag == qn('w:bookmarkEnd') and ident not in starts:
+                        raise ValueError('Invalid Word XML: bookmark end precedes start')
+                    group.add(ident)
+                if node.tag == qn('wp:docPr'):
+                    ident = node.get('id')
+                    if ident is None or ident in drawings:
+                        raise ValueError('Invalid Word XML: duplicate or missing drawing identity')
+                    drawings.add(ident)
+            else:
+                node.clear()
+                parent = node.getparent()
+                if parent is not None:
+                    # Retain the preceding element until the next node ends, so
+                    # property-order checks at start still see earlier content.
+                    while node.getprevious() is not None:
+                        del parent[0]
+    if starts != ends:
+        raise ValueError('Invalid Word XML: unpaired bookmark')
+    if not section_seen:
+        raise ValueError('Invalid Word XML: missing final section properties')
+
+
 class StreamingWordBody:
     """Keep the original python-docx package/styles/relations and stream its body.
 
@@ -91,6 +136,7 @@ class StreamingWordBody:
 
     def save(self):
         self.finish()
+        validate_streamed_body(self.xml_path)
         skeleton = Path(self.directory.name)/'package.docx'
         self.doc.save(skeleton)
         output = BytesIO()
@@ -102,6 +148,10 @@ class StreamingWordBody:
                 else:
                     with source.open(info) as data, destination.open(info, 'w') as target:
                         copyfileobj(data, target, length=65536)
+        with ZipFile(output) as check:
+            corrupt = check.testzip()
+            if corrupt is not None:
+                raise ValueError("Invalid Word ZIP member: " + corrupt)
         return output.getvalue()
 
     def __exit__(self, exc_type, exc_value, traceback):

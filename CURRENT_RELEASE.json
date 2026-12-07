@@ -1,7 +1,7 @@
 {
-  "milestone": "FILESAVE150",
-  "baseline_file": "concrete-section-pro_REPORTMEM149-QA-CANDIDATE.zip",
-  "baseline_sha256": "cd8b9e9e7dd668e6ed6864b6bf671f298d9bf9d079a221a85976c3c412c717ea",
-  "scope": "Native browser Save As for project JSON, BG40 Word report, report evidence ZIP, and deck slab Word supplement. User chooses the destination each time; no silent overwrite. Use uploaded JSON basename as a suggestion and retain normal downloads. Verify length and SHA-256 before browser staged write. No change to project JSON schema, engineering checks, report contents or report memory-pressure logic.",
-  "QA": "4 isolated regression tests PASS, including 15 simulated browser scenarios (49 MiB payload), media metadata/fallback, 50 MiB payload metadata, and integration guards; 3 prior sidebar static tests PASS. py_compile PASS. Real Streamlit runtime/Chrome Windows native dialog unavailable; QA candidate."
+  "milestone": "FILEWORD151",
+  "baseline_file": "concrete-section-pro_FILESAVE150-QA-CANDIDATE.zip",
+  "baseline_sha256": "5e0de232f38e277923fb871e17d9e17b9cbcfabcfe5de03c5c6d90d53bdc8786",
+  "scope": "Replace Save As media HTTP transport with checked component payload, share a single Blob for Word Save As and Download, gzip project JSON for transit only, fix chapter bookmark position relative to paragraph properties, and validate streamed Word body and ZIP CRC before output. No engineering calculation or report presentation changes.",
+  "QA": "4 file-save tests including 12 simulated browser scenarios, 3 real streamed DOCX package tests, 3 previous sidebar static tests and py_compile pass. Actual project size 49,169,087 bytes compresses to 11,430,254 bytes before base64. Actual Windows Word and Streamlit Cloud not available. User's failing DOCX not yet supplied, so native repair-warning resolution is not independently confirmed."
 }

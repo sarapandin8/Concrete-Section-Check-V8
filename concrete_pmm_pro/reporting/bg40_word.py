@@ -240,7 +240,7 @@ def _bookmark(heading, number):
     start.set(qn('w:name'), f'bg40_chapter_{number}')
     end = OxmlElement('w:bookmarkEnd')
     end.set(qn('w:id'), str(number))
-    heading._p.insert(0, start)
+    heading._p.insert(1 if heading._p.pPr is not None else 0, start)
     heading._p.append(end)
 
 

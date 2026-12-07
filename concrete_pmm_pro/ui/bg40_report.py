@@ -5,7 +5,7 @@ from datetime import datetime, timezone, timedelta
 import logging
 import json
 from time import monotonic
-from .report_download import render_browser_download, render_standard_download, DOCX_NAME, DOCX_MIME
+from .report_download import render_standard_download, DOCX_NAME, DOCX_MIME
 from .file_save150 import render_save_as
 
 import pandas as pd
@@ -227,9 +227,9 @@ def _render_workspace(state):
                 st.json(state[DIAGNOSTICS_KEY])
     if current:
         saved = state[ARTIFACT_KEY]
-        render_save_as(saved['docx'], filename=DOCX_NAME, mime=DOCX_MIME,
-            key='bg40_word_save_as150', label='Save Word Report As…', picker_id='csp-word-report')
-        browser_ready = render_browser_download(saved)
+        browser_ready = render_save_as(saved['docx'], filename=DOCX_NAME, mime=DOCX_MIME,
+            key='bg40_word_save_as151', label='Save Word Report As…', picker_id='csp-word-report',
+            cache=saved, cache_key='_browser_download88', download_label='Download Word report (.docx)')
         if not browser_ready:
             render_standard_download(saved['docx'])
         st.caption(f"Compact Word file prepared · {len(saved['figures'])} figures embedded · BG40 R10 layout.")
@@ -255,7 +255,8 @@ def _render_workspace(state):
             if saved.get('evidence') is not None:
                 render_save_as(saved['evidence'], filename='Concrete_Section_Pro_Report_Evidence_BG40.zip',
                     mime='application/zip', key='bg40_evidence_save_as150',
-                    label='Save Report and Appendix A As…', picker_id='csp-report-evidence')
+                    label='Save Report and Appendix A As…', picker_id='csp-report-evidence',
+                    cache=saved, cache_key='_evidence_save151')
                 st.download_button('Download report and Appendix A (.zip)', saved['evidence'],
                     file_name='Concrete_Section_Pro_Report_Evidence_BG40.zip',
                     mime='application/zip', key='bg40_80_evidence', width='stretch', on_click='ignore')
