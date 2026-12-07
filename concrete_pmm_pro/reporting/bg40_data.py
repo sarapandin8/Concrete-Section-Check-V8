@@ -106,6 +106,7 @@ class Chapter:
     figures: list[dict] = field(default_factory=list)
     status: str = 'NOT CALCULATED'
     worksheets: dict = field(default_factory=dict)
+    railway_load_basis: dict | None = None
 
     def table(self, title, value, source):
         data = frame(value)
@@ -553,6 +554,7 @@ def build_calculation_report(state, metadata=None):
                     'Evidence': source.get('Use', ''), 'Source SHA256': ''})
             c10.table('10.0 Imported deck source tables', bank.sources, 'Complete CSI source package')
             c10.notes.append('Slab import package SHA256 set: ' + ', '.join(bank.signature))
+        c10.railway_load_basis = slab.get('load_basis')
         c10.status = slab['status']
         for key, title in [('summary', '10.1 Deck component checks'), ('mat_envelopes', '10.2 Four reinforcement mats'),
                            ('coverage', '10.3 Source coverage'), ('exclusion_counts', '10.4 Excluded source records')]:

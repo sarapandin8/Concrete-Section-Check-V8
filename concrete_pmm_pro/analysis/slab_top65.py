@@ -31,7 +31,7 @@ METHODS = {'imported': 'Imported CSI shell results',
            'equivalent_udl': 'Equivalent train UDL in CSI'}
 VIEWS = accepted.VIEWS
 DEFAULT_BASIS = {'version': 1, 'method': 'imported', 'ballast_mm': 300.,
-    'track_width_m': 2., 'nominal_pressure_kpa': 75., 'source_signature': []}
+    'track_width_m': 2., 'nominal_pressure_kpa': 75., 'source_signature': [], 'railway_udl': None}
 
 
 def load_basis(state):
@@ -55,6 +55,11 @@ def load_basis(state):
     signature = out.get('source_signature', [])
     if not isinstance(signature, (list, tuple)) or not all(isinstance(s, str) for s in signature):
         raise ValueError('Invalid top slab source signature')
+    from .railway_udl145 import config, derive
+    out['railway_udl'] = config(out['railway_udl'])
+    railway = derive(out)  # validate geometry and force-equivalence inputs; no mechanics
+    if railway and railway.get('tracks'):
+        out['track_width_m'] = railway['width_m']  # governing loaded-track width for legacy consumers
     return {k: (sorted(signature) if k == 'source_signature' else out[k]) for k in DEFAULT_BASIS}
 
 

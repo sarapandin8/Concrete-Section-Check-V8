@@ -20,14 +20,65 @@ from concrete_pmm_pro.visualization.slab_print72 import export_config
 GROUPS = ['Reinforcement', 'One-way shear', 'Punching shear']
 
 
+def _render_sdl_schedule(sd):
+    from concrete_pmm_pro.analysis import railway_sdl145 as sdl
+    from concrete_pmm_pro.reporting.railway_sdl146_figure import diagram
+    st.markdown('**Unfactored area loads to enter in CSiBridge**')
+    st.image(diagram(sd), use_container_width=True)
+    if sd.get('bands'):
+        start=0.; rows=[]
+        for band in sd['bands']:
+            end=start+band['width']
+            rows.append({'Zone':band['name'],'From edge (m)':round(start,4),'To edge (m)':round(end,4),
+                'Width (m)':round(band['width'],4),'SDL (kN/m²)':None if band['q'] is None else round(band['q'],4),
+                'Train LL (kN/m²)':band['ll'],'SDL (kN/m)':None if band['line'] is None else round(band['line'],4)})
+            start=end
+        st.dataframe(pd.DataFrame(rows),hide_index=True,width='stretch')
+        if sd['total_sdl_kn'] is not None:
+            st.caption(f"Full-length SDL resultant = {sd['total_sdl_kn']:,.2f} kN over {sd['length_m']:g} m (all zones).")
+    else:
+        st.dataframe(pd.DataFrame([
+        {'Zone':name,'Width (m)':w,'SDL (kN/m²)':q,'Train LL (kN/m²)':ll}
+        for name,w,q,ll in sdl.zones(sd)]),hide_index=True,width='stretch')
+    st.markdown('**SDL calculation trace (unfactored)**')
+    for label, equation in sdl.trace(sd):
+        st.markdown(f"**{label}** — {equation}")
+    st.caption(sdl.REFERENCE+' Match the 2-track zone widths and actual net ballast quantity to CSI geometry. Net ballast area and side concrete area inputs are per track and per side respectively; enter actual quantities (equal component quantities assumed for both sides). '
+        'Barrier/local walkway effects may require actual line or patch loads. Excludes deck self-weight and OCS. '
+        'Recorded load basis only; no changes to imported CSI forces.')
+
+
+def _render_rail_loads(d):
+    st.markdown('**Train live load — unfactored pressure including entered dynamic factor**')
+    if d.get('tracks'):
+        st.caption(f"{d['length_m']:g} m full-length strip · {len(d['layout']['girder_cl_m'])} I-girders · deck width {d['layout']['deck_width_m']:g} m")
+        st.dataframe(pd.DataFrame([{'Track':t['track'],'Girder C/L':t['label'],'Width (m)':round(t['width_m'],4),
+            'Force-equivalent (kN/m²)':round(t['q_eq'],4),'Entered CSI q (kN/m²)':t['applied_kpa'],
+            'Force ratio':None if not t['loaded'] else round(t['ratio'],4),'Loaded':t['loaded']}
+            for t in d['tracks']]),hide_index=True,width='stretch')
+    st.info(f"Maximum loaded-track force-equivalent q = {d['q_eq']:.2f} kN/m²; entered CSI q = {d['applied_kpa']:.2f} kN/m²; minimum loaded-track ratio = {d['ratio']:.3f}. Physical ballast width = {d['physical_width_m']:.3f} m. Load idealization remains REVIEW.")
+    st.caption('Preview only. Apply SDL separately, apply train LL only to loaded tracks, and verify actual axle load cases. No automatic change to CSI model or imported forces.')
+
+
 def _load_form(package, error):
     try:
         basis = engine.load_basis(st.session_state)
     except ValueError as exc:
         st.warning(str(exc))
         basis = engine.DEFAULT_BASIS.copy()
+    from concrete_pmm_pro.analysis import railway_udl145 as rail
+    params = st.session_state.get('section_parameters') or {}
+    defaults = {**rail.DEFAULT, 'length_m': float(params.get('girder_length_mm') or 25000)/1000, 'slab_mm': float(params.get('Tslab_mm') or 300)}
+    cfg = basis.get('railway_udl') or defaults
+    from concrete_pmm_pro.analysis import railway_sdl145 as sdl
+    old_sdl = cfg.get('sdl')
+    auto = st.session_state.get('beam_girder_sls_auto_load_settings') or (st.session_state.get('project_metadata') or {}).get('beam_girder_sls_auto_load_settings', {})
+    sdl_defaults = {**sdl.DEFAULT, 'side_concrete_area_m2': float(auto.get('barrier_sidewalk_total_area_both_sides_m2',1.5))/2, 'side_gamma': float(auto.get('barrier_sidewalk_unit_weight_kN_m3',24.))}
+    scm = {**sdl_defaults, **(old_sdl or {})}
+    saved_layout=cfg.get('layout') or {}
+    example_positions=[1.35,2.45,3.55,4.65,6.35,7.45,8.55,9.65]
     with st.form('slab_shell55_top65_calculation_form'):
-        with st.expander('CSI load basis / Ballast', expanded=False):
+        with st.expander('CSI load basis / Ballast — pre-analysis UDL + SDL calculator', expanded=True):
             method = st.selectbox('Load model used in CSI', list(engine.METHODS),
                 index=list(engine.METHODS).index(basis['method']), format_func=engine.METHODS.get,
                 key='slab_shell55_top65_method')
@@ -36,16 +87,86 @@ def _load_form(package, error):
                 ballast = st.number_input('Ballast below sleeper (mm)', min_value=0., value=basis['ballast_mm'], step=25.,
                     key='slab_shell55_top65_ballast', help='Vertical depth from the underside of the sleeper to the loaded surface above the top slab. Analysis metadata only; not added to the RC section depth.')
             with b:
-                width = st.number_input('Train strip width (m)', min_value=.01, value=basis['track_width_m'], step=.1,
-                    key='slab_shell55_top65_width', help='Width used for the equivalent area load in CSI; default project assumption 2.00 m.')
+                width = st.number_input('Equivalent CSI strip width / track (m)', min_value=.01, value=basis['track_width_m'], step=.1,
+                    key='slab_shell55_top65_width', help='Enter actual loaded width from the centreline of the outer girder to the centreline of the inner girder supporting this track. Match the actual assigned CSI area.')
             with c:
-                pressure = st.number_input('Nominal train UDL (kN/m²)', min_value=.01, value=basis['nominal_pressure_kpa'], step=1.,
-                    key='slab_shell55_top65_pressure', help='Record the nominal pressure actually chosen for the CSI model. The project starting assumption is 75; it is not a universal code U20 equivalent.')
-            st.caption('Keep the same four complete CSI exports. Strength forces must already contain the selected impact and load factors. No factor or ballast dispersion is applied here. For equivalent UDL, record the values used in your new CSI analysis; these entries do not regenerate its forces or qualify the train-load equivalence.')
+                pressure = st.number_input('Applied CSI train UDL (kN/m²)', min_value=.01, value=30. if basis['method']=='imported' and basis.get('railway_udl') is None else basis['nominal_pressure_kpa'], step=1.,
+                    key='slab_shell55_top65_pressure', help='Record the nominal pressure actually chosen for the CSI model. 30 is a starting example for the original 25 m project only; choose the pressure after reviewing the calculated force-equivalent values.')
+            enabled = st.checkbox('Record U20 railway load derivation in Word report', value=basis.get('railway_udl') is not None, key='slab_shell55_rail145_enabled')
+            st.caption('For equivalent UDL only. The nominal applied pressure above is the actual CSI value (including impact, before ULS factor); the calculation below never overwrites it.')
+            cols = st.columns(3)
+            inputs_rail = {}
+            labels = {
+                'length_m':'Loaded length (m)', 'slab_mm':'Deck slab (mm)',
+                'sleeper_length_mm':'Sleeper length (mm)', 'sleeper_width_mm':'Sleeper width (mm)',
+                'sleeper_spacing_mm':'Sleeper spacing (mm)', 'gauge_mm':'Track gauge (mm)',
+                'axle_kn':'U20 axle force (kN)', 'axle_count':'Number of axles',
+                'axle_spacing_m':'Axle spacing (m)', 'end_gap_m':'End gap each side (m)',
+                'line_kn_m':'U20 line UDL (kN/m)', 'dynamic_factor':'Dynamic factor (project)',
+                'uls_factor':'ULS factor (example)', 'track_count':'Loaded tracks (case)'}
+            for i,(k,label) in enumerate(labels.items()):
+                with cols[i%3]:
+                    integer = k in ('axle_count','track_count')
+                    inputs_rail[k] = st.number_input(label, min_value=1 if integer else (0. if k=='end_gap_m' else 1. if k=='dynamic_factor' else .01),
+                        value=int(cfg[k]) if integer else float(cfg[k]), step=1 if integer else .1, key='slab_shell55_rail145_'+k)
+            st.markdown('**Bridge load geometry — C/L to C/L**')
+            layout_mode=st.selectbox('Width calculation method', ['girder','manual'],
+                index=0 if saved_layout or basis.get('railway_udl') is None else 1,
+                format_func=lambda x:'Girder C/L geometry (two tracks)' if x=='girder' else 'Legacy equal manual widths',
+                key='slab_shell55_rail147_layout_mode')
+            st.caption('Girder mode uses the full loaded length above, not bearing-to-bearing length. Enter actual deck width and all girder offsets from one deck edge in increasing order. The initial 11 m / 8 girder values are editable examples, not automatically verified CSI geometry. Manual width fields are ignored in girder mode.')
+            a,b,c=st.columns(3)
+            with a:
+                deck=st.number_input('Total deck width (m)',min_value=.01,value=float(saved_layout.get('deck_width_m',11.)),step=.1,key='slab_shell55_rail147_deck_width')
+            with b:
+                split=st.number_input('Girders supporting Track 1',min_value=2,max_value=98,value=int(saved_layout.get('split_after',4)),step=1,key='slab_shell55_rail147_split')
+            with c:
+                single=st.selectbox('Track loaded if case has 1 track',[1,2],index=int(saved_layout.get('single_track',1))-1,key='slab_shell55_rail147_single')
+            positions=st.text_input('All girder C/L offsets from edge (m); comma-separated',
+                value=', '.join(f'{x:g}' for x in saved_layout.get('girder_cl_m',example_positions)),key='slab_shell55_rail147_positions')
+            inputs_rail['layout']=dict(deck_width_m=deck,girder_cl_m=positions,split_after=split,single_track=single) if layout_mode=='girder' else None
+            st.markdown('**Superimposed dead load (SDL)**')
+            use_sdl = st.checkbox('Include SDL derivation and zone schedule', value=old_sdl is not None or basis.get('railway_udl') is None, key='slab_shell55_rail145_sdl_enabled')
+            st.caption('Enter net ballast cross-sectional area per track, including crib/shoulder where present. 0 uses a preliminary rectangular blanket over the CSI strip; not a surveyed quantity. Side area is per side. Central ballast depth is independent of ballast below the sleeper. Existing manual central SDL records are retained until changed.')
+            scols=st.columns(3); sdl_inputs={}
+            sdl_labels={'ballast_gamma':'Ballast unit weight (kN/m³)','ballast_net_area_m2':'Net ballast section (m²; 0 = trial)',
+                'rail_line_kn_m':'Two rails (kN/m/track)', 'sleeper_line_kn_m':'Sleepers + fastenings (kN/m/track)',
+                'side_concrete_area_m2':'Barrier / walkway area per side (m²)', 'side_gamma':'Side concrete unit weight (kN/m³)',
+                'side_width_m':'Side strip width (m; manual mode only)', 'centre_width_m':'Central strip width (m; manual mode only)', 'centre_ballast_depth_m':'Central ballast depth (m)'}
+            for j,(k,label) in enumerate(sdl_labels.items()):
+                with scols[j%3]:
+                    sdl_inputs[k]=st.number_input(label,min_value=.01 if k in ('ballast_gamma','side_gamma','side_width_m','centre_width_m') else 0.,value=float(scm[k]),step=.1,key='slab_shell55_rail145_sdl_'+k)
+            sdl_inputs['centre_mode']=st.selectbox('Central SDL method', ['ballast','manual'],
+                index=0 if scm['centre_mode']=='ballast' else 1,
+                format_func=lambda x: 'Ballast depth × unit weight' if x=='ballast' else 'Manual / legacy SDL',
+                key='slab_shell55_rail146_centre_mode')
+            c1,c2=st.columns(2)
+            with c1:
+                sdl_inputs['centre_kpa']=st.number_input('Manual central SDL (kN/m²; manual mode only)',min_value=0.,
+                    value=float(scm['centre_kpa']),step=.1,key='slab_shell55_rail145_sdl_centre_kpa')
+            with c2:
+                sdl_inputs['centre_confirmed']=st.checkbox('Confirm manual SDL (manual mode only)',value=scm['centre_confirmed'],key='slab_shell55_rail145_sdl_centre_confirmed')
+            inputs_rail['sdl']=sdl_inputs if use_sdl else None
+            preview = st.form_submit_button('Calculate / preview loads for CSiBridge (no import needed)', key='slab_shell55_rail145_preview')
+            st.caption('Preview below uses the submitted parameters even before CSI import. It does not record a CSI load basis; use Calculate Top slab after importing the new analysis. Keep the same four complete CSI exports. Strength forces must already contain the selected impact and load factors. No factor or ballast dispersion is applied here. For equivalent UDL, record the values used in your new CSI analysis; these entries do not regenerate its forces or qualify the train-load equivalence.')
         run = st.form_submit_button('Calculate Top slab', type='primary', use_container_width=True,
             key='slab_shell55_aashto62_calculate', disabled=package is None or error is not None)
-    return run, {'method': method, 'ballast_mm': ballast, 'track_width_m': width,
-                 'nominal_pressure_kpa': pressure}
+    values = {'method': method, 'ballast_mm': ballast, 'track_width_m': width,
+                 'nominal_pressure_kpa': pressure, 'railway_udl': inputs_rail if enabled and method=='equivalent_udl' else None}
+    if preview or not run:
+        try:
+            d = rail.derive({**values,'method':'equivalent_udl','railway_udl':inputs_rail})
+            if d is None:
+                st.warning('No railway load preview is available for the submitted inputs.')
+            else:
+                _render_rail_loads(d)
+                if d['ratio']<.999: st.warning('Recorded pressure is below the specified case force-equivalent pressure.')
+                sd=sdl.derive(d)
+                if sd:
+                    _render_sdl_schedule(sd)
+                st.caption(rail.REFERENCE+' '+rail.SCOPE)
+        except ValueError as exc: st.error(str(exc))
+    return run, values
 
 
 def _cards(result):
@@ -218,7 +339,19 @@ def render(*, analysis_engine=engine):
     detail = f" · ballast {basis['ballast_mm']:g} mm"
     if basis['method'] == 'equivalent_udl':
         detail += f" · nominal q={basis['nominal_pressure_kpa']:g} kN/m² over {basis['track_width_m']:g} m width"
+    if (basis.get('railway_udl') or {}).get('layout'):
+        detail=f" · ballast {basis['ballast_mm']:g} mm · girder C/L geometry"
     st.caption(engine.METHODS[basis['method']]+detail+' · '+result['load_basis_status']+'. Recorded load basis only; no force rescaling.')
+    from concrete_pmm_pro.analysis.railway_udl145 import derive
+    railway = derive(basis)
+    if railway:
+        _render_rail_loads(railway)
+        from concrete_pmm_pro.analysis.railway_sdl145 import derive as derive_sdl
+        sd=derive_sdl(railway)
+        if sd:
+            with st.expander('Recorded SDL / train-load schedule',expanded=False):
+                _render_sdl_schedule(sd)
+
     st.caption('Sectional ULS scope: Nxy/Mxy interaction, local support paths, actual anchorage and fatigue / SLS require their separate checks.')
     if result['incomplete']:
         st.warning('Incomplete native corner/case coverage remains REVIEW; missing values are not filled.')

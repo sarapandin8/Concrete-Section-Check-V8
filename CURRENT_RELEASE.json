@@ -1,7 +1,7 @@
 {
-  "milestone": "PHYSICALCUT144",
-  "baseline_file": "concrete-section-pro_LOSSREPORT143-QA.zip",
-  "baseline_sha256": "94f097760cbd24e09e2aa176005b3e791e07a221e84537005932898b4118914a",
-  "scope": "Final Composite Flexure physical cut-face boundary convention: exact 0/L only, normalized Mux=0, graphical phiMn=0, no sectional D/C; immutable raw import and independent checks.",
-  "QA": "129/131 selected regressions initially passed; 2 superseded expectations updated and both passed (3-test targeted rerun). Real 25m original JSON replay: 928 rows, 32 excluded, 896 numeric; 0.667455 / 0.613838. Final plot retest: 16 passed, 3 skipped (optional fixture). No live cloud deployment testing."
+  "milestone": "RAILGEOM147",
+  "baseline_file": "concrete-section-pro_RAILSDL146-QA-CANDIDATE.zip",
+  "baseline_sha256": "c8ecb248dea78ddc72a64ebfb5d5b848be64c28f74a60612b0498a54e1519ac1",
+  "scope": "Pre-analysis U20/SDL preview, variable loaded length, two disjoint track strips by explicit ordered I-girder C/L geometry; asymmetric widths, per-track train forces and five SDL zones; UI/Word diagrams; no shell-force scaling.",
+  "QA": "Isolated legacy/variable numeric validation and no-package captured form/table PASS; streaming Word and visually inspected two-page sample PASS. Full Streamlit runtime not available; QA candidate."
 }

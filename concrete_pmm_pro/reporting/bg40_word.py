@@ -450,6 +450,9 @@ def _build_bg40_word_report(report, state, *, include_figures,
                     seen_notes.add(text)
             if not ch.tables and not ch.calculations and not any('Supporting tables and calculation records:' in n for n in ch.notes) and ch.status not in {'NOT APPLICABLE', 'SCOPE REVIEW'}:
                 _para(doc, 'No current stored calculation is available for this chapter. Run the corresponding Analysis check before reporting its result.')
+            if ch.number == 10 and getattr(ch, 'railway_load_basis', None):
+                from .railway_udl145_word import append_section
+                append_section(doc, ch.railway_load_basis, include_figures=include_figures, drawing_id=body_stream.next_drawing_id, heading='10.A Railway load basis and U20 equivalent UDL')
             worksheets = getattr(ch, 'worksheets', {})
             groups = {}
             section_stress_tables = {i: stress_views(t.data) for i, t in enumerate(ch.tables)
