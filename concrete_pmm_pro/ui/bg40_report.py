@@ -19,7 +19,7 @@ from concrete_pmm_pro.reporting.report_models import ReportMetadata
 from concrete_pmm_pro.reporting.source_stream import preparation_progress, checkpoint
 from concrete_pmm_pro.reporting.figure_export import report_export_slot
 from concrete_pmm_pro.reporting.export_runtime import (
-    RELEASE, check_export_headroom, environment_snapshot,
+    RELEASE, check_export_headroom, environment_snapshot, memory_snapshot,
 )
 
 ARTIFACT_KEY = '_bg40_report137_artifact'
@@ -196,9 +196,10 @@ def _render_workspace(state):
         state[DIAGNOSTICS_KEY] = diagnostics
         LOGGER.info('%s export start %s', RELEASE, json.dumps(diagnostics['environment']))
         def progress(message, fraction):
-            snapshot = check_export_headroom()
             diagnostics.update(stage=message, fraction=fraction,
-                elapsed_seconds=round(monotonic()-started, 2), memory=snapshot)
+                elapsed_seconds=round(monotonic()-started, 2))
+            snapshot = check_export_headroom()
+            diagnostics['memory'] = snapshot
             LOGGER.info('%s %.2fs %.0f%% %s %s', RELEASE,
                 monotonic()-started, 100*fraction, message, json.dumps(snapshot))
             progress_bar.progress(float(fraction), text=message)
@@ -210,7 +211,8 @@ def _render_workspace(state):
             state.pop(ERROR_KEY, None)
             current = True
         except Exception as exc:
-            diagnostics['error'] = str(exc)
+            diagnostics.update(error=str(exc), memory=memory_snapshot(),
+                elapsed_seconds=round(monotonic()-started, 2))
             LOGGER.exception('%s complete report export failed', RELEASE)
             state[ERROR_KEY] = str(exc)
         finally:

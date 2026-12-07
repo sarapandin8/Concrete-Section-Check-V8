@@ -77,8 +77,15 @@ def _load_form(package, error):
     scm = {**sdl_defaults, **(old_sdl or {})}
     saved_layout=cfg.get('layout') or {}
     example_positions=[1.35,2.45,3.55,4.65,6.35,7.45,8.55,9.65]
-    with st.form('slab_shell55_top65_calculation_form'):
-        with st.expander('CSI load basis / Ballast — pre-analysis UDL + SDL calculator', expanded=True):
+    st.caption('Design uses imported CSI shell forces as supplied. Ensure CSI combinations already include SDL and required load factors. No additional UDL/SDL input is required for slab checks.')
+    if basis['method']=='equivalent_udl' and engine.basis_status(st.session_state,basis)!='SOURCE MATCHED':
+        st.warning('Recorded train-load basis is not matched to the current import. Slab checks still use the imported forces; re-record the actual CSI load basis only if applicable.')
+    run = st.button('Calculate Top slab', type='primary', use_container_width=True,
+        key='slab_shell55_aashto62_calculate', disabled=package is None or error is not None)
+    with st.expander('Load Calculator for CSiBridge (Optional)', expanded=False):
+        st.info('Pre-analysis load calculator / optional report documentation only. Nothing here is added to imported shell forces. Skip this section if your CSI combinations already include the required loads.')
+        with st.form('slab_shell55_rail148_optional_form'):
+            st.caption('To document the actual load basis in Word, select the CSI load model and record the settings against the current import. Preview does not save or run the slab checks.')
             method = st.selectbox('Load model used in CSI', list(engine.METHODS),
                 index=list(engine.METHODS).index(basis['method']), format_func=engine.METHODS.get,
                 key='slab_shell55_top65_method')
@@ -148,25 +155,37 @@ def _load_form(package, error):
                 sdl_inputs['centre_confirmed']=st.checkbox('Confirm manual SDL (manual mode only)',value=scm['centre_confirmed'],key='slab_shell55_rail145_sdl_centre_confirmed')
             inputs_rail['sdl']=sdl_inputs if use_sdl else None
             preview = st.form_submit_button('Calculate / preview loads for CSiBridge (no import needed)', key='slab_shell55_rail145_preview')
-            st.caption('Preview below uses the submitted parameters even before CSI import. It does not record a CSI load basis; use Calculate Top slab after importing the new analysis. Keep the same four complete CSI exports. Strength forces must already contain the selected impact and load factors. No factor or ballast dispersion is applied here. For equivalent UDL, record the values used in your new CSI analysis; these entries do not regenerate its forces or qualify the train-load equivalence.')
-        run = st.form_submit_button('Calculate Top slab', type='primary', use_container_width=True,
-            key='slab_shell55_aashto62_calculate', disabled=package is None or error is not None)
-    values = {'method': method, 'ballast_mm': ballast, 'track_width_m': width,
-                 'nominal_pressure_kpa': pressure, 'railway_udl': inputs_rail if enabled and method=='equivalent_udl' else None}
-    if preview or not run:
-        try:
-            d = rail.derive({**values,'method':'equivalent_udl','railway_udl':inputs_rail})
-            if d is None:
-                st.warning('No railway load preview is available for the submitted inputs.')
-            else:
-                _render_rail_loads(d)
-                if d['ratio']<.999: st.warning('Recorded pressure is below the specified case force-equivalent pressure.')
-                sd=sdl.derive(d)
-                if sd:
-                    _render_sdl_schedule(sd)
-                st.caption(rail.REFERENCE+' '+rail.SCOPE)
-        except ValueError as exc: st.error(str(exc))
-    return run, values
+            record = st.form_submit_button('Record actual CSI load basis (optional report)', key='slab_shell55_rail148_record',
+                disabled=package is None)
+            st.caption('Use Preview before CSI analysis. Record only after importing the analysis that actually used these settings. Then Calculate Top slab to refresh its report. No shell-force scaling or additional load application.')
+        values = {'method': method, 'ballast_mm': ballast, 'track_width_m': width,
+                  'nominal_pressure_kpa': pressure, 'railway_udl': inputs_rail if enabled and method=='equivalent_udl' else None}
+        if record and package is not None:
+            try:
+                basis = engine.save_load_basis(st.session_state, values)
+                st.success('Actual CSI load basis recorded for this import. Calculate Top slab to refresh the report.')
+            except ValueError as exc:
+                st.error(str(exc))
+        # Preview is an independent, session-only calculation, not project metadata.
+        # Never interpret populated but unsubmitted form defaults as adopted loads.
+        if preview:
+            st.session_state.pop('slab_shell55_rail148_preview_data',None)
+            try:
+                d = rail.derive({**values,'method':'equivalent_udl','railway_udl':inputs_rail})
+                if d is not None:
+                    st.session_state['slab_shell55_rail148_preview_data']=(d,sdl.derive(d))
+            except ValueError as exc:
+                st.error(str(exc))
+        captured = st.session_state.get('slab_shell55_rail148_preview_data')
+        if captured is not None:
+            d, sd = captured
+            st.caption('Last submitted load preview — not the imported force basis. Submit Preview again after changing inputs.')
+            _render_rail_loads(d)
+            if d['ratio']<.999: st.warning('Entered pressure is below the specified case force-equivalent pressure.')
+            if sd:
+                _render_sdl_schedule(sd)
+            st.caption(rail.REFERENCE+' '+rail.SCOPE)
+    return run, basis
 
 
 def _cards(result):
@@ -295,7 +314,10 @@ def render(*, analysis_engine=engine):
     if run:
         bar = st.progress(0., text='Checking native shell inputs…')
         try:
-            engine.save_load_basis(st.session_state, basis)
+            # Generic import provenance can be refreshed automatically. A declared
+            # train-load model must never be silently re-bound to a different export.
+            if basis['method']=='imported':
+                engine.save_load_basis(st.session_state, basis)
             with st.spinner('Calculating AASHTO Top slab checks…'):
                 result = engine.calculate(st.session_state,
                     progress=lambda value, text: bar.progress(value, text=text),
@@ -344,13 +366,15 @@ def render(*, analysis_engine=engine):
     st.caption(engine.METHODS[basis['method']]+detail+' · '+result['load_basis_status']+'. Recorded load basis only; no force rescaling.')
     from concrete_pmm_pro.analysis.railway_udl145 import derive
     railway = derive(basis)
-    if railway:
-        _render_rail_loads(railway)
-        from concrete_pmm_pro.analysis.railway_sdl145 import derive as derive_sdl
-        sd=derive_sdl(railway)
-        if sd:
-            with st.expander('Recorded SDL / train-load schedule',expanded=False):
+    if railway and result['load_basis_status']=='SOURCE MATCHED':
+        with st.expander('Recorded SDL / train-load schedule (report basis)',expanded=False):
+            _render_rail_loads(railway)
+            from concrete_pmm_pro.analysis.railway_sdl145 import derive as derive_sdl
+            sd=derive_sdl(railway)
+            if sd:
                 _render_sdl_schedule(sd)
+    elif railway:
+        st.warning('Railway load schedule not shown as current: the recorded basis does not match this import.')
 
     st.caption('Sectional ULS scope: Nxy/Mxy interaction, local support paths, actual anchorage and fatigue / SLS require their separate checks.')
     if result['incomplete']:

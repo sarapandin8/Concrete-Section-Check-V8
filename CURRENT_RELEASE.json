@@ -1,7 +1,7 @@
 {
-  "milestone": "RAILGEOM147",
-  "baseline_file": "concrete-section-pro_RAILSDL146-QA-CANDIDATE.zip",
-  "baseline_sha256": "c8ecb248dea78ddc72a64ebfb5d5b848be64c28f74a60612b0498a54e1519ac1",
-  "scope": "Pre-analysis U20/SDL preview, variable loaded length, two disjoint track strips by explicit ordered I-girder C/L geometry; asymmetric widths, per-track train forces and five SDL zones; UI/Word diagrams; no shell-force scaling.",
-  "QA": "Isolated legacy/variable numeric validation and no-package captured form/table PASS; streaming Word and visually inspected two-page sample PASS. Full Streamlit runtime not available; QA candidate."
+  "milestone": "REPORTMEM149",
+  "baseline_file": "concrete-section-pro_RAILOPTION148-QA-CANDIDATE.zip",
+  "baseline_sha256": "30623fade158c2aa00b4898e1d8e0ac9a1b32bb7e40da424ca3a0945cdfad1a2",
+  "scope": "Memory-pressure aware BG40 Word export: reclaim idle isolated renderer before hard guard, isolate dense deck slab plots, release renderer before Word save, remove redundant figure copy, accurate failure-stage diagnostics. No changes to engineering calculations, figure count, trace data or print resolution.",
+  "QA": "4 isolated regression tests PASS: 70 simulated subprocess image responses under pressure; 70 Word pictures with fixture PNGs and exact release order; hard guard recovery and irrecoverable rejection; ample/unknown memory handling. Real Plotly/Kaleido, Streamlit Cloud and actual 3 GiB project not available in this environment; QA candidate."
 }

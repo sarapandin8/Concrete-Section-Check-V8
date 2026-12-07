@@ -5,7 +5,6 @@ acceptance remain owned by the stored Analysis results.
 """
 from __future__ import annotations
 
-from copy import deepcopy
 from dataclasses import dataclass
 import math
 import re
@@ -39,7 +38,7 @@ def _girder_key(text):
 
 def prepare_print_figure(figure, spec, *, compact=False):
     """Return an independent print layout without changing the source figure."""
-    printed = go.Figure(deepcopy(figure.to_dict()))
+    printed = go.Figure(figure.to_dict())  # to_dict already copies the figure data
     caption = str(spec.get('caption') or '').strip()
     kind = spec.get('kind')
     shared_notes = []

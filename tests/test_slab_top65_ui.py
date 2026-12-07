@@ -61,6 +61,9 @@ def test_load_basis_form_keeps_page_saves_inputs_and_reuses_unchanged_shell_chec
         test.selectbox(key='slab_shell55_top65_method').set_value('equivalent_udl')
         test.number_input(key='slab_shell55_top65_ballast').set_value(450.)
         test.number_input(key='slab_shell55_top65_pressure').set_value(80.)
+        test.button(key='slab_shell55_rail148_record').click()
+        clean(test)
+        assert solver.call_count == 1  # record is metadata only
         test.button(key='slab_shell55_aashto62_calculate').click()
         clean(test)
         assert solver.call_count == 1
@@ -93,3 +96,23 @@ def test_result_summary_and_report_use_stored_top_slab_results_only():
             from concrete_pmm_pro.reporting.slab_top65 import summary_rows
             assert any(row['Module'] == 'Top slab ULS' for row in summary_rows(test.session_state.filtered_state))
             pd.testing.assert_frame_equal(original, test.session_state[top.RESULT_KEY]['summary'])
+
+
+def test_optional_preview_does_not_save_or_run_solver():
+    test = app()
+    with patch.object(accepted, 'calculate', wraps=accepted.calculate) as solver:
+        clean(test)
+        before = deepcopy(top.load_basis(test.session_state.filtered_state))
+        test.selectbox(key='slab_shell55_top65_method').set_value('equivalent_udl')
+        test.number_input(key='slab_shell55_top65_pressure').set_value(30.)
+        test.number_input(key='slab_shell55_rail145_length_m').set_value(25.)
+        test.button(key='slab_shell55_rail145_preview').click()
+        clean(test)
+        assert solver.call_count == 0
+        assert top.load_basis(test.session_state.filtered_state) == before
+        assert test.session_state['slab_shell55_rail148_preview_data'][0]['applied_kpa'] == 30.
+        test.button(key='slab_shell55_aashto62_calculate').click()
+        clean(test)
+        assert solver.call_count == 1
+        assert test.session_state[top.RESULT_KEY]['load_basis']['method'] == before['method']
+        assert test.session_state[top.RESULT_KEY]['actions_multiplier'] == 1.

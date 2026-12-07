@@ -28,7 +28,7 @@ def assessment(areas, basis, source_status, *, check_status='NOT CALCULATED'):
             track_width_m=basis['track_width_m'], ballast_mm=basis['ballast_mm'],
             message='The recorded analysis uses a continuous train-load strip. It does not define an isolated wheel or reaction footprint; local punching is not resolved by this UDL model.',
             action='Review one-way shear from the imported CSI results. Add a physical area only for a separate isolated load/reaction check.' if matched else
-                'Review the existing CSI load basis / Ballast form and Calculate to record it against the current imported data.')
+                'Use the optional Load Calculator to record the actual CSI basis against the current import. Calculate Top slab to refresh the result.')
     else:
         out.update(route='footprint_missing', title='Physical footprint not supplied',
             message='The imported shell-force and geometry tables do not identify the physical dimensions of an isolated load or reaction.',

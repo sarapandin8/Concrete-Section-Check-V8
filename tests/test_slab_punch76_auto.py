@@ -114,10 +114,11 @@ def test_calculate_udl_requires_no_area_apply_and_oneway_navigation_reuses_resul
     pd.testing.assert_frame_equal(original,test.session_state[source.BANK_KEY].tables['forces'],check_exact=True)
 
 
-def test_changing_load_model_in_existing_calculation_form_updates_auto_review_immediately():
+def test_recording_load_model_updates_auto_review_after_calculate():
     test=app(state('imported'))
     assert any('existing CSiBridge shear forces' in x.value for x in test.info)
     test.selectbox(key='slab_shell55_top65_method').set_value('equivalent_udl')
+    test.button(key='slab_shell55_rail148_record').click();clean(test)
     test.button(key='slab_shell55_aashto62_calculate').click();clean(test)
     assert any('existing CSiBridge shear forces' in x.value for x in test.info)
     assert not any('Physical footprint not supplied' in x.value for x in test.info)

@@ -134,8 +134,11 @@ def build(result,saved,*,project='Project not recorded',renderer=None):
         para(doc,'AASHTO LRFD Bridge Design Specifications, 9th Edition (2020)  •  SI units')
         para(doc,'REVIEW REQUIRED — scoped design study; not approved for construction.',bold=True)
         from .railway_udl145_word import append_section
-        if append_section(doc,result.get('load_basis'), heading='Railway load basis and U20 equivalent UDL'):
-            doc.add_page_break()
+        if result.get('load_basis_status')=='SOURCE MATCHED':
+            if append_section(doc,result.get('load_basis'), heading='Railway load basis and U20 equivalent UDL'):
+                doc.add_page_break()
+        elif (result.get('load_basis') or {}).get('railway_udl'):
+            para(doc,'Railway load derivation omitted: recorded basis is not matched to the current CSI import. Imported actions are unchanged.')
         head(doc,'1  Design basis and current layout',2)
         h=src['Thickness (mm)'];table(doc,['Parameter','Stored value'],[
             ('Concrete strength',fmt(steel.fc,1)+' MPa'),('Local slab thickness',fmt(h.min(),1)+'–'+fmt(h.max(),1)+' mm'),

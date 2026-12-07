@@ -36,6 +36,7 @@ def test_ballast_form_reuses_existing_proposal_and_keeps_navigation():
         clean(test)
         test.button(key='slab_shell55_aashto62_calculate').click();clean(test)
         test.number_input(key='slab_shell55_top65_ballast').set_value(500.)
+        test.button(key='slab_shell55_rail148_record').click();clean(test)
         test.button(key='slab_shell55_aashto62_calculate').click();clean(test)
         assert solver.call_count==1
         assert test.session_state[design.RESULT_KEY]['proposal_reused']

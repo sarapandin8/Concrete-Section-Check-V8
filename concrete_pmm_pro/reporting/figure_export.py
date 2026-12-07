@@ -165,6 +165,20 @@ def static_image_export_session():
             renderer.close()
 
 
+
+def release_idle_renderer() -> bool:
+    """Release the current session's idle worker, without ending the export.
+
+    Only call at synchronous figure/checkpoint boundaries, never while a
+    render request is in flight. The next figure starts a fresh worker.
+    """
+    renderer = _RENDERER.get()
+    if renderer is None or renderer.process is None:
+        return False
+    renderer.close()
+    return True
+
+
 def plotly_figure_to_png_bytes(fig: Any, timeout_seconds: float = 20.0, *, scale: int = 1) -> tuple[bytes | None, list[str]]:
     """Return PNG or a bounded failure, without leaving renderer descendants."""
     if scale not in (1, 2):

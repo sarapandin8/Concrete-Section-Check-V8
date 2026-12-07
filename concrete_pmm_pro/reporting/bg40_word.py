@@ -22,6 +22,7 @@ from lxml import etree
 
 from .bg40_data import CalculationReport, build_report_figure, display, source_signature, VERSION, REFERENCE
 from .figure_export import plotly_figure_to_png_bytes, static_image_export_session
+from .export_runtime import reclaim_export_memory, check_export_headroom
 from .bg40_print import prepare_print_figure
 from . import bg40_template as reference
 from .word_stream import StreamingWordBody, active_body
@@ -298,6 +299,12 @@ def _build_bg40_word_report(report, state, *, include_figures,
             item = {'chapter': chapter.number, 'number': number,
                     'title': spec['title'], 'spec': spec, 'status': 'UNAVAILABLE'}
             report.figure_audit.append(item)
+            # Dense slab maps allocate large temporary geometry/Plotly objects.
+            # Do not overlap these allocations with a previous Chromium batch.
+            isolated = spec.get('kind') in {'slab_plan', 'slab_profile', 'punching',
+                                            'punching_perimeters', 'track_plan'}
+            if isolated:
+                reclaim_export_memory()
             notify(f"Creating figure {len(report.figure_audit)}/{total_figures}: {spec['title']}",
                    .15 + .65 * (len(report.figure_audit)-1)/max(1,total_figures))
             try:
@@ -320,7 +327,14 @@ def _build_bg40_word_report(report, state, *, include_figures,
                 if item['analysis_figure_sha256'] != item['print_figure_sha256']:
                     unavailable(item, 'Native Analysis figure changed before rendering', container)
                     return
-            data, warnings = plotly_figure_to_png_bytes(presentation.figure, timeout_seconds=60., **({'scale': 2} if spec.get('native_figure') else {}))
+            # A direct guard here also covers non-UI exports and allocations
+            # made while creating the plot and its print presentation.
+            check_export_headroom()
+            try:
+                data, warnings = plotly_figure_to_png_bytes(presentation.figure, timeout_seconds=60., **({'scale': 2} if spec.get('native_figure') else {}))
+            finally:
+                if isolated:
+                    reclaim_export_memory()
             if data:
                 if compact and container is None:
                     new_notes = [note for note in presentation.shared_notes if note not in shared_figure_notes]
@@ -629,6 +643,8 @@ def _build_bg40_word_report(report, state, *, include_figures,
             names = '; '.join(f"Figure {f['number']} {f['title']}: {f.get('reason', 'source figure unavailable')}"
                              for f in missing)
             raise ReportFigureError(f'{len(missing)} required report figure(s) could not be embedded. {names}')
+        # No further charts: reclaim the last worker before packaging Word.
+        reclaim_export_memory()
         notify('Saving the complete Word document', .83)
         return body_stream.save()
 
